@@ -2,10 +2,10 @@
   const box = document.querySelector("[data-demo-player]");
   if (!box) return;
   const items = [
-    { kicker: "LEVEL 1 / 7", image: "media/level-1-install.png?v=20261127", alt: "装吸头教学界面截图" },
-    { kicker: "LEVEL 2 / 7", image: "media/level-2-volume.png?v=20261127", alt: "调体积教学界面截图" },
+    { kicker: "LEVEL 1 / 7", image: "media/level-1-install.png?v=20261127", alt: "安装枪头教学界面截图" },
+    { kicker: "LEVEL 2 / 7", image: "media/level-2-volume.png?v=20261127", alt: "设置移液体积教学界面截图" },
     { kicker: "LEVEL 3 / 7", image: "media/level-3-rinse.png?v=20261127", alt: "预润洗教学界面截图" },
-    { kicker: "LEVEL 6 / 7", image: "media/level-6-eject.png?v=20261127", alt: "退吸头教学界面截图" },
+    { kicker: "LEVEL 6 / 7", image: "media/level-6-eject.png?v=20261127", alt: "退出枪头教学界面截图" },
     { kicker: "OVERVIEW", image: "media/overview.png?v=20261127", alt: "移液器教学七关总览截图" },
   ];
   items.forEach(it => { const i = new Image(); i.src = it.image; });

@@ -88,9 +88,9 @@ function hudTexture(lang) {
     // prompt
     panel(40, 550, 944, 170, ok ? "rgba(61,220,151,0.85)" : "rgba(255,107,94,0.85)");
     g.fillStyle = ok ? "#2ee88f" : "#ff6a5e"; g.font = font(800, 56);
-    g.fillText(ok ? T("读数正确", "Reading correct") : T("超出量程", "Out of range"), 84, 626);
+    g.fillText(ok ? T("读数正确", "Reading correct") : T("与目标不符", "Not on target"), 84, 626);
     g.fillStyle = "#ffffff"; g.font = font(700, 44);
-    g.fillText(ok ? T("下一步：装枪头", "Next: attach a tip") : T("朝减小方向调整旋钮", "Turn the dial down"), 84, 690);
+    g.fillText(ok ? T("下一步：装枪头", "Next: attach a tip") : T("请调整移液量至 20 μL", "Adjust to 20 μL"), 84, 690);
     g.globalAlpha = 1;
     tex.needsUpdate = true;
   }

@@ -5,8 +5,8 @@
    · type: serif display headings, sans body, Ginkgo sizes
    (light-zone colours are generated into light.css)
    ===================================================================== */
-@font-face { font-family: "LM Serif"; src: url(fonts/lm-serif-500.woff2?v=2) format("woff2"); font-weight: 400 500; font-display: swap; }
-@font-face { font-family: "LM Serif"; src: url(fonts/lm-serif-600.woff2?v=2) format("woff2"); font-weight: 600 700; font-display: swap; }
+@font-face { font-family: "LM Serif"; src: url(fonts/lm-serif-500.woff2?v=3) format("woff2"); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: "LM Serif"; src: url(fonts/lm-serif-600.woff2?v=3) format("woff2"); font-weight: 600 700; font-display: swap; }
 
 :root {
   --t-serif: "LM Serif", "Noto Serif SC", "Source Han Serif SC", "Songti SC", STSong, serif;
@@ -279,7 +279,6 @@
 .lt .xj-bar > span:nth-child(2) { border-radius: 6px 0 0 6px; }
 .lt .xj-bar > span:last-child { border-radius: 0 6px 6px 0; }
 .lt .xj-bar > span:not(:first-child) i { background: #1f6f5c !important; }
-.lt .xj-bar > span:first-child small::after { content: " · 传统实验课"; }
 .lt .xj-bar > span:nth-child(2) small::before { content: "LabMate · "; color: #1f6f5c; font-weight: 600; }
 @media (max-width: 859px) {
   .lt .xj-bar > span:first-child { margin-right: 8px; }
@@ -502,3 +501,15 @@ html, body { overflow-x: clip; }
   clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%) !important; }
 .lt .lm-tag > span::after { content: none !important; }
 @media (max-width: 600px) { .lt .lm-tag > span { height: 30px; font-size: 13px !important; padding: 0 24px 0 12px; } }
+
+/* copy revision (2026-11-29) */
+.x-pilot { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 18px 0 0 !important; font-size: 15px !important; color: var(--t-ink-2); }
+.x-pilot span { display: inline-flex; gap: 10px; align-items: baseline; }
+.x-pilot b { font-weight: 600; color: var(--t-ink); }
+.ev4-note { margin: 16px 0 0; font-size: 13px; line-height: 1.6; color: #6b7785; }
+.ev4-rows .n small { display: block; margin-top: 2px; font-size: 11px; font-weight: 400; color: #7b8794; }
+.ev4-rows li { grid-template-columns: 9em minmax(0, 1fr) 4em !important; }
+@media (max-width: 760px) { .ev4-rows li { grid-template-columns: 7.6em minmax(0, 1fr) 3.8em !important; } }
+.dm-hint { display: inline-block; margin-top: 10px; font-size: 14px; color: #6b7785; }
+.x-cta .x-hero-actions { flex-wrap: wrap; justify-content: center; gap: 14px 24px; }
+.x-cta .x-hero-actions a { white-space: nowrap; }
