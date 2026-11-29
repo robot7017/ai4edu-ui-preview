@@ -513,3 +513,5 @@ html, body { overflow-x: clip; }
 .dm-hint { display: inline-block; margin-top: 10px; font-size: 14px; color: #6b7785; }
 .x-cta .x-hero-actions { flex-wrap: wrap; justify-content: center; gap: 14px 24px; }
 .x-cta .x-hero-actions a { white-space: nowrap; }
+.nowrap-h { white-space: nowrap; }
+@media (max-width: 400px) { .x-hero h1.nowrap-h { font-size: 30px !important; } }
