@@ -515,3 +515,13 @@ html, body { overflow-x: clip; }
 .x-cta .x-hero-actions a { white-space: nowrap; }
 .nowrap-h { white-space: nowrap; }
 @media (max-width: 400px) { .x-hero h1.nowrap-h { font-size: 30px !important; } }
+
+/* language switch */
+.lang-sw { margin-left: auto; margin-right: 14px; padding: 5px 10px; border: 1px solid rgba(11, 31, 48, 0.25); border-radius: 999px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; color: #0b1f30 !important; line-height: 1; white-space: nowrap; }
+.lang-sw:hover { background: #0b1f30; color: #fff !important; }
+@media (min-width: 860px) { .site-header .lang-sw { margin-left: 18px; order: 3; } }
+/* English page: titles a bit tighter */
+html[lang="en"] .x-hero h1 { letter-spacing: -0.02em !important; }
+html[lang="en"] .xj-cap h2 { font-size: clamp(26px, 2.4vw, 36px) !important; }
+html[lang="en"] .ev4-rows li { grid-template-columns: 11em minmax(0, 1fr) 4em !important; }
+@media (max-width: 600px) { html[lang="en"] .x-hero .x-lockup { display: none !important; } }
