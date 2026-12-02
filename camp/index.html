@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>暑期营学员平台 · LabMate AI</title>
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="camp.css?v=1">
+</head>
+<body>
+<header class="top"><b>LabMate × BSBE 暑期营</b><small>学员平台 · 原型</small><span class="sp"></span><span id="who"></span></header>
+<main class="wrap" id="app"></main>
+
+<section class="wrap learn" id="learn-principle"><div class="card"><h2>DNA 与 PCR 原理</h2>
+<p>每种植物的 DNA 序列都有自己的特征。PCR 能在试管里把某一段特定的 DNA 复制成千上万份，复制哪一段由“引物”决定。之后用电泳把扩增出来的 DNA 按长短分开：DNA 带负电，会朝正极移动，短的跑得快、长的跑得慢。不同植物扩增出的条带位置或有无不同，就可以用来区分它们。</p>
+<p class="note">示例学习卡片，正式内容待 BSBE 审核。</p><a href="#" class="btn ghost sm">返回</a></div></section>
+<section class="wrap learn" id="learn-evidence"><div class="card"><h2>对照与证据</h2>
+<p>参考样本是已知来源的植物，用来告诉我们“如果是这种植物，结果应该长什么样”；空白对照不加 DNA，用来检查试剂和操作有没有被污染。只有对照结果正常时，才能拿自己的样本和参考样本比较。对照异常或条带不清楚时，结论应写“无法判断”，并说明原因。</p>
+<p class="note">示例学习卡片，正式内容待 BSBE 审核。</p><a href="#" class="btn ghost sm">返回</a></div></section>
+<section class="wrap learn" id="learn-safety"><div class="card"><h2>实验安全</h2>
+<p>进入实验室按要求穿实验服、戴手套和护目镜；不在实验室饮食；戴手套时不接触手机、门把等公共物品；试剂和废液按老师要求分类处理，不倒入水槽；遇到洒漏或不适，立即告诉老师或助教。</p>
+<p class="note">示例学习卡片，正式内容以 BSBE 实验室安全规定为准。</p><a href="#" class="btn ghost sm">返回</a></div></section>
+
+<script src="camp.js?v=1"></script>
+<script>
+(function () {
+  const C = window.Camp, app = C.$("#app");
+  function head(name) { C.$("#who").innerHTML = name ? C.esc(name) + ' · <a href="#" id="out">退出</a>' : ""; const o = C.$("#out"); if (o) o.onclick = (e) => { e.preventDefault(); C.Store.setMe(null); render(); }; }
+
+  function login() {
+    head();
+    app.innerHTML = `<h1>欢迎来到暑期营</h1><p class="lead">第一次使用请注册，之后用同样的姓名和密码登录。</p>
+    <div class="card"><label>营队邀请码</label><input id="code" placeholder="由老师提供，演示可填 BSBE2027" autocomplete="off">
+    <div class="row"><div><label>姓名</label><input id="name" autocomplete="name"></div><div><label>4 位数字密码</label><input id="pin" inputmode="numeric" maxlength="4" type="password"></div></div>
+    <button class="btn" id="go">登录 / 注册</button><p class="err" id="err"></p></div>
+    <p class="note">原型版：数据只保存在这台设备的浏览器里，正式使用前会接入统一的云端数据库。</p>`;
+    C.$("#go").onclick = async () => {
+      const code = C.$("#code").value.trim().toUpperCase(), name = C.$("#name").value.trim(), pin = C.$("#pin").value.trim(), err = C.$("#err");
+      if (code !== "BSBE2027") return (err.textContent = "邀请码不正确。");
+      if (!name) return (err.textContent = "请填写姓名。");
+      if (!/^\d{4}$/.test(pin)) return (err.textContent = "密码需为 4 位数字。");
+      const id = "s-" + (await C.hash(name)).slice(0, 12), h = await C.hash(name + ":" + pin), cur = C.Store.get(id);
+      if (cur && cur.pin !== h) return (err.textContent = "这个姓名已注册，密码不正确。");
+      if (!cur) C.Store.put({ id, name, pin: h, created: Date.now() });
+      C.Store.setMe(id); render();
+    };
+  }
+
+  function profile(s) {
+    app.innerHTML = `<span class="tag">第 1 步 / 共 3 步</span><h1>建立学员档案</h1><p class="lead">这些信息只用于分组和推荐学习内容。</p>
+    <div class="card"><div class="row"><div><label>学校</label><input id="school" value="${C.esc(s.school || "")}"></div>
+    <div><label>年级</label><select id="grade">${["初三", "高一", "高二", "高三", "大一", "其他"].map((g) => `<option${s.grade === g ? " selected" : ""}>${g}</option>`).join("")}</select></div></div>
+    <label>用过移液器吗？</label><select id="pipette">${Object.keys(C.EXP.pipette).map((g) => `<option${s.pipette === g ? " selected" : ""}>${g}</option>`).join("")}</select>
+    <label>做过 PCR 实验吗？</label><select id="pcr">${Object.keys(C.EXP.pcr).map((g) => `<option${s.pcr === g ? " selected" : ""}>${g}</option>`).join("")}</select>
+    <button class="btn" id="next">保存，开始课前测验</button></div>`;
+    C.$("#next").onclick = () => { Object.assign(s, { school: C.$("#school").value.trim(), grade: C.$("#grade").value, pipette: C.$("#pipette").value, pcr: C.$("#pcr").value }); C.Store.put(s); render(); };
+  }
+
+  function quiz(s) {
+    app.innerHTML = `<span class="tag">第 2 步 / 共 3 步</span><h1>课前小测验</h1><p class="lead">共 ${C.QUESTIONS.length} 题，约 5 分钟。不会的题选你觉得最可能的答案就好，结果只用来推荐学习内容和均衡分组。</p>
+    <div class="card">${C.QUESTIONS.map((q, i) => `<div class="q"><p>${i + 1}. ${C.esc(q.q)}</p>${q.o.map((o, j) => `<label><input type="radio" name="q${i}" value="${j}"> ${C.esc(o)}</label>`).join("")}</div>`).join("")}
+    <button class="btn" id="sub">提交</button><p class="err" id="err"></p><p class="note">示例题目，正式题目待 BSBE 老师审核。</p></div>`;
+    C.$("#sub").onclick = () => {
+      const ans = C.QUESTIONS.map((_, i) => { const r = document.querySelector(`input[name=q${i}]:checked`); return r ? +r.value : -1; });
+      const miss = ans.indexOf(-1); if (miss >= 0) return (C.$("#err").textContent = `第 ${miss + 1} 题还没有作答。`);
+      s.quiz = { answers: ans, correct: ans.filter((a, i) => a === C.QUESTIONS[i].a).length, total: ans.length, at: Date.now() };
+      C.Store.put(s); render(); scrollTo(0, 0);
+    };
+  }
+
+  function home(s) {
+    const ts = C.topicScores(s), keys = Object.keys(C.TOPICS);
+    const weak = keys.filter((k) => ts[k].n && ts[k].c / ts[k].n < 0.67);
+    app.innerHTML = `<span class="tag">第 3 步 / 共 3 步</span><h1>${C.esc(s.name)}，这是你的课前学习计划</h1>
+    <p class="lead">测验答对 ${s.quiz.correct} / ${s.quiz.total} 题。下面按主题列出你的掌握情况，标橙色的建议在入营前先学一下。</p>
+    <div class="card"><h2>各主题掌握情况</h2><div class="bars">${keys.map((k) => { const p = ts[k].n ? Math.round((100 * ts[k].c) / ts[k].n) : 0; return `<div class="bar"><span>${C.TOPICS[k].name}</span><i style="--v:${p}%"></i><b>${p}%</b></div>`; }).join("")}</div></div>
+    <div class="card"><h2>推荐学习</h2><ul class="plan">${keys.map((k) => { const w = weak.includes(k), t = C.TOPICS[k]; return `<li class="${w ? "" : "ok"}"><b>${t.name}</b> ${w ? '<span class="tag warn">建议先学</span>' : '<span class="tag">已掌握</span>'}<br><span class="note">${t.tip}</span><br><a href="${t.link}">${t.linkText} →</a></li>`; }).sort((a, b) => (a.includes("建议先学") ? -1 : 1)).join("")}</ul>
+    <button class="btn ghost" id="redo">重新做一次测验</button></div>
+    <div class="card"><h2>分组</h2><p>${s.group ? `你被分在 <b>第 ${s.group} 组</b>。` : "老师会在所有同学完成测验后统一分组，每组都会有不同经验的同学，方便互相配合。"}</p></div>`;
+    C.$("#redo").onclick = () => { delete s.quiz; C.Store.put(s); render(); };
+  }
+
+  function render() {
+    const id = C.Store.me(), s = id && C.Store.get(id);
+    if (!s) return login();
+    head(s.name);
+    if (!s.school && !s.pipette) return profile(s);
+    if (!s.quiz) return quiz(s);
+    home(s);
+  }
+  render();
+})();
+</script>
+</body>
+</html>

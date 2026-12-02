@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>暑期营教师端 · 分组</title>
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="camp.css?v=1">
+</head>
+<body>
+<header class="top"><b>LabMate × BSBE 暑期营</b><small>教师端 · 原型</small><span class="sp"></span><a href="index.html">学员入口</a></header>
+<main class="wrap">
+  <h1>学员与分组</h1>
+  <p class="lead">按课前测验和实验经验算出每位学员的能力分，再自动分组，让每组的平均能力尽量接近，同一所学校的同学尽量分开。</p>
+
+  <div class="card">
+    <h2>1. 学员名单</h2>
+    <div class="tools">
+      <button class="btn sm" id="demo">生成 24 名模拟学员</button>
+      <label class="btn sm ghost" style="margin:0">导入 CSV<input type="file" id="file" accept=".csv" hidden></label>
+      <button class="btn sm ghost" id="tpl">下载 CSV 模板</button>
+      <button class="btn sm ghost" id="clear">清空</button>
+    </div>
+    <p class="note">CSV 列：姓名, 学校, 年级, 测验答对题数, 测验总题数, 移液器经验（从未接触/看过演示/动手用过）, PCR 经验（没做过/做过）</p>
+    <div id="list" style="overflow-x:auto"></div>
+  </div>
+
+  <div class="card">
+    <h2>2. 自动分组</h2>
+    <div class="tools"><span>每组</span><select id="size" style="width:auto"><option>3</option><option selected>4</option><option>5</option></select><span>人</span>
+      <button class="btn sm" id="run">开始分组</button><button class="btn sm ghost" id="exp" disabled>导出分组 CSV</button></div>
+    <p id="sum" class="note"></p>
+    <div class="groups" id="groups"></div>
+  </div>
+
+  <div class="card">
+    <h2>分组规则说明</h2>
+    <p><b>能力分</b>（0–100）= 课前测验正确率 × 70 + 实验经验 × 30。实验经验看两项：用过移液器的程度、是否做过 PCR。</p>
+    <p><b>第一步，蛇形发牌：</b>把学员按能力分从高到低排好，像发牌一样依次分到第 1、2……组，到最后一组后再倒着发回来。这样每组一开始就都有强有弱。</p>
+    <p><b>第二步，交换微调：</b>逐一尝试把两组之间的两个人对调，只要对调后「各组平均分更接近」或「同校同学更分散」，就保留这次对调，一直到怎么换都不能再改进为止。</p>
+    <p class="note">原型版：数据只保存在本浏览器。正式使用时学员在手机上提交，教师端从云端数据库读取。</p>
+  </div>
+</main>
+<script src="camp.js?v=1"></script>
+<script>
+(function () {
+  const C = window.Camp; let last = null;
+  const list = () => C.Store.all().map((s) => Object.assign(s, { _a: C.ability(s) }));
+  function draw() {
+    const L = list();
+    C.$("#list").innerHTML = L.length ? `<table><tr><th>姓名</th><th>学校</th><th>年级</th><th>测验</th><th>移液器</th><th>PCR</th><th>能力分</th><th>组</th></tr>${L.sort((a, b) => b._a - a._a).map((s) => `<tr><td>${C.esc(s.name)}</td><td>${C.esc(s.school)}</td><td>${C.esc(s.grade)}</td><td>${s.quiz ? s.quiz.correct + "/" + s.quiz.total : "未做"}</td><td>${C.esc(s.pipette)}</td><td>${C.esc(s.pcr)}</td><td><b>${s._a}</b></td><td>${s.group || ""}</td></tr>`).join("")}</table><p class="note">共 ${L.length} 人；未完成测验 ${L.filter((s) => !s.quiz).length} 人（按 0 分计）。</p>` : '<p class="note">还没有学员。可以先生成模拟学员看看效果。</p>';
+  }
+  function rand(a) { return a[Math.floor(Math.random() * a.length)]; }
+  C.$("#demo").onclick = () => {
+    const fam = "王李张刘陈杨黄赵吴周徐孙马朱胡郭何林罗高".split(""), giv = ["子涵", "雨桐", "浩然", "思远", "欣怡", "宇轩", "梓萱", "一诺", "俊杰", "可馨", "明哲", "若溪"];
+    const schools = ["华附", "省实", "执信", "广雅", "二中", "六中"];
+    const L = C.Store.all();
+    for (let i = 0; i < 24; i++) {
+      const lvl = Math.random(), total = C.QUESTIONS.length;
+      L.push({ id: "demo-" + Date.now() + "-" + i, name: rand(fam) + rand(giv), school: rand(schools), grade: rand(["高一", "高二", "高三"]),
+        pipette: lvl > 0.75 ? "动手用过" : lvl > 0.4 ? "看过演示" : "从未接触", pcr: lvl > 0.85 ? "做过" : "没做过",
+        quiz: { correct: Math.min(total, Math.max(1, Math.round(lvl * total + (Math.random() - 0.5) * 3))), total, answers: [] } });
+    }
+    C.Store.save(L); draw();
+  };
+  C.$("#clear").onclick = () => { if (confirm("清空本浏览器中的全部学员数据？")) { C.Store.save([]); C.$("#groups").innerHTML = ""; C.$("#sum").textContent = ""; draw(); } };
+  C.$("#tpl").onclick = () => C.download("学员名单模板.csv", C.csv([["姓名", "学校", "年级", "测验答对题数", "测验总题数", "移液器经验", "PCR经验"], ["张三", "华附", "高二", 7, 10, "看过演示", "没做过"]]));
+  C.$("#file").onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const rows = C.parseCSV(await f.text()); rows.shift();
+    const L = C.Store.all();
+    rows.forEach((r, i) => L.push({ id: "csv-" + Date.now() + "-" + i, name: r[0], school: r[1], grade: r[2], quiz: r[3] !== "" && r[3] != null ? { correct: +r[3], total: +r[4] || C.QUESTIONS.length, answers: [] } : null, pipette: (r[5] || "从未接触").trim(), pcr: (r[6] || "没做过").trim() }));
+    C.Store.save(L); draw(); e.target.value = "";
+  };
+  C.$("#run").onclick = () => {
+    const L = list(); if (L.length < 2) return alert("至少需要 2 名学员。");
+    const gs = C.makeGroups(L, +C.$("#size").value);
+    gs.forEach((g, i) => g.members.forEach((m) => (m.group = i + 1)));
+    const all = C.Store.all(); all.forEach((s) => { const m = L.find((x) => x.id === s.id); if (m) s.group = m.group; }); C.Store.save(all);
+    const ms = gs.map((g) => g.mean); last = gs;
+    C.$("#sum").textContent = `分成 ${gs.length} 组；各组平均能力分在 ${Math.min(...ms)} – ${Math.max(...ms)} 之间（相差 ${Math.round((Math.max(...ms) - Math.min(...ms)) * 10) / 10} 分）。`;
+    C.$("#groups").innerHTML = gs.map((g, i) => `<div class="grp"><h3>第 ${i + 1} 组 <span>平均 ${g.mean}</span></h3><ul>${g.members.slice().sort((a, b) => b._a - a._a).map((m) => `<li><span>${C.esc(m.name)} <span class="note">${C.esc(m.school || "")}</span></span><b>${m._a}</b></li>`).join("")}</ul></div>`).join("");
+    C.$("#exp").disabled = false; draw();
+  };
+  C.$("#exp").onclick = () => { if (!last) return; const rows = [["组别", "姓名", "学校", "年级", "能力分"]]; last.forEach((g, i) => g.members.forEach((m) => rows.push([i + 1, m.name, m.school, m.grade, m._a]))); C.download("暑期营分组.csv", C.csv(rows)); };
+  draw();
+})();
+</script>
+</body>
+</html>
