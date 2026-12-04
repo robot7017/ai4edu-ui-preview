@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>暑期营学员平台 · LabMate AI</title>
 <link rel="icon" href="../favicon.svg">
-<link rel="stylesheet" href="camp.css?v=1">
+<link rel="stylesheet" href="camp.css?v=3">
 </head>
 <body>
 <header class="top"><b>LabMate × BSBE 暑期营</b><small>学员平台 · 原型</small><span class="sp"></span><span id="who"></span></header>
@@ -21,7 +21,7 @@
 <p>进入实验室按要求穿实验服、戴手套和护目镜；不在实验室饮食；戴手套时不接触手机、门把等公共物品；试剂和废液按老师要求分类处理，不倒入水槽；遇到洒漏或不适，立即告诉老师或助教。</p>
 <p class="note">示例学习卡片，正式内容以 BSBE 实验室安全规定为准。</p><a href="#" class="btn ghost sm">返回</a></div></section>
 
-<script src="camp.js?v=1"></script>
+<script src="camp.js?v=2"></script>
 <script>
 (function () {
   const C = window.Camp, app = C.$("#app");
@@ -69,15 +69,18 @@
   }
 
   function home(s) {
-    const ts = C.topicScores(s), keys = Object.keys(C.TOPICS);
-    const weak = keys.filter((k) => ts[k].n && ts[k].c / ts[k].n < 0.67);
-    app.innerHTML = `<span class="tag">第 3 步 / 共 3 步</span><h1>${C.esc(s.name)}，这是你的课前学习计划</h1>
-    <p class="lead">测验答对 ${s.quiz.correct} / ${s.quiz.total} 题。下面按主题列出你的掌握情况，标橙色的建议在入营前先学一下。</p>
-    <div class="card"><h2>各主题掌握情况</h2><div class="bars">${keys.map((k) => { const p = ts[k].n ? Math.round((100 * ts[k].c) / ts[k].n) : 0; return `<div class="bar"><span>${C.TOPICS[k].name}</span><i style="--v:${p}%"></i><b>${p}%</b></div>`; }).join("")}</div></div>
-    <div class="card"><h2>推荐学习</h2><ul class="plan">${keys.map((k) => { const w = weak.includes(k), t = C.TOPICS[k]; return `<li class="${w ? "" : "ok"}"><b>${t.name}</b> ${w ? '<span class="tag warn">建议先学</span>' : '<span class="tag">已掌握</span>'}<br><span class="note">${t.tip}</span><br><a href="${t.link}">${t.linkText} →</a></li>`; }).sort((a, b) => (a.includes("建议先学") ? -1 : 1)).join("")}</ul>
-    <button class="btn ghost" id="redo">重新做一次测验</button></div>
-    <div class="card"><h2>分组</h2><p>${s.group ? `你被分在 <b>第 ${s.group} 组</b>。` : "老师会在所有同学完成测验后统一分组，每组都会有不同经验的同学，方便互相配合。"}</p></div>`;
-    C.$("#redo").onclick = () => { delete s.quiz; C.Store.put(s); render(); };
+    const r = C.analyze(s), keys = Object.keys(C.TOPICS);
+    app.innerHTML = `<span class="tag">第 3 步 / 共 3 步</span><h1>${C.esc(s.name)}，这是你的个性化分析</h1>
+    <div class="card hero-res"><div><span class="note">综合能力分</span><p class="big">${r.a}<small> / 100</small></p></div>
+      <div><span class="tag ${r.lv.k === "入门" ? "warn" : ""}">${r.lv.k}</span><p>${r.lv.d}。</p><p class="note">测验答对 ${s.quiz.correct} / ${s.quiz.total} 题 · 移液器：${C.esc(s.pipette)} · PCR：${C.esc(s.pcr)}</p></div></div>
+    <div class="card"><h2>各主题掌握情况</h2><div class="bars">${keys.map((k) => { const p = Math.round(r.pct[k] * 100); return `<div class="bar"><span>${C.TOPICS[k].name}</span><i style="--v:${p}%"></i><b>${p}%</b></div>`; }).join("")}</div></div>
+    <div class="card"><h2>分析</h2><ul class="notes">${r.notes.map((n) => `<li>${C.esc(n)}</li>`).join("")}</ul>
+      <p>在小组里，你比较适合先承担 <b>${r.role}</b>。实验中大家会轮换分工，每项都会做到。</p></div>
+    <div class="card"><h2>入营前学习计划</h2>${r.plan.length ? `<p class="note">按优先顺序，预计共 ${r.total} 分钟。</p><ol class="plan">${r.plan.map((p) => { const t = C.TOPICS[p.k]; return `<li><b>${t.name}</b> <span class="note">约 ${p.min} 分钟</span><br><span class="note">${t.tip}</span><br><a href="${t.link}">${t.linkText} →</a></li>`; }).join("")}</ol>` : "<p>四个主题都已掌握，入营前可以自由浏览学习内容，到时候帮助组里的同伴。</p>"}</div>
+    ${r.wrong.length ? `<div class="card"><h2>错题回顾</h2>${r.wrong.map((w) => { const q = C.QUESTIONS[w.i]; return `<div class="q"><p>${w.i + 1}. ${C.esc(q.q)}</p><p class="note">你的答案：${C.esc(q.o[w.ans])}<br><b style="color:var(--teal)">正确答案：${C.esc(q.o[q.a])}</b></p><p class="ex">${C.esc(q.e)}</p></div>`; }).join("")}</div>` : ""}
+    <div class="card"><h2>分组</h2><p>${s.group ? `你被分在 <b>第 ${s.group} 组</b>。` : "老师会在所有同学完成测验后统一分组，每组都会有不同经验的同学，方便互相配合。"}</p>
+      <button class="btn ghost" id="redo">学完后再测一次</button></div>`;
+    C.$("#redo").onclick = () => { delete s.quiz; C.Store.put(s); render(); scrollTo(0, 0); };
   }
 
   function render() {

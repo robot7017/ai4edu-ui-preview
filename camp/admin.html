@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>暑期营教师端 · 分组</title>
 <link rel="icon" href="../favicon.svg">
-<link rel="stylesheet" href="camp.css?v=1">
+<link rel="stylesheet" href="camp.css?v=3">
 </head>
 <body>
 <header class="top"><b>LabMate × BSBE 暑期营</b><small>教师端 · 原型</small><span class="sp"></span><a href="index.html">学员入口</a></header>
@@ -34,6 +34,11 @@
   </div>
 
   <div class="card">
+    <h2>3. 全班分析</h2>
+    <div id="cls"><p class="note">有学员完成测验后显示。</p></div>
+  </div>
+
+  <div class="card">
     <h2>分组规则说明</h2>
     <p><b>能力分</b>（0–100）= 课前测验正确率 × 70 + 实验经验 × 30。实验经验看两项：用过移液器的程度、是否做过 PCR。</p>
     <p><b>第一步，蛇形发牌：</b>把学员按能力分从高到低排好，像发牌一样依次分到第 1、2……组，到最后一组后再倒着发回来。这样每组一开始就都有强有弱。</p>
@@ -41,7 +46,7 @@
     <p class="note">原型版：数据只保存在本浏览器。正式使用时学员在手机上提交，教师端从云端数据库读取。</p>
   </div>
 </main>
-<script src="camp.js?v=1"></script>
+<script src="camp.js?v=2"></script>
 <script>
 (function () {
   const C = window.Camp; let last = null;
@@ -59,18 +64,18 @@
       const lvl = Math.random(), total = C.QUESTIONS.length;
       L.push({ id: "demo-" + Date.now() + "-" + i, name: rand(fam) + rand(giv), school: rand(schools), grade: rand(["高一", "高二", "高三"]),
         pipette: lvl > 0.75 ? "动手用过" : lvl > 0.4 ? "看过演示" : "从未接触", pcr: lvl > 0.85 ? "做过" : "没做过",
-        quiz: { correct: Math.min(total, Math.max(1, Math.round(lvl * total + (Math.random() - 0.5) * 3))), total, answers: [] } });
+        quiz: (() => { const answers = C.QUESTIONS.map((q) => (Math.random() < 0.35 + 0.6 * lvl ? q.a : (q.a + 1 + Math.floor(Math.random() * (q.o.length - 1))) % q.o.length)); return { answers, correct: answers.filter((a, k) => a === C.QUESTIONS[k].a).length, total }; })() });
     }
-    C.Store.save(L); draw();
+    C.Store.save(L); drawAll();
   };
-  C.$("#clear").onclick = () => { if (confirm("清空本浏览器中的全部学员数据？")) { C.Store.save([]); C.$("#groups").innerHTML = ""; C.$("#sum").textContent = ""; draw(); } };
+  C.$("#clear").onclick = () => { if (confirm("清空本浏览器中的全部学员数据？")) { C.Store.save([]); C.$("#groups").innerHTML = ""; C.$("#sum").textContent = ""; drawAll(); } };
   C.$("#tpl").onclick = () => C.download("学员名单模板.csv", C.csv([["姓名", "学校", "年级", "测验答对题数", "测验总题数", "移液器经验", "PCR经验"], ["张三", "华附", "高二", 7, 10, "看过演示", "没做过"]]));
   C.$("#file").onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
     const rows = C.parseCSV(await f.text()); rows.shift();
     const L = C.Store.all();
     rows.forEach((r, i) => L.push({ id: "csv-" + Date.now() + "-" + i, name: r[0], school: r[1], grade: r[2], quiz: r[3] !== "" && r[3] != null ? { correct: +r[3], total: +r[4] || C.QUESTIONS.length, answers: [] } : null, pipette: (r[5] || "从未接触").trim(), pcr: (r[6] || "没做过").trim() }));
-    C.Store.save(L); draw(); e.target.value = "";
+    C.Store.save(L); drawAll(); e.target.value = "";
   };
   C.$("#run").onclick = () => {
     const L = list(); if (L.length < 2) return alert("至少需要 2 名学员。");
@@ -83,7 +88,26 @@
     C.$("#exp").disabled = false; draw();
   };
   C.$("#exp").onclick = () => { if (!last) return; const rows = [["组别", "姓名", "学校", "年级", "能力分"]]; last.forEach((g, i) => g.members.forEach((m) => rows.push([i + 1, m.name, m.school, m.grade, m._a]))); C.download("暑期营分组.csv", C.csv(rows)); };
-  draw();
+  function drawAll() { draw(); classView(); }
+  function classView() {
+    const L = list().filter((s) => s.quiz), box = C.$("#cls");
+    if (!L.length) { box.innerHTML = '<p class="note">有学员完成测验后显示。</p>'; return; }
+    const keys = Object.keys(C.TOPICS), withAns = L.filter((s) => s.quiz.answers && s.quiz.answers.length === C.QUESTIONS.length);
+    const lv = { 熟练: 0, 基础: 0, 入门: 0 }; L.forEach((s) => lv[C.level(s._a).k]++);
+    const tp = keys.map((k) => { let c = 0, n = 0; withAns.forEach((s) => { const t = C.topicScores(s)[k]; c += t.c; n += t.n; }); return { k, p: n ? Math.round((100 * c) / n) : null }; });
+    const qs = C.QUESTIONS.map((q, i) => ({ i, p: withAns.length ? Math.round((100 * withAns.filter((s) => s.quiz.answers[i] === q.a).length) / withAns.length) : null })).filter((x) => x.p !== null).sort((a, b) => a.p - b.p).slice(0, 3);
+    const weakT = tp.filter((t) => t.p !== null).sort((a, b) => a.p - b.p)[0];
+    const need = L.filter((s) => s._a < 35 || C.analyze(s).pct.safety < 1).sort((a, b) => a._a - b._a);
+    box.innerHTML = `<div class="cls"><div><span class="note">完成测验</span><b>${L.length} 人</b></div><div><span class="note">熟练 / 基础 / 入门</span><b>${lv.熟练} / ${lv.基础} / ${lv.入门}</b></div><div><span class="note">平均能力分</span><b>${Math.round(L.reduce((a, s) => a + s._a, 0) / L.length)}</b></div></div>
+    <h3 style="margin:20px 0 4px">各主题全班正确率</h3><div class="bars">${tp.map((t) => `<div class="bar"><span>${C.TOPICS[t.k].name}</span><i style="--v:${t.p || 0}%"></i><b>${t.p === null ? "–" : t.p + "%"}</b></div>`).join("")}</div>
+    ${qs.length ? `<h3 style="margin:20px 0 4px">错得最多的题</h3><ol>${qs.map((q) => `<li>${C.esc(C.QUESTIONS[q.i].q)} <span class="note">正确率 ${q.p}%</span></li>`).join("")}</ol>` : ""}
+    <h3 style="margin:20px 0 4px">教学建议</h3><ul class="notes">
+      ${weakT && weakT.p !== null ? `<li>全班最薄弱的是「${C.TOPICS[weakT.k].name}」（${weakT.p}%），开营讲解时建议多留时间。</li>` : ""}
+      ${lv.入门 ? `<li>${lv.入门} 名学员处于入门水平，分组时已和熟练学员搭配；开营前可提醒他们完成推荐学习。</li>` : ""}
+      ${need.length ? `<li>需要重点关注：${need.slice(0, 8).map((s) => C.esc(s.name)).join("、")}${need.length > 8 ? " 等 " + need.length + " 人" : ""}（能力分偏低或安全题有失误）。</li>` : ""}
+    </ul>`;
+  }
+  drawAll();
 })();
 </script>
 </body>
