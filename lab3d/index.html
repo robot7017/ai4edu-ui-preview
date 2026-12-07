@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LabMate · 实验场景 3D 像素版（预览）</title>
+<style>
+  :root{
+    --paper:#f7efe6;        /* 纸底，取自 lab2 插画 */
+    --paper-2:#fdf6ee;
+    --ink:#0b1f30;
+    --ink-2:#3c5b76;
+    --line:rgba(11,31,48,.16);
+    --teal:#1f6f78;
+    --orange:#b34519;
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,Georgia,serif;
+    --sans:"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:auto}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+
+  /* ---------- 页眉 ---------- */
+  .hd{position:fixed;inset:0 0 auto 0;z-index:5;display:flex;justify-content:space-between;
+      align-items:center;padding:18px 24px;font-size:14px;letter-spacing:.02em;
+      background:linear-gradient(var(--paper) 55%,rgba(247,239,230,0));}
+  .hd b{font-weight:600}
+  .hd span{color:var(--ink-2)}
+
+  .intro{min-height:60vh;display:flex;flex-direction:column;justify-content:center;
+         padding:120px 24px 60px;max-width:860px;margin:0 auto}
+  .kicker{display:inline-block;width:auto;align-self:flex-start;padding-bottom:8px;
+          border-bottom:2px solid currentColor;font-size:14px;font-weight:600;color:var(--ink)}
+  .intro h1{font-family:var(--serif);font-weight:500;font-size:clamp(32px,5vw,58px);
+            line-height:1.16;letter-spacing:-.01em;margin:26px 0 18px}
+  .intro p{font-size:17px;line-height:1.7;color:var(--ink-2);max-width:56ch;margin:0}
+
+  /* ---------- 滚动轨道 ---------- */
+  .track{position:relative;height:620vh}
+  .sticky{position:sticky;top:0;height:100vh;overflow:hidden}
+
+  .stage{position:absolute;inset:0}
+  .s3d-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+  /* 很淡的方格纸底纹，呼应插画里的地砖，不抢主体 */
+  .stage::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(rgba(11,31,48,.045) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(11,31,48,.045) 1px,transparent 1px);
+    background-size:46px 46px;
+    -webkit-mask-image:radial-gradient(120% 90% at 50% 46%,#000 35%,transparent 78%);
+            mask-image:radial-gradient(120% 90% at 50% 46%,#000 35%,transparent 78%);}
+
+  /* ---------- 左侧旁白 ---------- */
+  .copy{position:absolute;left:clamp(20px,5vw,72px);top:50%;transform:translateY(-50%);
+        width:min(360px,38vw);z-index:3}
+  .step{position:absolute;top:0;left:0;width:100%;opacity:0;transform:translateY(14px);
+        transition:opacity .45s ease,transform .45s ease;pointer-events:none}
+  .step.on{opacity:1;transform:none}
+  .step .no{display:flex;align-items:baseline;gap:12px;font-size:13px;color:var(--ink-2);
+            letter-spacing:.06em;margin-bottom:14px}
+  .step .no b{font-family:var(--serif);font-size:30px;font-weight:500;color:var(--ink);letter-spacing:0}
+  .step h2{font-family:var(--serif);font-weight:500;font-size:clamp(22px,2.4vw,32px);
+           line-height:1.25;margin:0 0 12px}
+  .step p{font-size:15px;line-height:1.75;color:var(--ink-2);margin:0}
+  .step .tag{display:inline-block;margin-top:16px;padding:5px 11px;border-radius:999px;
+             font-size:12.5px;border:1px solid var(--line);color:var(--ink-2);background:var(--paper-2)}
+  .step[data-accent="teal"] .tag{color:var(--teal);border-color:rgba(31,111,120,.45)}
+  .step[data-accent="orange"] .tag{color:var(--orange);border-color:rgba(179,69,25,.4)}
+
+  /* ---------- 进度 ---------- */
+  .rail{position:absolute;right:clamp(16px,3vw,40px);top:50%;transform:translateY(-50%);
+        display:flex;flex-direction:column;gap:10px;z-index:3}
+  .rail i{display:block;width:2px;height:26px;background:var(--line)}
+  .rail i.on{background:var(--ink)}
+  .scrim{display:none;position:absolute;left:0;right:0;bottom:0;height:48%;z-index:2;
+    pointer-events:none;background:linear-gradient(rgba(247,239,230,0) 0%,rgba(247,239,230,.86) 38%,var(--paper) 62%)}
+
+  .foot{max-width:860px;margin:0 auto;padding:60px 24px 140px;color:var(--ink-2);font-size:14px;line-height:1.8}
+  .foot b{color:var(--ink)}
+
+  @media (max-width:760px){
+    .copy{left:20px;right:20px;width:auto;top:auto;bottom:34px;transform:none}
+    .scrim{display:block}
+    .step{position:absolute;bottom:0;top:auto}
+    .step h2{font-size:21px}
+    .rail{display:none}
+    .track{height:560vh}
+  }
+</style>
+</head>
+<body>
+
+<div class="hd"><b>LabMate AI</b><span>场景 3D 像素版 · 预览分支</span></div>
+
+<section class="intro">
+  <p class="kicker">方案预览 · 不在正式站点上</p>
+  <h1>把实验室插画换成<br>一个会转身的 3D 人物</h1>
+  <p>往下滚。像素先聚成一个背影，人物转过身来，镜头依次推到 AR 眼镜和平板，再让像素散开，换到老师这一侧。颜色沿用网站亮色版的米白纸底与深蓝墨色，眼镜用青绿、提醒用砖橙。</p>
+</section>
+
+<div class="track" data-s3d-track>
+  <div class="sticky">
+    <div class="stage" data-s3d></div>
+
+    <div class="scrim" aria-hidden="true"></div>
+
+    <div class="copy">
+      <article class="step on" data-at="0" data-accent="">
+        <p class="no"><b>01</b>场景进入</p>
+        <h2>像素先聚成一个背影</h2>
+        <p>画面从一片散开的像素开始，它们落回各自的位置，拼出一个背对着你的学生。这一段替代原来那张平面插画的淡入。</p>
+      </article>
+      <article class="step" data-at="0.14" data-accent="">
+        <p class="no"><b>02</b>转身</p>
+        <h2>绕着身体转到正面</h2>
+        <p>镜头不动，人物绕自身竖轴从背面转到正面。转的过程中像素密度升高，轮廓越来越实。</p>
+      </article>
+      <article class="step" data-at="0.38" data-accent="teal">
+        <p class="no"><b>03</b>先看眼镜</p>
+        <h2>AR 眼镜：识别正在做的这一步</h2>
+        <p>镜头推到头部。眼镜这部分的像素转成青绿，其余向纸色褪去，镜框、镜腿和右上角的摄像头看得清楚。</p>
+        <span class="tag">高亮部件 · 眼镜</span>
+      </article>
+      <article class="step" data-at="0.57" data-accent="teal">
+        <p class="no"><b>04</b>再看平板</p>
+        <h2>平板：课前构思与仪器学习</h2>
+        <p>镜头顺着身体下移到双手。平板和亮着的屏幕被单独点亮，其余部分退到背景里。</p>
+        <span class="tag">高亮部件 · 平板</span>
+      </article>
+      <article class="step" data-at="0.77" data-accent="orange">
+        <p class="no"><b>05</b>场景转换</p>
+        <h2>像素逐粒散开</h2>
+        <p>像素块变大、数量变少，从下往上被抽走，学生整个化开。这一段就是你要的场景切换，不用淡出也不用黑屏。</p>
+        <span class="tag">过渡 · 像素溶解</span>
+      </article>
+      <article class="step" data-at="0.89" data-accent="orange">
+        <p class="no"><b>06</b>老师这一侧</p>
+        <h2>老师手里的那块平板</h2>
+        <p>像素重新聚拢成老师：发髻、单手托平板、另一只手抬起。镜头转到她手里的平板，接上教师端那一章。</p>
+        <span class="tag">高亮部件 · 教师端</span>
+      </article>
+    </div>
+
+    <div class="rail"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</div>
+
+<section class="foot">
+  <p><b>这一版做了什么：</b>人物、眼镜、平板都是用 three.js 在浏览器里现搭的几何体，再把表面均匀采样成几万个点，用方块像素画出来。所以它能跟着滚动来回走，也能停在任意一帧，不是一段预渲染的视频。</p>
+  <p><b>颜色：</b>纸底 #f7efe6、墨色 #0b1f30 / #24415a 来自现在的亮色版网站和实验室插画；青绿 #1f6f78 用在眼镜和内搭，砖橙 #b34519 用在摄像头和提醒。整段没有用紫色。</p>
+</section>
+
+<script type="module" src="figure3d.js"></script>
+<script>
+  // 进度条
+  const rail=[...document.querySelectorAll('.rail i')],steps=[...document.querySelectorAll('.step')];
+  new MutationObserver(()=>{const k=steps.findIndex(s=>s.classList.contains('on'));
+    rail.forEach((r,i)=>r.classList.toggle('on',i<=k));})
+    .observe(document.querySelector('.copy'),{subtree:true,attributes:true,attributeFilter:['class']});
+</script>
+</body>
+</html>
