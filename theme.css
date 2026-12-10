@@ -5,8 +5,8 @@
    · type: serif display headings, sans body, Ginkgo sizes
    (light-zone colours are generated into light.css)
    ===================================================================== */
-@font-face { font-family: "LM Serif"; src: url(fonts/lm-serif-500.woff2?v=3) format("woff2"); font-weight: 400 500; font-display: swap; }
-@font-face { font-family: "LM Serif"; src: url(fonts/lm-serif-600.woff2?v=3) format("woff2"); font-weight: 600 700; font-display: swap; }
+@font-face { font-family: "LM Serif"; src: url(fonts/lm-serif-500.woff2?v=4) format("woff2"); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: "LM Serif"; src: url(fonts/lm-serif-600.woff2?v=4) format("woff2"); font-weight: 600 700; font-display: swap; }
 
 :root {
   --t-serif: "LM Serif", "Noto Serif SC", "Source Han Serif SC", "Songti SC", STSong, serif;
