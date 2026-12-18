@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#092821">
+  <meta name="robots" content="noindex,nofollow">
+  <title>无头鱼翅悬案 · LabMate</title>
+  <meta name="claude:search" content="一个五分钟的互动科学小实验：学生扮演海关，用 ITS2 多重 PCR 的凝胶结果判断两片干鱼翅里有没有濒危的路氏双髻鲨。页面分步骤带着操作：认识引物、看对照组、判读两片鱼翅的条带，最后做小测验复盘。海洋主题，配一张双髻鲨插图和可点的凝胶电泳图。">
+  <link rel="stylesheet" href="marine-pcr.css">
+  <script type="module" src="marine-pcr.js"></script>
+</head>
+<body>
+  <a class="skip" href="#workbench">跳到实验台</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#workbench">LabMate</a>
+      <div class="header-actions">
+        <button type="button" class="glossary-open" id="glossary-open" aria-haspopup="dialog"><span aria-hidden="true">📖</span> 术语表</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap" id="main">
+    <section class="case-banner" aria-labelledby="title">
+      <img src="media/hammerhead-case.webp" width="1672" height="941" alt="" fetchpriority="high">
+      <div class="case-copy">
+        <p class="eyebrow">海关模拟案 · 约 5 分钟</p>
+        <h1 id="title">无头鱼翅悬案</h1>
+        <p>海关从两个货柜各取了一片干鱼翅。里面有没有受保护的路氏双髻鲨？</p>
+      </div>
+    </section>
+
+    <section id="workbench" aria-label="PCR 实验台" tabindex="-1">
+      <nav class="stepbar" aria-label="实验步骤">
+        <button type="button" data-step="0" aria-current="step"><span class="dot">0</span><span class="name">案情</span><small>30 秒</small></button>
+        <button type="button" data-step="1" disabled><span class="dot">1</span><span class="name">找差异</span><small>1.5 分</small></button>
+        <button type="button" data-step="2" disabled><span class="dot">2</span><span class="name">验方法</span><small>1 分</small></button>
+        <button type="button" data-step="3" disabled><span class="dot">3</span><span class="name">判鱼翅</span><small>1.5 分</small></button>
+        <button type="button" data-step="4" disabled><span class="dot">4</span><span class="name">复盘</span><small>0.5 分</small></button>
+      </nav>
+      <div class="progress" aria-hidden="true"><span id="progress-fill"></span></div>
+
+      <!-- 0 · 案情 + 30 秒看懂 PCR -->
+      <section class="bench briefing" data-panel="0" aria-labelledby="briefing-title">
+        <h2 id="briefing-title" tabindex="-1">只剩鱼翅，怎么认出是哪种鲨鱼？</h2>
+        <p class="lead">鱼翅看不出长相，但里面的 <button type="button" class="term" data-term="dna">DNA</button> 还在。我们用 <button type="button" class="term" data-term="pcr">PCR</button> 找路氏双髻鲨的“专属 DNA 片段”。</p>
+
+        <h3 class="mini-title">30 秒看懂 PCR</h3>
+        <ol class="pcr101">
+          <li>
+            <svg viewBox="0 0 120 56" aria-hidden="true">
+              <path d="M8 14 C28 42, 48 42, 60 28 S92 14, 112 42" class="helix-a"/>
+              <path d="M8 42 C28 14, 48 14, 60 28 S92 42, 112 14" class="helix-b"/>
+              <g class="rungs"><line x1="22" y1="24" x2="22" y2="33"/><line x1="40" y1="20" x2="40" y2="36"/><line x1="80" y1="20" x2="80" y2="36"/><line x1="98" y1="24" x2="98" y2="33"/></g>
+            </svg>
+            <b>DNA = 说明书</b>
+            <p>用 A T G C 写成；不同鲨鱼有几个字母不同</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 120 56" aria-hidden="true">
+              <rect x="6" y="30" width="108" height="10" rx="3" class="strip"/>
+              <rect x="14" y="14" width="22" height="10" rx="2" class="mark-uni"/>
+              <rect x="84" y="14" width="22" height="10" rx="2" class="mark-uni"/>
+              <path d="M25 24 V30 M95 24 V30" class="pin"/>
+              <path d="M38 35 H82" class="copy-zone"/>
+            </svg>
+            <b>引物 = 书签</b>
+            <p>只贴在字母能配对的位置，圈出要复印的一段</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 120 56" aria-hidden="true">
+              <rect x="6" y="25" width="14" height="5" rx="2" class="seg"/>
+              <text x="24" y="31" class="svg-x">→</text>
+              <rect x="36" y="20" width="14" height="5" rx="2" class="seg"/><rect x="36" y="30" width="14" height="5" rx="2" class="seg"/>
+              <text x="54" y="31" class="svg-x">→</text>
+              <g class="seg-stack"><rect x="66" y="13" width="14" height="5" rx="2"/><rect x="66" y="21" width="14" height="5" rx="2"/><rect x="66" y="29" width="14" height="5" rx="2"/><rect x="66" y="37" width="14" height="5" rx="2"/></g>
+              <text x="86" y="31" class="svg-x">… 亿</text>
+            </svg>
+            <b>PCR = 复印机</b>
+            <p>每轮 ×2，35 轮 ≈ 340 亿份，多到能看见</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 120 56" aria-hidden="true">
+              <rect x="22" y="2" width="76" height="52" rx="6" class="gel-bg"/>
+              <rect x="34" y="7" width="14" height="3" rx="1" class="well"/><rect x="53" y="7" width="14" height="3" rx="1" class="well"/><rect x="72" y="7" width="14" height="3" rx="1" class="well"/>
+              <rect x="53" y="20" width="14" height="3" rx="1.5" class="band-l"/><rect x="72" y="20" width="14" height="3" rx="1.5" class="band-l"/><rect x="72" y="38" width="14" height="3" rx="1.5" class="band-s"/>
+              <text x="104" y="40" class="svg-x">短</text><text x="104" y="23" class="svg-x">长</text>
+            </svg>
+            <b>凝胶 = 赛跑道</b>
+            <p>DNA 往下跑，越短跑得越远，排成亮线</p>
+          </li>
+        </ol>
+
+        <p class="mission"><b>本案只问一件事</b>凝胶上有没有路氏双髻鲨的“专属短带”？</p>
+        <div class="bench-foot">
+          <p>找差异 → 验方法 → 判鱼翅 → 复盘</p>
+          <button type="button" class="primary" id="begin">开始调查 <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+
+      <!-- 1 · 引物：找差异 -->
+      <section class="bench step" data-panel="1" aria-labelledby="primer-title" hidden>
+        <h2 id="primer-title" tabindex="-1">① 找到只有路氏双髻鲨才有的片段</h2>
+        <p class="lead">每管放同样 3 枚 <button type="button" class="term" data-term="primer">引物</button>。字母全部 <button type="button" class="term" data-term="pairing">配对</button> 才贴得上：<span class="pair-rule">A–T　G–C</span></p>
+
+        <div class="primer-legend" aria-label="三枚引物">
+          <span class="chip uni"><b>→</b> <button type="button" class="term" data-term="universal">通用左</button> <code>CTG</code></span>
+          <span class="chip tgt"><b>→</b> <button type="button" class="term" data-term="specific">目标左</button> <code>ACG</code></span>
+          <span class="chip uni"><b>←</b> 共用右 <code>GTT</code></span>
+        </div>
+
+        <div class="dna-board" aria-label="两种鲨鱼同一段 DNA 的示意">
+          <div class="dna-row" data-row="target">
+            <div class="row-name"><b>路氏双髻鲨</b><small>要找的目标</small></div>
+            <div class="dna-grid">
+              <span class="site" style="grid-area: s1"><i>G</i><i>A</i><i>C</i></span>
+              <span class="gap" style="grid-area: g1"></span>
+              <span class="site site-tgt" style="grid-area: s2"><i>T</i><i>G</i><i>C</i></span>
+              <span class="gap" style="grid-area: g2"></span>
+              <span class="site" style="grid-area: s3"><i>C</i><i>A</i><i>A</i></span>
+              <span class="primer uni fwd" style="grid-area: p1"><i>C</i><i>T</i><i>G</i></span>
+              <span class="primer tgt fwd" style="grid-area: p2"><i>A</i><i>C</i><i>G</i></span>
+              <span class="primer uni rev" style="grid-area: p3"><i>G</i><i>T</i><i>T</i></span>
+              <span class="copy long" style="grid-area: c1">长段 · 通用左 → 共用右</span>
+              <span class="copy short" style="grid-area: c2">短段 445 bp</span>
+            </div>
+            <p class="row-result" data-result="target"></p>
+          </div>
+
+          <div class="dna-row" data-row="other">
+            <div class="row-name"><b>大青鲨</b><small>常见、非目标</small></div>
+            <div class="dna-grid">
+              <span class="site" style="grid-area: s1"><i>G</i><i>A</i><i>C</i></span>
+              <span class="gap" style="grid-area: g1"></span>
+              <span class="site site-tgt" style="grid-area: s2"><i>T</i><i class="diff">A</i><i>C</i></span>
+              <span class="gap" style="grid-area: g2"></span>
+              <span class="site" style="grid-area: s3"><i>C</i><i>A</i><i>A</i></span>
+              <span class="primer uni fwd" style="grid-area: p1"><i>C</i><i>T</i><i>G</i></span>
+              <span class="primer tgt fwd fail" style="grid-area: p2"><i>A</i><i class="bad">C</i><i>G</i></span>
+              <span class="primer uni rev" style="grid-area: p3"><i>G</i><i>T</i><i>T</i></span>
+              <span class="copy long" style="grid-area: c1">长段 · 通用左 → 共用右</span>
+              <span class="copy short none" style="grid-area: c2">没有短段</span>
+            </div>
+            <p class="row-result" data-result="other"></p>
+          </div>
+          <p class="board-note">示意：真实引物约 20 个字母，三处位置之间还隔着几百个字母。</p>
+        </div>
+
+        <div class="task-box">
+          <div id="stage-target">
+            <p class="ask"><b>试一试</b>把 3 枚引物放进路氏双髻鲨的试管。</p>
+            <button type="button" class="primary" id="dock-target">放入引物，开始复印 <span aria-hidden="true">▶</span></button>
+          </div>
+          <div id="stage-other" hidden>
+            <p class="ask"><b>预测</b>大青鲨中间是 T<mark>A</mark>C，只差 1 个字母。<span class="tgt-word">目标左引物</span>还贴得上吗？</p>
+            <div class="answer-row" role="group" aria-label="预测目标左引物能否贴上大青鲨">
+              <button type="button" data-guess="yes" aria-pressed="false">贴得上</button>
+              <button type="button" data-guess="no" aria-pressed="false">贴不上</button>
+            </div>
+          </div>
+          <p class="feedback" id="primer-note" role="status"></p>
+        </div>
+
+        <p class="key-point" id="primer-key" hidden><span aria-hidden="true">🔑</span> 只有路氏双髻鲨会多复印出<b class="tgt-word">短段（445 bp）</b>——这就是它的“DNA 身份证”。</p>
+
+        <div class="bench-foot">
+          <p class="tip"><b>Dr. Pipette</b><span id="primer-tip">引物像书签：字母全配对才贴得牢。</span></p>
+          <button type="button" class="primary" id="to-gel" disabled>去跑胶 <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+
+      <!-- 2 · 用已知样品验方法 -->
+      <section class="bench step" data-panel="2" aria-labelledby="gel-title" hidden>
+        <h2 id="gel-title" tabindex="-1">② 先用已知样品，确认方法靠谱</h2>
+        <p class="lead"><button type="button" class="term" data-term="gel">凝胶电泳</button>：DNA 在凝胶里往下跑，<b>越短跑得越远</b>。一竖列（<button type="button" class="term" data-term="lane">泳道</button>）是一管，一条亮线叫 <button type="button" class="term" data-term="band">条带</button>。</p>
+        <div class="bench-grid gel-grid">
+          <div>
+            <div class="gel-box">
+              <div class="gel-meta"><span>▼ 加样孔 · 从上往下跑</span><span>单位 <button type="button" class="term on-dark" data-term="bp">bp</button></span></div>
+              <div class="gel-wrap">
+                <div id="control-gel" class="gel" aria-label="长度尺和三管对照"></div>
+                <button type="button" id="run" class="primary gel-run">▶ 通电跑胶</button>
+              </div>
+            </div>
+            <div class="gel-key"><span class="key-long">长带：复印成功</span><span class="key-short">短带 445 bp：目标信号</span></div>
+          </div>
+          <div class="checks">
+            <div class="check-block" id="ruler-block">
+              <p class="check-title"><span class="lane-tag">M</span> <button type="button" class="term" data-term="marker">长度尺</button>：哪条跑得更远？</p>
+              <div class="answer-row" id="ruler-answers" role="group" aria-label="长度尺问题">
+                <button type="button" data-ruler="1500" aria-pressed="false" disabled>1500 bp</button>
+                <button type="button" data-ruler="250" aria-pressed="false" disabled>250 bp</button>
+              </div>
+              <p class="feedback" id="ruler-note" role="status"></p>
+            </div>
+            <p class="check-title cards-title">再点开 3 管 <button type="button" class="term" data-term="control">对照</button>，看结果是否“符合预期”：</p>
+            <div class="control-cards" id="control-cards"></div>
+          </div>
+        </div>
+        <div class="bench-foot">
+          <p id="control-count">先点「通电跑胶」</p>
+          <button type="button" class="primary" id="to-verdict" disabled>打开待检鱼翅 <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+
+      <!-- 3 · 判鱼翅：两片待检样品 -->
+      <section class="bench step" data-panel="3" aria-labelledby="verdict-title" hidden>
+        <h2 id="verdict-title" tabindex="-1">③ 两片鱼翅，各下什么结论？</h2>
+        <p class="lead">对照都通过了。海关从两个货柜各取了一片：先判 <b class="evidence-word">鱼翅 A</b>，再判 <b class="evidence-word">鱼翅 B</b>。每片都回答同样的两个问题。</p>
+        <div class="fin-tabs" role="group" aria-label="选择要判读的鱼翅">
+          <button type="button" data-fin="A" aria-pressed="true"><b>鱼翅 A</b><small>1 号货柜 · 泳道 G4</small></button>
+          <button type="button" data-fin="B" aria-pressed="false" disabled><b>鱼翅 B</b><small>2 号货柜 · 强酸漂白过 · 泳道 G5</small></button>
+        </div>
+        <div class="bench-grid gel-grid">
+          <div>
+            <div class="gel-box">
+              <div class="gel-meta"><span>▼ 加样孔 · 从上往下跑</span><span id="case-meta">G4 = 鱼翅 A</span></div>
+              <div class="gel-wrap"><div id="case-gel" class="gel full-gel" aria-label="长度尺、三管对照和两片待检鱼翅"></div></div>
+            </div>
+            <div class="gel-key"><span class="key-long">长带：复印成功</span><span class="key-short">短带 445 bp：目标信号</span></div>
+            <button type="button" class="subtle" id="compare" aria-pressed="false">画一条 G2 短带的高度线</button>
+          </div>
+          <div class="tree" aria-label="判读流程">
+            <div class="node" id="q1-node">
+              <p class="q"><span class="qn">1</span><span class="fin-lane">G4</span> 有 <span class="uni-word">长带</span> 吗？<small>有长带 = 这管 DNA 复印成功</small></p>
+              <div class="answer-row" role="group" aria-label="问题 1">
+                <button type="button" data-q1="yes" aria-pressed="false">有</button>
+                <button type="button" data-q1="no" aria-pressed="false">没有</button>
+              </div>
+              <p class="end end-invalid" id="end-invalid"><span>没有长带</span> → 结果无效，需重新取样或换方法</p>
+            </div>
+            <div class="node locked" id="q2-node">
+              <p class="q"><span class="qn">2</span><span class="fin-lane">G4</span> 有和 G2 对齐的 <span class="tgt-word">短带</span> 吗？<small>短带 = 路氏双髻鲨的专属片段</small></p>
+              <div class="answer-row" role="group" aria-label="问题 2">
+                <button type="button" data-q2="yes" aria-pressed="false" disabled>有</button>
+                <button type="button" data-q2="no" aria-pressed="false" disabled>没有</button>
+              </div>
+              <p class="end end-negative" id="end-negative"><span>没有短带</span> → 未检出路氏双髻鲨</p>
+            </div>
+            <p class="end end-detected" id="end-detected"><span aria-hidden="true">✅</span> 检出路氏双髻鲨 DNA</p>
+            <p class="feedback" id="verdict-note" role="status"></p>
+          </div>
+        </div>
+        <p class="key-point" id="bleach-note" hidden><span aria-hidden="true">💡</span> 这就是通用长带的用处：如果只放目标引物，B 的“0 条带”很容易被误读成<b>“没检出，放行”</b>。有了长带，我们知道是<b>复印失败</b>，不是没有目标。</p>
+        <p class="key-point" id="scope-note" hidden><span aria-hidden="true">📝</span> 结论只针对<b>这两片</b>送检鱼翅。要判断整批货，还需抽更多样品，并核查来源和许可。</p>
+        <div class="bench-foot">
+          <p class="tip"><b>Dr. Pipette</b><span>先看长带，再看短带——顺序不能反。</span></p>
+          <button type="button" class="primary" id="to-report" disabled>去复盘 <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+
+      <!-- 4 · 复盘 -->
+      <section class="bench report" data-panel="4" aria-labelledby="report-title" hidden>
+        <h2 id="report-title" tabindex="-1">④ 记住三句话，再接两道挑战</h2>
+        <ol class="takeaways">
+          <li><b>引物圈位置，PCR 来复印。</b>字母配对的地方才贴得上。</li>
+          <li><b>目标引物只认路氏双髻鲨，</b>所以只有它多出 445 bp 短带。</li>
+          <li><b>先看长带，再看短带。</b>没有长带只能写“无效”，不能当成“没检出”。</li>
+        </ol>
+        <div class="quiz-grid" id="knowledge-quiz"></div>
+        <form id="reflection">
+          <fieldset class="self-check">
+            <legend>再给你一张新凝胶，你觉得？</legend>
+            <label><input type="radio" name="confidence" value="independent" required>我能自己判断并说出理由</label>
+            <label><input type="radio" name="confidence" value="with-hint">有提示就能判断</label>
+            <label><input type="radio" name="confidence" value="practice">我还想再练一次</label>
+          </fieldset>
+          <div class="bench-foot"><p id="challenge-count">挑战 0/2</p><button type="submit" class="primary" id="claim" disabled>领取调查员金牌 <span aria-hidden="true">→</span></button></div>
+        </form>
+      </section>
+
+      <!-- 5 · 结案 -->
+      <section class="bench award" data-panel="5" aria-labelledby="award-title" hidden>
+        <div class="medal" aria-hidden="true"><span>★</span></div>
+        <p class="eyebrow">调查员金牌</p>
+        <h2 id="award-title" tabindex="-1">结案了，海洋 DNA 调查员！</h2>
+        <p id="award-message"></p>
+        <p class="outcome"><b>你的结论</b> · 鱼翅 A 检出路氏双髻鲨 DNA，海关可进一步核查来源和贸易许可；鱼翅 B 结果无效，需要重新取样，或换更短的 DNA 片段再测。</p>
+        <button type="button" class="primary" id="restart">再调查一次 <span aria-hidden="true">↺</span></button>
+      </section>
+      <noscript><p>请启用 JavaScript 以操作实验台。</p></noscript>
+    </section>
+
+    <details class="reference">
+      <summary>课后实验本 · 真实引物、对照矩阵与参考文献</summary>
+      <dl class="method-notes">
+        <dt>DNA 提取</dt><dd>把组织里的 DNA 分离出来，交给下一步使用。</dd>
+        <dt>多重 PCR 与凝胶</dt><dd>在一管里复制多个预先选定的片段，跑胶后按长度查看目标带。</dd>
+        <dt>DNA 条形码测序</dt><dd>读出标记片段的字母，和已知物种序列比较，寻找匹配。</dd>
+        <dt>实时 PCR</dt><dd>在复制过程中用荧光追踪信号。适用的物种范围取决于该检测方案所靶向并验证的对象。</dd>
+      </dl>
+      <p>路氏双髻鲨（<i>Sphyrna lewini</i>）2013 年列入 <button type="button" class="term" data-term="cites">CITES 附录 II</button>。鱼鳍离体加工后，难以凭外观鉴定。课堂案例模拟口岸初筛：Cardeñosa 等（2018）提到，美国和香港对可疑货物的扣留检查时限可短到 24 小时。</p>
+      <p>从鱼翅组织提取 DNA。五组共用含 Taq、dNTP、缓冲液和三条引物的预混液。示意热循环为 94°C 变性、约 65°C 退火、72°C 延伸，共 35 轮，最后用凝胶看条带。通用引物分别贴靠 5.8S 和 28S 区域。目标左引物贴在路氏双髻鲨的 <button type="button" class="term" data-term="its2">ITS2</button> 内部，和共用右引物配对后，得到约 445 个碱基对（bp）的目标短带。通用长带的大小随物种而异。正式反应使用通用左引物 FISH5.8S-F、目标左引物 ScHH401F 和共用右引物 FISH28S-R。页面中的三字母序列只是配对示意，不是真实引物序列。</p>
+      <p>真实序列（5′→3′，引自 Cardeñosa 等 2018 表 1，原始来源 Abercrombie 等 2005 / Shivji 等 2002）：ScHH401F <code>GGTAAAGGATCCGCTTTGCTGGA</code>（目标短带 445 bp）；FISH28S-R <code>TCCTCCGCTTAGTAATATGCTTAAATTCAGC</code>。FISH5.8S-F 的序列见 Shivji 等（2002）。通用长带的长度随物种在约 860–1500 bp 之间变化（Pinhal 等 2012），页面里两种鲨鱼长带的高度只是示意。</p>
+      <p>两处课堂简化：① Abercrombie 等（2005）的正式方案在一管里放 5 枚引物（2 枚通用 + 3 种双髻鲨各 1 枚特异），本课只保留路氏双髻鲨这一枚，变成 3 枚；② 真实凝胶上，目标物种的通用长带有时偏淡（Pinhal 等 2012），课堂数据把它画成清晰可见。</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="主实验和课后延伸矩阵">
+        <table><thead><tr><th scope="col">组别</th><th scope="col">模板</th><th scope="col">预期条带</th><th scope="col">用途</th></tr></thead><tbody id="matrix-body"></tbody></table>
+      </div>
+      <p>G5（鱼翅 B）连通用长带也没有，只能判“无效”。强酸漂白等深度加工会把 DNA 打碎，长片段难以复印。这时可以改用更短的 COI 片段（mini-barcode）做多重 PCR，再 <button type="button" class="term" data-term="sequencing">测序</button> 比对（Cardeñosa 等 2017）。</p>
+      <p>本案例只筛查路氏双髻鲨。没检出它，不代表这片鱼翅可以随便卖：例如阴性对照用的大青鲨，所属的真鲨科自 2023 年 11 月起也已整体列入 CITES 附录 II。贸易合规还要核对物种、来源和许可等证据。</p>
+      <ul>
+        <li><a href="https://doi.org/10.1046/j.1523-1739.2002.01188.x">Shivji et al. (2002)</a> · 鲨鱼 ITS2 多重 PCR</li>
+        <li><a href="https://doi.org/10.1007/s10592-005-9036-2">Abercrombie et al. (2005)</a> · 三种双髻鲨的特异引物</li>
+        <li><a href="https://doi.org/10.1371/journal.pone.0185368">Cardeñosa et al. (2017)</a> · 高度加工样品的 COI 短条形码</li>
+        <li><a href="https://www.nature.com/articles/s41598-018-34663-6">Cardeñosa et al. (2018)</a> · 香港查缉案例中的实时 PCR</li>
+        <li><a href="https://doi.org/10.1371/journal.pone.0034797">Pinhal et al. (2012)</a> · ITS2 三引物方案的条带解释与通用长带长度范围</li>
+        <li><a href="https://cites.org/eng/app/appendices.php">CITES 附录</a> · 物种贸易列名</li>
+      </ul>
+    </details>
+  </main>
+
+  <dialog class="glossary" id="glossary" aria-labelledby="glossary-title">
+    <div class="glossary-head">
+      <h2 id="glossary-title">术语表 · 一句话看懂</h2>
+      <button type="button" class="glossary-close" id="glossary-close" aria-label="关闭术语表">×</button>
+    </div>
+    <dl id="glossary-list"></dl>
+  </dialog>
+  <div class="term-pop" id="term-pop" role="tooltip" hidden></div>
+</body>
+</html>
