@@ -142,6 +142,7 @@ h1 { font-size: clamp(28px, 4.2vw, 44px); line-height: 1.18; letter-spacing: -.0
 .band-s { fill: #ffc457; }
 .mission { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 16px 0 0; padding: 10px 14px; border-left: 4px solid var(--tgt); border-radius: 6px; background: #fff7e4; font-size: 16px; font-weight: 650; }
 .mission b { font-size: 12px; color: var(--tgt); letter-spacing: .04em; }
+.mission > span { flex-basis: 100%; }
 
 /* ---------- 1 · 引物 ---------- */
 .pair-rule { display: inline-block; padding: 0 8px; border-radius: 6px; background: #e8f1e4; color: var(--ink); font: 800 14px/1.7 var(--mono); letter-spacing: .05em; }
@@ -200,6 +201,9 @@ h1 { font-size: clamp(28px, 4.2vw, 44px); line-height: 1.18; letter-spacing: -.0
 .copy.short.none { background: transparent; color: var(--muted); border: 1.5px dashed #b6c7ba; }
 .docked .copy { opacity: 1; transform: none; }
 .board-note { font-size: 12px; color: var(--muted); padding-left: 2px; }
+.board-how { margin: 0 0 12px; padding-left: 20px; font-size: 14px; color: var(--muted); max-width: 70ch; }
+.board-how li { margin: 4px 0; }
+.board-how b { color: var(--ink); }
 .task-box { margin-top: 12px; padding: 12px 14px; border-radius: 10px; border: 1.5px solid #b9d2bf; background: #f4faf0; }
 .ask { margin-bottom: 9px; font-size: 15px; }
 .ask b:first-child { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 999px; background: var(--green); color: #fff; font-size: 12px; line-height: 1.8; vertical-align: 1px; }

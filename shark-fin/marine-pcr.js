@@ -361,9 +361,9 @@ function finMessage(key) {
   const a = answers[key];
   const lane = FINS[key].id;
   if (key === 'A') {
-    if (a.q1 === 'no') return ['再看 G4 上半部：和 G2、G3 的长带比一比，有亮线吗？', 'retry'];
+    if (a.q1 === 'no') return ['再看 G4 上半部：和 G2、G3（两种已知鲨鱼）的长带比一比，有亮线吗？', 'retry'];
     if (a.q1 === 'yes' && !a.q2) return ['有长带，说明复印成功。继续问题 2。', 'correct'];
-    if (a.q2 === 'no') return ['点左下方「画一条 G2 短带的高度线」，看看 G4 有没有亮线落在线上。', 'retry'];
+    if (a.q2 === 'no') return ['点左下方「画出 G2（已知路氏双髻鲨）短带的高度线」，看看 G4 有没有亮线落在线上。', 'retry'];
     if (finSolved('A')) return [finSolved('B') ? '鱼翅 A：检出路氏双髻鲨 DNA。' : '判准了！长带说明复印成功，短带与 G2 对齐，说明有路氏双髻鲨 DNA。点上方「鱼翅 B」继续。', 'correct'];
     return ['', ''];
   }
@@ -435,7 +435,7 @@ function afterSolve() {
 get('compare').addEventListener('click', event => {
   const shown = event.currentTarget.getAttribute('aria-pressed') !== 'true';
   event.currentTarget.setAttribute('aria-pressed', String(shown));
-  event.currentTarget.textContent = shown ? '收起高度线' : '画一条 G2 短带的高度线';
+  event.currentTarget.textContent = shown ? '收起高度线' : '画出 G2（已知路氏双髻鲨）短带的高度线';
   get('case-gel').classList.toggle('compare', shown);
 });
 
@@ -508,7 +508,7 @@ function reset() {
   controlLanes.forEach(lane => lane.setAttribute('aria-pressed', 'false'));
   get('case-gel').classList.remove('compare');
   get('compare').setAttribute('aria-pressed', 'false');
-  get('compare').textContent = '画一条 G2 短带的高度线';
+  get('compare').textContent = '画出 G2（已知路氏双髻鲨）短带的高度线';
   primerView();
   controlView();
   verdictView();

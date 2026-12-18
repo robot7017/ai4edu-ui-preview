@@ -27,7 +27,7 @@
       <div class="case-copy">
         <p class="eyebrow">海关模拟案 · 约 5 分钟</p>
         <h1 id="title">无头鱼翅悬案</h1>
-        <p>海关从两个货柜各取了一片干鱼翅。里面有没有受保护的路氏双髻鲨？</p>
+        <p>路氏双髻鲨受国际公约保护，买卖它的鱼翅必须有许可证。海关从两个货柜各取了一片干鱼翅：里面有没有它？</p>
       </div>
     </section>
 
@@ -44,7 +44,7 @@
       <!-- 0 · 案情 + 30 秒看懂 PCR -->
       <section class="bench briefing" data-panel="0" aria-labelledby="briefing-title">
         <h2 id="briefing-title" tabindex="-1">只剩鱼翅，怎么认出是哪种鲨鱼？</h2>
-        <p class="lead">鱼翅看不出长相，但里面的 <button type="button" class="term" data-term="dna">DNA</button> 还在。我们用 <button type="button" class="term" data-term="pcr">PCR</button> 找路氏双髻鲨的“专属 DNA 片段”。</p>
+        <p class="lead">鱼翅是晒干的鲨鱼鳍，看不出是哪种鲨鱼，但里面的 <button type="button" class="term" data-term="dna">DNA</button> 还在。我们用 <button type="button" class="term" data-term="pcr">PCR</button> 找路氏双髻鲨的“专属 DNA 片段”。</p>
 
         <h3 class="mini-title">30 秒看懂 PCR</h3>
         <ol class="pcr101">
@@ -92,7 +92,7 @@
           </li>
         </ol>
 
-        <p class="mission"><b>本案只问一件事</b>凝胶上有没有路氏双髻鲨的“专属短带”？</p>
+        <p class="mission"><b>看凝胶只看两样，顺序不能反</b><span>① 先看 <span class="uni-word">长带</span>：任何鲨鱼都会有，有它说明这管 DNA 复印成功了</span><span>② 再看 <span class="tgt-word">短带</span>：只有路氏双髻鲨才有，有它就是答案</span></p>
         <div class="bench-foot">
           <p>找差异 → 验方法 → 判鱼翅 → 复盘</p>
           <button type="button" class="primary" id="begin">开始调查 <span aria-hidden="true">→</span></button>
@@ -109,6 +109,10 @@
           <span class="chip tgt"><b>→</b> <button type="button" class="term" data-term="specific">目标左</button> <code>ACG</code></span>
           <span class="chip uni"><b>←</b> 共用右 <code>GTT</code></span>
         </div>
+        <ul class="board-how">
+          <li><b>三枚引物的分工：</b><span class="uni-word">通用左</span>任何鲨鱼都贴得上，<span class="tgt-word">目标左</span>只贴得上路氏双髻鲨，共用右是复印的终点。左边任一枚和共用右配成一对，就复印中间那一段：通用左 → 共用右是<b>长段</b>，目标左 → 共用右是<b>短段</b>。</li>
+          <li><b>怎么算“贴得上”：</b>引物的每个字母都要和正对着的 DNA 字母配成 A–T 或 G–C。比如通用左 CTG 正对 DNA 上的 GAC：C–G、T–A、G–C，三个全配上。</li>
+        </ul>
 
         <div class="dna-board" aria-label="两种鲨鱼同一段 DNA 的示意">
           <div class="dna-row" data-row="target">
@@ -219,7 +223,7 @@
               <div class="gel-wrap"><div id="case-gel" class="gel full-gel" aria-label="长度尺、三管对照和两片待检鱼翅"></div></div>
             </div>
             <div class="gel-key"><span class="key-long">长带：复印成功</span><span class="key-short">短带 445 bp：目标信号</span></div>
-            <button type="button" class="subtle" id="compare" aria-pressed="false">画一条 G2 短带的高度线</button>
+            <button type="button" class="subtle" id="compare" aria-pressed="false">画出 G2（已知路氏双髻鲨）短带的高度线</button>
           </div>
           <div class="tree" aria-label="判读流程">
             <div class="node" id="q1-node">
@@ -231,7 +235,7 @@
               <p class="end end-invalid" id="end-invalid"><span>没有长带</span> → 结果无效，需重新取样或换方法</p>
             </div>
             <div class="node locked" id="q2-node">
-              <p class="q"><span class="qn">2</span><span class="fin-lane">G4</span> 有和 G2 对齐的 <span class="tgt-word">短带</span> 吗？<small>短带 = 路氏双髻鲨的专属片段</small></p>
+              <p class="q"><span class="qn">2</span><span class="fin-lane">G4</span> 有和 G2（已知路氏双髻鲨）对齐的 <span class="tgt-word">短带</span> 吗？<small>短带 = 路氏双髻鲨的专属片段</small></p>
               <div class="answer-row" role="group" aria-label="问题 2">
                 <button type="button" data-q2="yes" aria-pressed="false" disabled>有</button>
                 <button type="button" data-q2="no" aria-pressed="false" disabled>没有</button>
