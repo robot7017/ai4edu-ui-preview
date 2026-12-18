@@ -237,6 +237,7 @@ h1 { font-size: clamp(32px, 5vw, 50px); line-height: 1.1; font-weight: 900; lett
 .flip-front { background: #f6fbff; }
 .flip-back { transform: rotateY(180deg); background: var(--sand); font-weight: 650; font-size: 14px; text-align: center; line-height: 1.5; }
 .flip-back b { display: block; font-size: 16px; color: var(--coral-2); }
+.flip-back small { display: block; font-size: 12px; font-weight: 800; color: var(--muted); }
 .flip[aria-expanded="true"] .flip-front { transform: rotateY(-180deg); }
 .flip[aria-expanded="true"] .flip-back { transform: rotateY(0); }
 .lane-pic { position: relative; width: 44px; height: 76px; border-radius: 8px; background: #0d2a45; }
@@ -401,7 +402,7 @@ th, td { padding: 6px; vertical-align: top; border-bottom: 1px solid var(--line)
   .why { padding-left: 0; }
   .flip-row { grid-template-columns: 1fr; }
   .flip { min-height: 110px; }
-  .flip-front { grid-auto-flow: column; }
+  .flip-front { grid-auto-flow: column; align-items: center; justify-content: center; gap: 18px; }
   .likert { grid-template-columns: 1fr; }
   .likert-head { display: none; }
   .dot-ends { grid-column: 1; max-width: 214px; }
