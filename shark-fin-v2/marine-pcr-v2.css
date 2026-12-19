@@ -150,6 +150,10 @@ h1 { font-size: clamp(32px, 5vw, 50px); line-height: 1.1; font-weight: 900; lett
 .rate button:hover { border-color: var(--sea-2); }
 .rate button[aria-pressed="true"] { border-color: var(--sea); background: var(--sea); color: #fff; transform: scale(1.06); }
 .rate .thanks { color: var(--good); font-weight: 800; }
+.rate-ask { flex-basis: 100%; margin: 0; font-weight: 800; color: var(--coral-2); }
+.rate[data-done="true"] { border-style: solid; border-color: var(--uni); }
+.rate[data-done="true"] .rate-ask { color: var(--good); }
+.hint-line.need-rate { color: var(--coral-2); font-weight: 800; }
 
 /* 术语 */
 .term { display: inline; padding: 0 2px; margin: 0; border: 0; background: none; font: inherit; font-weight: 900; color: var(--sea-2); text-decoration: underline dotted 2px; text-underline-offset: 4px; cursor: help; }

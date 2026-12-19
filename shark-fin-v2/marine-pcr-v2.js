@@ -11,14 +11,10 @@ const TERMS = {
   pairing: ['碱基配对', 'A 只和 T 配，G 只和 C 配，像拉链齿一样咬合。全部对上，引物才贴得牢。'],
   primer: ['引物', '一小段人工合成的 DNA（真实约 20 个字母）。只贴在字母能配对的位置，一头一尾两枚夹住要复印的一段。'],
   universal: ['通用引物', '贴在各种鲨鱼都一样的位置。任何鲨鱼的 DNA 都会复印出“长段”，用来证明这管复印成功了。'],
-  specific: ['目标引物', '只和路氏双髻鲨独有的字母配对。只有它的 DNA 会多复印出一条“短段”。'],
+  specific: ['专属引物', '只和路氏双髻鲨独有的字母配对。只有它的 DNA 会多复印出一条“短段”。'],
   pcr: ['PCR（聚合酶链式反应）', 'DNA 复印机：只复印两枚引物之间的那一段。每轮翻一倍，35 轮后约 340 亿份，多到能用凝胶看见。'],
-  gel: ['凝胶电泳', '把 DNA 放进果冻一样的凝胶里通电，DNA 会往前跑：越短跑得越快、越远。'],
+  gel: ['凝胶', '一块像果冻的胶。把 DNA 放进去通电，DNA 会往前跑：越短跑得越快、越远。'],
   band: ['条带', '凝胶里的一条亮线，代表一大群一样长的 DNA 片段。'],
-  lane: ['泳道', '凝胶上的一竖列。一管样品占一列，顶端是加样的起点。'],
-  bp: ['bp（碱基对）', 'DNA 长度单位。445 bp 就是 445 对字母那么长。'],
-  marker: ['长度尺', '一组已知长度的 DNA，像尺子上的刻度，用来估算旁边条带有多长。'],
-  control: ['对照（已知样品）', '答案已知的样品，和待检样品一起做。它们的结果都对，待检结果才可信。'],
   its2: ['ITS2', 'DNA 上两个基因之间的一段“间隔区”。不同鲨鱼在这里差别较多，适合用来区分物种。'],
   sequencing: ['测序', '把 DNA 字母一个个读出来，再和数据库比对，可以认出未知物种。'],
   cites: ['CITES 附录 II', '《濒危野生动植物种国际贸易公约》的名单。列入的物种可以贸易，但必须有许可证明。']
@@ -29,12 +25,12 @@ const STEP_NAMES = ['案情', '配对', '条带', '验方法', '判鱼翅', '复
 
 /* 凝胶条带位置（距顶部百分比）：长度尺 1500/1000/500/250 bp，目标短带约 445 bp */
 const Y = { m1500: 22, m1000: 35, m500: 53, m250: 75, long: 35, blue: 30, short: 57 };
-const ruler = { id: 'M', name: '长度尺', bands: [['marker', Y.m1500, '1500'], ['marker', Y.m1000, '1000'], ['marker', Y.m500, '500'], ['marker', Y.m250, '250']] };
-const water = { id: 'G1', name: '清水', title: '清水', purpose: '查有没有被污染', expect: '一条都没有', seen: '一条都没有 → 没被污染', template: '无核酸水', result: '0 条带', bands: [] };
-const positive = { id: 'G2', name: '已知路氏', title: '已知路氏双髻鲨', purpose: '确认找得到目标', expect: '长带 + 短带', seen: '长带 + 短带 → 找得到，记住短带的高度', template: '路氏双髻鲨标准 DNA', result: '长带 + 445 bp 短带', bands: [['long', Y.long], ['short', Y.short]] };
-const negative = { id: 'G3', name: '已知青鲨', title: '已知大青鲨', purpose: '确认不会认错', expect: '只有长带', seen: '只有长带 → 不会把别的鲨鱼认成目标', template: '大青鲨标准 DNA', result: '仅通用长带', bands: [['long', Y.blue]] };
-const finA = { id: 'G4', name: '鱼翅 A', title: '待检鱼翅 A', evidence: true, template: '1 号货柜的一片干鱼翅', result: '长带 + 445 bp 短带', bands: [['long', Y.long], ['short', Y.short]], correct: { q1: 'yes', q2: 'yes' } };
-const finB = { id: 'G5', name: '鱼翅 B', title: '待检鱼翅 B', evidence: true, template: '2 号货柜强酸漂白过的一片干鱼翅', result: '0 条带（长带也没有）', bands: [], correct: { q1: 'no' } };
+const ruler = { id: 'M', tag: '尺', name: '长度尺', bands: [['marker', Y.m1500, '1500'], ['marker', Y.m1000, '1000'], ['marker', Y.m500, '500'], ['marker', Y.m250, '250']] };
+const water = { id: 'G1', tag: '清水', name: '清水', title: '清水', purpose: '查有没有被污染', expect: '一条都没有', seen: '一条都没有 → 没被污染', template: '无核酸水', result: '0 条带', bands: [] };
+const positive = { id: 'G2', tag: '路氏', name: '已知路氏', title: '已知路氏双髻鲨', purpose: '确认找得到目标', expect: '长带 + 短带', seen: '长带 + 短带 → 找得到，记住短带的高度', template: '路氏双髻鲨标准 DNA', result: '长带 + 445 bp 短带', bands: [['long', Y.long], ['short', Y.short]] };
+const negative = { id: 'G3', tag: '青鲨', name: '已知青鲨', title: '已知大青鲨', purpose: '确认不会认错', expect: '只有长带', seen: '只有长带 → 不会把别的鲨鱼认成目标', template: '大青鲨标准 DNA', result: '仅通用长带', bands: [['long', Y.blue]] };
+const finA = { id: 'G4', tag: '鱼翅A', name: '鱼翅 A', title: '待检鱼翅 A', evidence: true, template: '1 号货柜的一片干鱼翅', result: '长带 + 445 bp 短带', bands: [['long', Y.long], ['short', Y.short]], correct: { q1: 'yes', q2: 'yes' } };
+const finB = { id: 'G5', tag: '鱼翅B', name: '鱼翅 B', title: '待检鱼翅 B', evidence: true, template: '2 号货柜强酸漂白过的一片干鱼翅', result: '0 条带（长带也没有）', bands: [], correct: { q1: 'no' } };
 const FINS = { A: finA, B: finB };
 const controls = [water, positive, negative];
 const matrixNotes = {
@@ -64,7 +60,7 @@ const QUESTIONS = {
   },
   ruler: {
     correct: '250',
-    right: '对！250 bp 更短，所以跑得更远。',
+    right: '对！250 的 DNA 更短，所以跑得更远。',
     wrong: { 1500: '把顶端当起跑线：哪条离起点更远？越短跑得越远。' }
   }
 };
@@ -75,15 +71,15 @@ const knowledge = [
     prompt: '又来一片鱼翅：有长带，没有短带。能写“合法鲨鱼，直接放行”吗？',
     options: [['release', '能，没检出就放行'], ['scope', '不能，只能写“没检出路氏双髻鲨”']],
     correct: 'scope',
-    right: '对！这套引物只找路氏双髻鲨。它可能是别的鲨鱼，比如大青鲨，2023 年起也列入了 CITES 附录 II，同样要查许可证明。',
+    right: '对！这套引物只找路氏双髻鲨。它可能是别的受保护鲨鱼，比如大青鲨，2023 年起也受国际公约保护，同样要查许可证。',
     hint: '这套方法只认一种鲨鱼。没检出它，能说明这片鱼翅一定可以随便卖吗？'
   },
   {
     id: 'quiz-2',
     prompt: '如果完全不知道鱼翅是哪种鲨鱼，用什么方法读出 DNA 字母？',
-    options: [['gel', '只看凝胶条带的长短'], ['sequencing', '做 DNA 测序，和数据库比对']],
+    options: [['gel', '只看条带的长短'], ['sequencing', '把 DNA 字母一个个读出来，和已知鲨鱼对比']],
     correct: 'sequencing',
-    right: '没错。凝胶只告诉你片段多长，测序才能读出字母顺序。',
+    right: '没错。条带只告诉你 DNA 有多长，把字母读出来（叫测序）才知道是谁。',
     hint: '两段字母不同的 DNA 也可能一样长。哪种方法能逐个读出字母？'
   }
 ];
@@ -304,7 +300,12 @@ function buildRating(box) {
     ['difficulty', '这题难吗', [['easy', '简单'], ['ok', '刚好'], ['hard', '有点难']]],
     ['fun', '有意思吗', [['1', '一般'], ['2', '还行'], ['3', '有意思']]]
   ];
+  const picked = {};
   const thanks = el('span', '', 'thanks');
+  const ask = el('p', '打个分再继续（必选）：', 'rate-ask');
+  box.append(ask);
+  Object.defineProperty(box, 'done', { get: () => Boolean(picked.difficulty && picked.fun) });
+  box.dataset.done = 'false';
   for (const [dim, label, options] of groups) {
     const group = el('div', '', 'rate-group');
     group.setAttribute('role', 'group');
@@ -317,8 +318,10 @@ function buildRating(box) {
       button.addEventListener('click', () => {
         buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
         rec.rate(q, dim, value);
-        const r = rec.data.ratings[q] || {};
-        thanks.textContent = r.difficulty && r.fun ? '谢谢！' : '';
+        picked[dim] = value;
+        box.dataset.done = String(box.done);
+        thanks.textContent = box.done ? '谢谢！' : '两项都选一下';
+        onRated();
       });
       return button;
     });
@@ -326,7 +329,12 @@ function buildRating(box) {
     box.append(group);
   }
   box.append(thanks);
-  box.reset = () => { all('button', box).forEach(b => b.setAttribute('aria-pressed', 'false')); thanks.textContent = ''; box.hidden = true; };
+  box.reset = () => { all('button', box).forEach(b => b.setAttribute('aria-pressed', 'false')); delete picked.difficulty; delete picked.fun; box.dataset.done = 'false'; thanks.textContent = ''; box.hidden = true; };
+}
+const rated = q => Boolean(document.querySelector(`.rate[data-rate="${q}"]`)?.done);
+/* 打分后重新判断各关的「下一关」按钮 */
+function onRated() {
+  if (typeof gateAll === 'function') gateAll();
 }
 all('.rate').forEach(buildRating);
 const rateBox = q => document.querySelector(`.rate[data-rate="${q}"]`);
@@ -386,8 +394,7 @@ const pair1 = choiceQuestion(get('q-pair-1'), 'pair-1', () => {
 });
 const pair2 = choiceQuestion(get('q-pair-2'), 'pair-2', () => {
   get('pair-key').hidden = false;
-  get('to-bands').disabled = false;
-  get('to-bands').focus({ preventScroll: true });
+  gateAll();
 });
 get('to-bands').addEventListener('click', () => showStep(2));
 
@@ -397,6 +404,7 @@ const flipped = new Set();
 function bandsView() {
   get('flip-count').textContent = flipped.size < 3 ? `已翻开 ${flipped.size}/3 张` : '三张都看过了';
   get('q-bands').hidden = flipped.size < 3;
+  if (typeof gates !== 'undefined') gateAll();
 }
 flips.forEach(card => card.addEventListener('click', () => {
   const open = card.getAttribute('aria-expanded') !== 'true';
@@ -409,10 +417,7 @@ flips.forEach(card => card.addEventListener('click', () => {
   }
   bandsView();
 }));
-const bandsQ = choiceQuestion(get('q-bands'), 'bands', () => {
-  get('to-controls').disabled = false;
-  get('to-controls').focus({ preventScroll: true });
-});
+const bandsQ = choiceQuestion(get('q-bands'), 'bands', () => gateAll());
 get('to-controls').addEventListener('click', () => showStep(3));
 
 /* ---------- 凝胶绘制 ---------- */
@@ -437,7 +442,7 @@ function drawGel(gel, entries, onSelect) {
       band.style.setProperty('--y', y + '%');
       lane.append(band);
     }
-    lane.setAttribute('aria-label', entry.id + ' ' + entry.name);
+    lane.setAttribute('aria-label', entry.name);
     if (onSelect) {
       lane.type = 'button';
       lane.disabled = true;
@@ -447,7 +452,7 @@ function drawGel(gel, entries, onSelect) {
     gel.append(lane);
     const label = el('span', '', entry.evidence ? 'is-evidence' : '');
     label.dataset.lane = entry.id;
-    label.append(el('b', entry.id), el('small', entry.name));
+    label.append(el('b', entry.tag));
     labels.append(label);
     return lane;
   });
@@ -472,7 +477,7 @@ const controlCards = controls.map(control => {
   card.type = 'button';
   card.dataset.control = control.id;
   const head = el('span', '', 'cc-head');
-  head.append(el('b', control.id), document.createTextNode(control.title + ' · ' + control.purpose));
+  head.append(el('b', control.title), document.createTextNode(' · ' + control.purpose));
   card.append(head, el('span', '应该看到：' + control.expect, 'cc-expect'), el('span', '✓ 实际：' + control.seen, 'cc-seen'));
   card.addEventListener('click', () => selectLane(control));
   get('control-cards').append(card);
@@ -497,10 +502,10 @@ function controlView() {
     card.dataset.done = String(reviewed.has(controls[index].id));
   });
   const done = reviewed.size + (rulerQ.solved ? 1 : 0);
-  get('control-count').textContent = gelRun ? `已完成 ${done}/4 项检查` : '先点「通电跑胶」';
+  get('control-count').textContent = gelRun ? `已完成 ${done}/4 项检查` : '先点「通电」';
   const finished = done === 4;
   if (finished && rateBox('controls').hidden) { rateBox('controls').hidden = false; cheer(3); }
-  get('to-verdict').disabled = !finished;
+  gateAll();
 }
 get('run').addEventListener('click', () => {
   gelRun = true;
@@ -527,14 +532,14 @@ function finSolved(key) {
 function finMessage(key) {
   const a = answers[key];
   if (key === 'A') {
-    if (a.q1 === 'no') return ['再看 G4 上半部：和 G2、G3（两种已知鲨鱼）的长带比一比，那个高度有亮线吗？', 'retry'];
+    if (a.q1 === 'no') return ['再看鱼翅 A 这一列的上半部：和两种已知鲨鱼的长带比一比，那个高度有亮线吗？', 'retry'];
     if (a.q1 === 'yes' && !a.q2) return ['有长带，说明复印成功。继续问题 2。', 'correct'];
-    if (a.q2 === 'no') return ['点左下方「画一条线」，看看 G4 有没有亮线落在线上。', 'retry'];
-    if (finSolved('A')) return [finSolved('B') ? '鱼翅 A：检出路氏双髻鲨 DNA。' : '判对了！长带说明复印成功，短带和 G2 一样高，说明有路氏双髻鲨 DNA。点上方「鱼翅 B」继续。', 'correct'];
+    if (a.q2 === 'no') return ['点左下方「画一条线」，看看鱼翅 A 有没有亮线落在线上。', 'retry'];
+    if (finSolved('A')) return [finSolved('B') ? '鱼翅 A：是路氏双髻鲨。' : (rated('fin-A') ? '判对了！长带说明复印成功，短带和已知路氏双髻鲨一样高，所以是路氏双髻鲨。点上方「鱼翅 B」继续。' : '判对了！长带说明复印成功，短带和已知路氏双髻鲨一样高，所以是路氏双髻鲨。给这题打个分，就能去看鱼翅 B。'), 'correct'];
     return ['', ''];
   }
-  if (a.q1 === 'yes') return ['再看 G5 整列：和旁边的 G4 比，长带那个高度有亮线吗？', 'retry'];
-  if (finSolved('B')) return ['对！G5 连长带都没有，说明这管复印失败了，强酸漂白很可能把 DNA 打碎了。这不能说明“没有路氏双髻鲨”，只能写“结果无效”。', 'correct'];
+  if (a.q1 === 'yes') return ['再看鱼翅 B 这一列：和旁边的鱼翅 A 比，长带那个高度有亮线吗？', 'retry'];
+  if (finSolved('B')) return ['对！鱼翅 B 连长带都没有，说明这管复印失败了，强酸很可能把 DNA 弄碎了。这不能说明“没有路氏双髻鲨”，只能写“结果无效”。', 'correct'];
   return ['', ''];
 }
 function verdictView() {
@@ -545,10 +550,10 @@ function verdictView() {
     const key = tab.dataset.fin;
     tab.setAttribute('aria-pressed', String(key === currentFin));
     tab.dataset.done = String(finSolved(key));
-    if (key === 'B') tab.disabled = !finSolved('A');
+    if (key === 'B') tab.disabled = !(finSolved('A') && rated('fin-A'));
   });
-  all('.fin-lane').forEach(node => { node.textContent = fin.id; });
-  get('case-meta').textContent = fin.id + ' = ' + fin.name;
+  all('.fin-lane').forEach(node => { node.textContent = fin.name; });
+  get('case-meta').textContent = '正在看：' + fin.name;
   caseLanes.forEach(lane => lane.classList.toggle('is-active', lane.dataset.lane === fin.id));
   all('#case-gel + .gel-labels [data-lane]').forEach(label => label.classList.toggle('is-active', label.dataset.lane === fin.id));
   markChoices(q1Buttons, 'q1', a.q1, c.q1);
@@ -567,7 +572,7 @@ function verdictView() {
   rateBox('fin-A').hidden = !(currentFin === 'A' && finSolved('A'));
   rateBox('fin-B').hidden = !(currentFin === 'B' && finSolved('B'));
   get('bleach-note').hidden = !finSolved('B');
-  get('to-report').disabled = !(finSolved('A') && finSolved('B'));
+  gateAll();
   get('verdict-bubble').textContent = finSolved('A') && finSolved('B') ? '两片都判完了，你就是今天的检验员！' : '先看长带，再看短带。顺序不能反！';
 }
 function chooseFin(key) {
@@ -596,10 +601,10 @@ q2Buttons.forEach(button => button.addEventListener('click', () => {
 }));
 function afterSolve() {
   cheer(4);
-  if (currentFin === 'A' && !finSolved('B')) finTabs[1].focus({ preventScroll: true });
+  if (currentFin === 'A' && !finSolved('B')) rateBox('fin-A').querySelector('button')?.focus({ preventScroll: true });
   else if (finSolved('A') && finSolved('B')) get('to-report').focus({ preventScroll: true });
 }
-const compareLabel = '画一条线，标出 G2（已知路氏双髻鲨）短带的高度';
+const compareLabel = '画一条线，标出已知路氏双髻鲨短带的高度';
 get('compare').addEventListener('click', event => {
   const shown = event.currentTarget.getAttribute('aria-pressed') !== 'true';
   event.currentTarget.setAttribute('aria-pressed', String(shown));
@@ -643,6 +648,35 @@ const quizCards = knowledge.map(question => {
   get('knowledge-quiz').append(card);
   return { buttons, feedback, rate };
 });
+
+/* ---------- 打分必填：没打完分，下一关按钮不亮 ---------- */
+const gates = [
+  { button: 'to-bands', ready: () => pair2.solved, need: ['pair-1', 'pair-2'], hint: 'pair-hint', idle: ready => ready ? '可以进下一关了。' : '选错了也没关系，看提示再选一次。' },
+  { button: 'to-controls', ready: () => bandsQ.solved, need: ['bands'], hint: 'flip-count', idle: () => flipped.size < 3 ? `已翻开 ${flipped.size}/3 张` : '三张都看过了' },
+  { button: 'to-verdict', ready: () => reviewed.size === 3 && rulerQ.solved, need: ['controls'], hint: 'control-count', idle: () => gelRun ? `已完成 ${reviewed.size + (rulerQ.solved ? 1 : 0)}/4 项检查` : '先点「通电」' },
+  { button: 'to-report', ready: () => finSolved('A') && finSolved('B'), need: ['fin-A', 'fin-B'], hint: 'verdict-hint', idle: () => '结论只针对这两片鱼翅。判断整批货，还要抽更多样品。' }
+];
+function gateAll() {
+  for (const gate of gates) {
+    const button = get(gate.button);
+    const ready = gate.ready();
+    const missing = gate.need.filter(q => !rated(q));
+    const wasDisabled = button.disabled;
+    button.disabled = !(ready && missing.length === 0);
+    const hint = get(gate.hint);
+    const needRate = ready && missing.length > 0;
+    hint.classList.toggle('need-rate', needRate);
+    hint.textContent = needRate ? '给上面的题打完分，就能进下一关。' : gate.idle(ready);
+    if (wasDisabled && !button.disabled) button.focus({ preventScroll: true });
+  }
+  const tabB = document.querySelector('[data-fin="B"]');
+  tabB.disabled = !(finSolved('A') && rated('fin-A'));
+  if (currentFin === 'A' && finSolved('A')) {
+    const [message, state] = finMessage('A');
+    setFeedback(get('verdict-note'), message, state);
+  }
+  quizView();
+}
 
 /* ---------- 问卷 ---------- */
 for (const row of all('.likert', survey)) {
@@ -710,7 +744,9 @@ function quizView() {
   const parts = [`挑战 ${solved}/2`];
   if (missing) parts.push(`还有 ${missing} 道感受题没选`);
   get('survey-count').textContent = parts.join(' · ');
-  get('claim').disabled = solved < 2;
+  get('claim').disabled = solved < 2 || !rated('quiz-1') || !rated('quiz-2');
+  if (solved === 2 && get('claim').disabled) parts.push('两道挑战题还要打分');
+  get('survey-count').textContent = parts.join(' · ');
 }
 survey.addEventListener('change', event => {
   const row = event.target.closest('[data-name]');

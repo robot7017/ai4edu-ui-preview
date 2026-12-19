@@ -8,8 +8,8 @@
   <title>无头鱼翅悬案 · LabMate</title>
   <!-- 想把作答汇总到服务器时，在 content 里填接收地址；留空则只存在本机浏览器里 -->
   <meta name="labmate-collect" content="">
-  <link rel="stylesheet" href="marine-pcr-v2.css?v=7">
-  <script type="module" src="marine-pcr-v2.js?v=7"></script>
+  <link rel="stylesheet" href="marine-pcr-v2.css?v=8">
+  <script type="module" src="marine-pcr-v2.js?v=8"></script>
 </head>
 <body>
   <a class="skip" href="#workbench">跳到实验台</a>
@@ -87,7 +87,7 @@
           <li class="link" data-link="3">
             <p class="stuck"><span>难关 4</span>复印好的 DNA 是透明的，看试管看不出有没有。</p>
             <p class="tool"><span>所以用</span><button type="button" class="term" data-term="gel">凝胶</button></p>
-            <p class="why">把 DNA 放进凝胶里通电，它会往前跑，按长短排成一条条亮线，叫<b>条带</b>。</p>
+            <p class="why">凝胶是一块像果冻的胶。把 DNA 放进去通电，它会往前跑，按长短排成一条条亮线，叫<b>条带</b>。</p>
             <p class="gain"><span>得到</span>出现那段专属 DNA 的亮线，就说明是路氏双髻鲨。</p>
           </li>
           <li class="link" data-link="4">
@@ -134,7 +134,7 @@
         </div>
 
         <div class="q-card" id="q-pair-2" data-q="pair-2" hidden>
-          <p class="q-title"><span class="q-tag">用起来</span>专门找路氏双髻鲨的<span class="tgt-word">目标引物</span>是 <code class="seq-inline tgt">ACG</code>。两种鲨鱼在同一个位置的 DNA 是这样的，引物能贴上谁？</p>
+          <p class="q-title"><span class="q-tag">用起来</span>专门找路氏双髻鲨的<span class="tgt-word">专属引物</span>是 <code class="seq-inline tgt">ACG</code>。两种鲨鱼在同一个位置的 DNA 是这样的，引物能贴上谁？</p>
           <div class="match-board">
             <div class="match-row">
               <span class="who">路氏双髻鲨</span>
@@ -145,11 +145,11 @@
               <span class="strand small"><i class="nt nt-t">T</i><i class="nt nt-a">A</i><i class="nt nt-c">C</i></span>
             </div>
             <div class="match-row primer-row">
-              <span class="who">目标引物</span>
+              <span class="who">专属引物</span>
               <span class="strand small primer"><i>A</i><i>C</i><i>G</i></span>
             </div>
           </div>
-          <div class="answer-row" role="group" aria-label="目标引物能贴上谁">
+          <div class="answer-row" role="group" aria-label="专属引物能贴上谁">
             <button type="button" class="opt" data-choice="lewini">只贴得上路氏双髻鲨</button>
             <button type="button" class="opt" data-choice="both">两种都贴得上</button>
             <button type="button" class="opt" data-choice="blue">只贴得上大青鲨</button>
@@ -158,9 +158,9 @@
           <div class="rate" data-rate="pair-2" hidden></div>
         </div>
 
-        <p class="key-point" id="pair-key" hidden><b>记住：</b>只差一个字母，目标引物就贴不上。所以只有路氏双髻鲨会复印出专属的那一段。<span class="uni-word">通用引物</span>贴在所有鲨鱼都一样的位置，谁都贴得上。</p>
+        <p class="key-point" id="pair-key" hidden><b>记住：</b>只差一个字母，专属引物就贴不上。所以只有路氏双髻鲨会复印出专属的那一段。<span class="uni-word">通用引物</span>贴在所有鲨鱼都一样的位置，谁都贴得上。</p>
         <div class="foot">
-          <p class="hint-line">选错了也没关系，看提示再选一次。</p>
+          <p class="hint-line" id="pair-hint">选错了也没关系，看提示再选一次。</p>
           <button type="button" class="btn primary" id="to-bands" disabled>下一关：条带 <span aria-hidden="true">→</span></button>
         </div>
       </section>
@@ -184,7 +184,7 @@
             </div>
             <div class="band-def short">
               <p class="bd-name">短带</p>
-              <p>由<b>目标引物</b>复印出来。只有路氏双髻鲨有。</p>
+              <p>由<b>专属引物</b>复印出来。只有路氏双髻鲨有。</p>
               <p class="bd-mean">有短带 = 是路氏双髻鲨</p>
             </div>
           </div>
@@ -225,14 +225,14 @@
       <section class="panel" data-panel="3" aria-labelledby="gel-title" hidden>
         <div class="buddy"><span class="buddy-face"></span><p class="bubble">先拿答案已知的样品试一试。方法靠谱，后面的结论才可信。</p></div>
         <h2 id="gel-title" tabindex="-1">第三关：先用已知样品验证方法</h2>
-        <p class="lead">一竖列叫一条<button type="button" class="term" data-term="lane">泳道</button>，放一管样品。最左边是<button type="button" class="term" data-term="marker">长度尺</button>，像尺子上的刻度。</p>
+        <p class="lead">凝胶上每一竖列放一管样品。最左边一列是<b>长度尺</b>：一组长短已知的 DNA，像尺子上的刻度，数字越大 DNA 越长。</p>
         <div class="split">
           <div>
             <div class="gel-box">
-              <div class="gel-meta"><span>▼ 起点 · 从上往下跑</span><span>单位 <button type="button" class="term on-dark" data-term="bp">bp</button></span></div>
+              <div class="gel-meta"><span>▼ 起点 · 从上往下跑</span><span>数字 = DNA 的长短</span></div>
               <div class="gel-wrap">
                 <div id="control-gel" class="gel" aria-label="长度尺和三管已知样品"></div>
-                <button type="button" id="run" class="btn primary gel-run">通电跑胶 <span aria-hidden="true">⚡</span></button>
+                <button type="button" id="run" class="btn primary gel-run">通电，让 DNA 跑起来 <span aria-hidden="true">⚡</span></button>
               </div>
             </div>
             <div class="gel-key"><span class="key-long">长带：复印成功</span><span class="key-short">短带：路氏双髻鲨</span></div>
@@ -241,18 +241,18 @@
             <div class="q-card tight" id="q-ruler" data-q="ruler">
               <p class="q-title"><span class="lane-tag">M</span>长度尺上，哪条跑得更远？</p>
               <div class="answer-row" role="group" aria-label="长度尺问题">
-                <button type="button" class="opt" data-choice="1500" disabled>1500 bp</button>
-                <button type="button" class="opt" data-choice="250" disabled>250 bp</button>
+                <button type="button" class="opt" data-choice="1500" disabled>最长的 1500</button>
+                <button type="button" class="opt" data-choice="250" disabled>最短的 250</button>
               </div>
               <p class="feedback" role="status"></p>
             </div>
-            <p class="sub-title">再点开三管<button type="button" class="term" data-term="control">已知样品</button>，看结果对不对：</p>
+            <p class="sub-title">再点开三管答案已知的样品，看结果对不对：</p>
             <div class="control-cards" id="control-cards"></div>
             <div class="rate" data-rate="controls" hidden></div>
           </div>
         </div>
         <div class="foot">
-          <p class="hint-line" id="control-count">先点「通电跑胶」</p>
+          <p class="hint-line" id="control-count">先点「通电」</p>
           <button type="button" class="btn primary" id="to-verdict" disabled>下一关：判鱼翅 <span aria-hidden="true">→</span></button>
         </div>
       </section>
@@ -262,21 +262,21 @@
         <div class="buddy"><span class="buddy-face"></span><p class="bubble" id="verdict-bubble">先看长带，再看短带。顺序不能反！</p></div>
         <h2 id="verdict-title" tabindex="-1">第四关：两片鱼翅，各下什么结论？</h2>
         <div class="fin-tabs" role="group" aria-label="选择要判读的鱼翅">
-          <button type="button" data-fin="A" aria-pressed="true"><b>鱼翅 A</b><small>1 号货柜 · 泳道 G4</small></button>
-          <button type="button" data-fin="B" aria-pressed="false" disabled><b>鱼翅 B</b><small>2 号货柜 · 强酸漂白过 · 泳道 G5</small></button>
+          <button type="button" data-fin="A" aria-pressed="true"><b>鱼翅 A</b><small>1 号货柜</small></button>
+          <button type="button" data-fin="B" aria-pressed="false" disabled><b>鱼翅 B</b><small>2 号货柜 · 被强酸泡过</small></button>
         </div>
         <div class="split">
           <div>
             <div class="gel-box">
-              <div class="gel-meta"><span>▼ 起点 · 从上往下跑</span><span id="case-meta">G4 = 鱼翅 A</span></div>
+              <div class="gel-meta"><span>▼ 起点 · 从上往下跑</span><span id="case-meta">正在看：鱼翅 A</span></div>
               <div class="gel-wrap"><div id="case-gel" class="gel" aria-label="长度尺、三管已知样品和两片鱼翅"></div></div>
             </div>
             <div class="gel-key"><span class="key-long">长带：复印成功</span><span class="key-short">短带：路氏双髻鲨</span></div>
-            <button type="button" class="link-btn" id="compare" aria-pressed="false">画一条线，标出 G2（已知路氏双髻鲨）短带的高度</button>
+            <button type="button" class="link-btn" id="compare" aria-pressed="false">画一条线，标出已知路氏双髻鲨短带的高度</button>
           </div>
           <div class="tree" aria-label="判读流程">
             <div class="node" id="q1-node">
-              <p class="q"><span class="qn">1</span><span class="fin-lane">G4</span> 有<span class="uni-word">长带</span>吗？<small>有长带 = 复印成功</small></p>
+              <p class="q"><span class="qn">1</span><span class="fin-lane">鱼翅 A</span> 有<span class="uni-word">长带</span>吗？<small>有长带 = 复印成功</small></p>
               <div class="answer-row" role="group" aria-label="问题 1">
                 <button type="button" class="opt" data-q1="yes">有</button>
                 <button type="button" class="opt" data-q1="no">没有</button>
@@ -284,21 +284,21 @@
               <p class="end end-invalid" id="end-invalid"><span>没有长带</span> → 结果无效，要重新取样</p>
             </div>
             <div class="node locked" id="q2-node">
-              <p class="q"><span class="qn">2</span><span class="fin-lane">G4</span> 有和 G2（已知路氏双髻鲨）一样高的<span class="tgt-word">短带</span>吗？<small>有短带 = 是路氏双髻鲨</small></p>
+              <p class="q"><span class="qn">2</span><span class="fin-lane">鱼翅 A</span> 有和已知路氏双髻鲨一样高的<span class="tgt-word">短带</span>吗？<small>有短带 = 是路氏双髻鲨</small></p>
               <div class="answer-row" role="group" aria-label="问题 2">
                 <button type="button" class="opt" data-q2="yes" disabled>有</button>
                 <button type="button" class="opt" data-q2="no" disabled>没有</button>
               </div>
             </div>
-            <p class="end end-detected" id="end-detected">检出路氏双髻鲨 DNA</p>
+            <p class="end end-detected" id="end-detected">是路氏双髻鲨</p>
             <p class="feedback" id="verdict-note" role="status"></p>
             <div class="rate" data-rate="fin-A" hidden></div>
             <div class="rate" data-rate="fin-B" hidden></div>
           </div>
         </div>
-        <p class="key-point" id="bleach-note" hidden><b>长带的用处：</b>如果只放目标引物，鱼翅 B 的“一条带都没有”很容易被误读成“不是路氏双髻鲨，放行”。有了长带，我们知道是复印失败了。</p>
+        <p class="key-point" id="bleach-note" hidden><b>长带的用处：</b>如果只放专属引物，鱼翅 B 的“一条带都没有”很容易被误读成“不是路氏双髻鲨，放行”。有了长带，我们知道是复印失败了。</p>
         <div class="foot">
-          <p class="hint-line">结论只针对这两片鱼翅。判断整批货，还要抽更多样品。</p>
+          <p class="hint-line" id="verdict-hint">结论只针对这两片鱼翅。判断整批货，还要抽更多样品。</p>
           <button type="button" class="btn primary" id="to-report" disabled>最后一关：复盘 <span aria-hidden="true">→</span></button>
         </div>
       </section>
@@ -389,7 +389,7 @@
         <div class="badge" aria-hidden="true"><span class="badge-face"></span></div>
         <p class="eyebrow">海洋 DNA 检验员</p>
         <h2 id="award-title" tabindex="-1">结案了！</h2>
-        <p class="outcome"><b>鱼翅 A：</b>检出路氏双髻鲨 DNA，海关可以继续核查来源和许可证。<br><b>鱼翅 B：</b>结果无效，需要重新取样，或换更短的 DNA 片段再测。</p>
+        <p class="outcome"><b>鱼翅 A：</b>是路氏双髻鲨，海关接着查它有没有许可证。<br><b>鱼翅 B：</b>结果无效，要重新取样，或换别的方法再测。</p>
         <p id="award-message"></p>
         <div class="share">
           <p>如果是别人带你体验的，可以把记录复制下来，用微信发给 TA：</p>
