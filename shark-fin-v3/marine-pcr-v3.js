@@ -933,13 +933,25 @@ get('org-clear').addEventListener('click', () => {
 
 /* ---------- 语音输入（浏览器自带的语音识别） ---------- */
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-const voiceHelp = '这个浏览器不能直接语音输入。可以点输入框，用手机键盘上的话筒说话。';
+const keyboardTip = '可以点输入框，再点键盘上的话筒按钮说话（平板和手机的输入法都有）。';
+const voiceHelp = '这个浏览器不支持网页里直接语音输入。' + keyboardTip;
+const voiceErrors = {
+  'not-allowed': '浏览器没有允许这个网页用麦克风。点地址栏左边的锁形图标，把麦克风改成允许；或者' + keyboardTip,
+  'service-not-allowed': '这台设备没有开语音识别（iPad 要在“设置 > 通用 > 键盘”里打开“启用听写”）。也' + keyboardTip,
+  'audio-capture': '没找到能用的麦克风。也' + keyboardTip,
+  'network': '这个浏览器的语音服务连不上（国内网络下常见）。' + keyboardTip,
+  'no-speech': '没听到声音。靠近一点再按一次话筒；还不行的话，' + keyboardTip,
+  'language-not-supported': '这个浏览器不支持中文语音识别。' + keyboardTip
+};
 function attachMic(button, field, tip, onVoice) {
   let listener = null;
   let base = '';
+  let heard = false;
+  let failed = false;
+  let quiet = 0;
   const label = button.querySelector('span');
   const idle = label.textContent;
-  const stop = () => { button.setAttribute('aria-pressed', 'false'); label.textContent = idle; };
+  const stop = () => { clearTimeout(quiet); button.setAttribute('aria-pressed', 'false'); label.textContent = idle; };
   button.addEventListener('click', () => {
     if (!Recognition) { tip.textContent = voiceHelp; field.focus(); return; }
     if (listener) { listener.stop(); return; }
@@ -947,24 +959,33 @@ function attachMic(button, field, tip, onVoice) {
     listener.lang = 'zh-CN';
     listener.interimResults = true;
     listener.continuous = false;
+    heard = false;
+    failed = false;
     base = field.value ? field.value.replace(/\s*$/, '') : '';
     listener.onresult = event => {
+      heard = true;
+      clearTimeout(quiet);
       const said = [...event.results].map(r => r[0].transcript).join('');
       field.value = (base ? base + ' ' : '') + said;
       field.dispatchEvent(new Event('input', { bubbles: true }));
       onVoice?.();
     };
     listener.onerror = event => {
-      tip.textContent = event.error === 'not-allowed' || event.error === 'service-not-allowed'
-        ? '没有拿到麦克风权限。可以在浏览器里允许使用麦克风，或者直接打字。'
-        : event.error === 'no-speech' ? '没听到声音，再按一次话筒试试。' : voiceHelp;
+      failed = true;
+      tip.textContent = voiceErrors[event.error] || voiceHelp;
     };
-    listener.onend = () => { listener = null; stop(); };
+    listener.onend = () => {
+      listener = null;
+      stop();
+      if (!heard && !failed) tip.textContent = '没收到声音。' + keyboardTip;
+    };
     try {
       listener.start();
       button.setAttribute('aria-pressed', 'true');
       label.textContent = '在听…点一下停';
       tip.textContent = '';
+      // 有的平板开始“在听”后一直收不到声音，也不报错：8 秒没结果就停下并提示
+      quiet = setTimeout(() => { if (listener && !heard) listener.abort(); }, 8000);
     } catch { listener = null; stop(); tip.textContent = voiceHelp; }
   });
 }
