@@ -1,0 +1,8 @@
+{
+  "name": "shark-fin-chat-function",
+  "private": true,
+  "description": "问小锤云函数：转发学生提问到 DeepSeek，密钥只放在环境变量里",
+  "main": "index.js",
+  "scripts": { "start": "node index.js", "test": "node test.js" },
+  "engines": { "node": ">=18" }
+}

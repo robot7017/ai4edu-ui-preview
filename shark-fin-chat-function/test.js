@@ -1,0 +1,33 @@
+// 本地自测：不连 DeepSeek，用假的回答检查转发、来源限制和限流。运行：node test.js
+process.env.DEEPSEEK_API_KEY = 'test-only';
+process.env.PER_MINUTE = '3';
+const assert = require('node:assert/strict');
+const { createServer } = require('./index.js');
+let lastBody = null;
+const fake = async (url, init) => { lastBody = JSON.parse(init.body); return new Response(JSON.stringify({ choices: [{ message: { content: '{"reply":"短的 DNA 更容易钻过凝胶，所以跑得远。"}' } }] }), { status: 200 }); };
+(async () => {
+  const server = createServer(fake).listen(0);
+  const base = `http://127.0.0.1:${server.address().port}/`;
+  const ok = { method: 'POST', headers: { Origin: 'https://robot7017.github.io', 'Content-Type': 'application/json' } };
+  let r = await fetch(base, { ...ok, body: JSON.stringify({ question: '为什么短的跑得远？', step: 'bands', history: [{ role: 'system', content: 'x' }] }) });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('access-control-allow-origin'), 'https://robot7017.github.io');
+  assert.match((await r.json()).reply, /凝胶/);
+  assert.equal(lastBody.messages.length, 2);
+  assert.match(lastBody.messages[0].content, /第二关/);
+  r = await fetch(base, { method: 'OPTIONS', headers: { Origin: 'https://robot7017.github.io', 'Access-Control-Request-Headers': 'content-type,x-labmate-token' } });
+  assert.equal(r.status, 204);
+  assert.match(r.headers.get('access-control-allow-headers'), /X-LabMate-Token/);
+  r = await fetch(base, { ...ok, headers: { ...ok.headers, Origin: 'https://evil.example' }, body: '{"question":"hi"}' });
+  assert.equal(r.status, 403);
+  r = await fetch(base, { ...ok, body: '{"question":"  "}' });
+  assert.equal(r.status, 400);
+  r = await fetch(base, { ...ok, body: '{"question":"hi"}' });
+  assert.equal(r.status, 200);
+  r = await fetch(base, { ...ok, body: '{"question":"hi"}' });
+  assert.equal(r.status, 429);
+  r = await fetch(base);
+  assert.deepEqual(await r.json(), { ok: true, configured: true });
+  server.close();
+  console.log('全部通过');
+})().catch(e => { console.error(e); process.exit(1); });
