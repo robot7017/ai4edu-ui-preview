@@ -507,3 +507,5 @@ th, td { padding: 6px; vertical-align: top; border-bottom: 1px solid var(--line)
 .level-row > p { min-width: 4.5em; font-weight: 700; color: var(--muted); }
 .level-row .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .block { border: 1.5px solid #d3e1ee; }
+/* 字母方块只是展示，不能点：去掉粗边和按钮一样的立体阴影 */
+.nt, .strand.small .nt, .strand.small i, .strand.primer i { border-width: 1.5px; border-color: #9fb3c6; box-shadow: none; }
