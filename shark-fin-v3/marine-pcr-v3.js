@@ -3,6 +3,9 @@
 const VERSION = 'marine-pcr-v3';
 const SCHEMA = 'labmate.marine-pcr/3';
 const STORE_KEY = 'labmate.marine-pcr.v3.records';
+const PROGRESS_KEY = 'labmate.marine-pcr.v3.progress';
+// 页面改版号：3.1 = 按试玩同学的建议改了选项样式、评分放到最后、可接着上次进度
+const UI_VERSION = '3.1';
 const SHARE_PREFIX = 'LABMATE-MPCR3:';
 const MAX_LOCAL = 500;
 
@@ -87,7 +90,8 @@ const knowledge = [
 const SURVEY_KNOW = ['k_pairing', 'k_dna', 'k_bands', 'k_invalid'];
 const SURVEY_LIKERT = [...SURVEY_KNOW, 'f_difficulty', 'f_fun', 'f_clarity', 'f_real_lab'];
 const SURVEY_REQUIRED = [...SURVEY_LIKERT, 'f_time', 'f_confidence'];
-const SURVEY_OPTIONAL = ['f_best', 'f_stuck', 'bio_level', 'comment'];
+const SURVEY_LEVELS = ['lv_pairing', 'lv_bands', 'lv_controls', 'lv_verdict'];
+const SURVEY_OPTIONAL = [...SURVEY_LEVELS, 'f_best', 'f_stuck', 'bio_level', 'comment'];
 const RATED = ['pair-1', 'pair-2', 'bands', 'controls', 'fin-A', 'fin-B', 'quiz-1', 'quiz-2'];
 
 const get = id => document.getElementById(id);
@@ -152,7 +156,7 @@ const rec = {
     this.data = {
       schema: SCHEMA, page: VERSION, session_id: uid(),
       started_at: new Date(this.t0).toISOString(), finished_at: null, completed: false,
-      source: location.hostname || 'file', session_code: SESSION_CODE, viewport: [innerWidth, innerHeight],
+      ui_version: UI_VERSION, source: location.hostname || 'file', session_code: SESSION_CODE, viewport: [innerWidth, innerHeight],
       chain_opened: 0, steps: [], answers: [], ratings: {}, survey: null, questions: []
     };
     this.save();
@@ -313,6 +317,7 @@ function showStep(index, initial = false) {
     else button.removeAttribute('aria-current');
   });
   rec.step(STEPS[index]);
+  saveProgress();
   if (index === 4) { replayGel(get('case-gel')); rec.shown('fin-A.q1'); }
   if (index === 1) rec.shown('pair-1');
   if (index === 3) rec.shown('ruler');
@@ -362,7 +367,8 @@ function buildRating(box) {
   box.append(thanks);
   box.reset = () => { all('button', box).forEach(b => b.setAttribute('aria-pressed', 'false')); delete picked.difficulty; delete picked.fun; box.dataset.done = 'false'; thanks.textContent = ''; box.hidden = true; };
 }
-const rated = q => Boolean(document.querySelector(`.rate[data-rate="${q}"]`)?.done);
+// 第 3.1 版：每题后的评分不再弹出、也不挡路，改到最后问卷里统一问每一关的难度
+const rated = () => true;
 /* 打分后重新判断各关的「下一关」按钮 */
 function onRated() {
   if (typeof gateAll === 'function') gateAll();
@@ -388,8 +394,6 @@ function choiceQuestion(card, id, onSolved) {
     markChoices(buttons, 'choice', selected, q.correct);
     setFeedback(feedback, ok ? q.right : (q.wrong[selected] || ''), ok ? 'correct' : 'retry');
     if (ok) {
-      const box = rateBox(id);
-      if (box) box.hidden = false;
       cheer(current);
       onSolved?.();
     }
@@ -524,6 +528,7 @@ function selectLane(entry) {
   controlLanes.forEach(lane => lane.setAttribute('aria-pressed', String(lane.dataset.lane === entry.id)));
   controlView();
 }
+let controlCheered = false;
 function controlView() {
   if (!gelRun) rulerButtons.forEach(button => { button.disabled = true; });
   else if (!rulerQ.solved) rulerButtons.forEach(button => { button.disabled = false; });
@@ -535,7 +540,7 @@ function controlView() {
   const done = reviewed.size + (rulerQ.solved ? 1 : 0);
   get('control-count').textContent = gelRun ? `已完成 ${done}/4 项检查` : '先点「通电」';
   const finished = done === 4;
-  if (finished && rateBox('controls').hidden) { rateBox('controls').hidden = false; cheer(3); }
+  if (finished && !controlCheered) { controlCheered = true; cheer(3); }
   gateAll();
 }
 get('run').addEventListener('click', () => {
@@ -603,8 +608,6 @@ function verdictView() {
   get('end-detected').hidden = noLong;
   const [message, state] = finMessage(currentFin);
   setFeedback(get('verdict-note'), message, state);
-  rateBox('fin-A').hidden = !(currentFin === 'A' && finSolved('A'));
-  rateBox('fin-B').hidden = !(currentFin === 'B' && finSolved('B'));
   get('bleach-note').hidden = !finSolved('B');
   gateAll();
   get('verdict-bubble').textContent = finSolved('A') && finSolved('B') ? '两片都判完了，你就是今天的检验员！' : '先看长带，再看短带。顺序不能反！';
@@ -639,7 +642,7 @@ q2Buttons.forEach(button => button.addEventListener('click', () => {
 }));
 function afterSolve() {
   cheer(4);
-  if (currentFin === 'A' && !finSolved('B')) rateBox('fin-A').querySelector('button')?.focus({ preventScroll: true });
+  if (currentFin === 'A' && !finSolved('B')) get('next-fin').focus({ preventScroll: true });
   else if (finSolved('A') && finSolved('B')) get('to-report').focus({ preventScroll: true });
 }
 const compareLabel = '画一条线，标出已知路氏双髻鲨短带的高度';
@@ -670,7 +673,7 @@ const quizCards = knowledge.map(question => {
       quizAnswers.set(question.id, value);
       const ok = value === question.correct;
       rec.answer(question.id, value, ok);
-      if (ok) { rateBox(question.id).hidden = false; cheer(5); }
+      if (ok) cheer(5);
       quizView();
     });
     return button;
@@ -759,6 +762,22 @@ for (const row of all('.know', survey)) {
   }
   row.append(chips);
 }
+for (const row of all('.level-row', survey)) {
+  const name = row.dataset.name;
+  const chips = el('div', '', 'chips level-chips');
+  chips.setAttribute('role', 'radiogroup');
+  chips.setAttribute('aria-label', row.querySelector('p').textContent + '难不难');
+  for (const [value, label] of [['1', '简单'], ['2', '刚好'], ['3', '有点难']]) {
+    const wrap = el('label');
+    const input = el('input');
+    input.type = 'radio';
+    input.name = name;
+    input.value = value;
+    wrap.append(input, el('span', label));
+    chips.append(wrap);
+  }
+  row.append(chips);
+}
 for (const holder of all('[data-steps]', survey)) {
   const name = holder.dataset.steps === 'best' ? 'f_best' : 'f_stuck';
   const choices = STEP_NAMES.map((label, i) => [STEPS[i], label]);
@@ -780,7 +799,7 @@ function surveyValues() {
   for (const key of [...SURVEY_REQUIRED, ...SURVEY_OPTIONAL]) {
     const value = data.get(key);
     if (value == null || value === '') continue;
-    out[key] = SURVEY_LIKERT.includes(key) ? Number(value) : String(value).slice(0, 300);
+    out[key] = SURVEY_LIKERT.includes(key) || SURVEY_LEVELS.includes(key) ? Number(value) : String(value).slice(0, 300);
   }
   return out;
 }
@@ -803,7 +822,6 @@ function quizView() {
   if (missing) parts.push(`还有 ${missing} 道感受题没选`);
   get('survey-count').textContent = parts.join(' · ');
   get('claim').disabled = solved < 2 || !rated('quiz-1') || !rated('quiz-2');
-  if (solved === 2 && get('claim').disabled) parts.push('两道挑战题还要打分');
   get('survey-count').textContent = parts.join(' · ');
 }
 survey.addEventListener('change', event => {
@@ -853,7 +871,7 @@ get('copy-record').addEventListener('click', async () => {
 const QUESTION_IDS = ['pair-1', 'pair-2', 'bands', 'ruler', 'fin-A.q1', 'fin-A.q2', 'fin-B.q1', 'quiz-1', 'quiz-2'];
 function summarize(record) {
   const row = {
-    session_id: record.session_id, page: record.page, source: record.source || '', session_code: record.session_code || '',
+    session_id: record.session_id, page: record.page, ui_version: record.ui_version || '3.0', source: record.source || '', session_code: record.session_code || '', resumed: record.resumed || 0,
     started_at: record.started_at, finished_at: record.finished_at || '', completed: record.completed ? 1 : 0,
     total_seconds: record.total_ms ? Math.round(record.total_ms / 1000) : '',
     last_step: record.steps?.length ? record.steps[record.steps.length - 1].step : '',
@@ -1176,6 +1194,7 @@ function reset() {
   get('control-gel').classList.remove('revealed');
   controlLanes.forEach(lane => lane.setAttribute('aria-pressed', 'false'));
   rateBox('controls').reset();
+  controlCheered = false;
   controlView();
   currentFin = 'A';
   for (const key of Object.keys(answers)) answers[key] = { q1: '', q2: '' };
@@ -1199,6 +1218,7 @@ function reset() {
 }
 get('restart').addEventListener('click', () => { reset(); showStep(0); });
 
+
 for (const group of [water, positive, negative, finA, finB]) {
   const row = document.createElement('tr');
   const title = el('th', group.id + ' ' + group.title);
@@ -1206,6 +1226,45 @@ for (const group of [water, positive, negative, finA, finB]) {
   row.append(title, el('td', group.template), el('td', group.result), el('td', matrixNotes[group.id]));
   get('matrix-body').append(row);
 }
+/* ---------- 退出再回来：接着上次的进度 ---------- */
+// 只记"做到第几关"和这次作答的编号。回来时直接跳到那一关的开头，这一关重新做，前面做过的关不用再做。
+function saveProgress() {
+  if (!rec.data) return;
+  try {
+    if (rec.data.completed || current >= 6) localStorage.removeItem(PROGRESS_KEY);
+    else localStorage.setItem(PROGRESS_KEY, JSON.stringify({ session_id: rec.data.session_id, unlocked, current, at: Date.now() }));
+  } catch {}
+}
+function tryResume() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(PROGRESS_KEY) || 'null'); } catch {}
+  if (!saved || !(saved.unlocked >= 1) || Date.now() - saved.at > 3 * 3600 * 1000) return false;
+  const old = loadAll().find(r => r.session_id === saved.session_id && !r.completed);
+  if (!old) return false;
+  const blank = rec.data && rec.data.session_id;
+  saveAll(loadAll().filter(r => r.session_id !== blank));
+  rec.data = old;
+  rec.data.resumed = (rec.data.resumed || 0) + 1;
+  rec.t0 = Date.parse(old.started_at) || Date.now();
+  rec.stepT0 = Date.now();
+  rec.save();
+  unlocked = Math.min(5, saved.unlocked);
+  chainShown = links.length;
+  chainView();
+  showStep(Math.min(5, Math.max(1, saved.current || unlocked)), true);
+  get('resume-bar').hidden = false;
+  get('resume-step').textContent = STEP_NAMES[current] || '';
+  return true;
+}
+get('resume-restart').addEventListener('click', () => {
+  get('resume-bar').hidden = true;
+  reset();
+  showStep(0);
+});
+get('resume-close').addEventListener('click', () => { get('resume-bar').hidden = true; });
+addEventListener('pageshow', event => { if (event.persisted) saveProgress(); });
+
 reset();
-showStep(0, true);
+if (!tryResume()) showStep(0, true);
 flushPending();
+window.__labmateReady = true;

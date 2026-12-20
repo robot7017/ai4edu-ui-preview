@@ -468,3 +468,42 @@ th, td { padding: 6px; vertical-align: top; border-bottom: 1px solid var(--line)
 @media (min-width: 1240px) {
   .ask-panel { bottom: 24px; right: 24px; height: min(640px, calc(100vh - 48px)); }
 }
+
+/* ---------- 第 3.1 版：按试玩同学的建议调整 ---------- */
+/* 能点的选项用鲜明的蓝色底，一眼和说明文字分开 */
+.opt:not([data-state="retry"]):not([data-state="correct"]) { background: #dcefff; border-color: var(--sea-2); box-shadow: 0 4px 0 var(--sea-2); color: var(--sea); }
+.opt:not([data-state]):not(:disabled):hover, .opt[data-state=""]:not(:disabled):hover { background: #c4e3ff; }
+.opt { font-size: 16px; }
+/* 只用来看的卡片去掉粗黑边，粗边只留给能点的东西 */
+.q-card { border: 2px solid #d3e1ee; background: #f7fbff; }
+.link { border: 1.5px solid var(--line); }
+.rule-card { border: 0; }
+.big-question { border: 0; box-shadow: none; }
+.band-def { border-width: 1.5px; }
+.key-point { border: 0; border-left: 6px solid var(--tgt); border-radius: 10px; }
+.match-board { border-style: solid; border-width: 1.5px; }
+/* 题目本身更显眼 */
+.q-title { font-size: 17px; line-height: 1.55; }
+.q-tag { background: var(--coral); }
+.why { font-size: 14px !important; }
+/* 该点的按钮闪一闪：「下一个难关」一直闪，各关的「下一关」亮起时闪三下 */
+@keyframes nudge {
+  0%, 100% { box-shadow: 0 4px 0 var(--sea), 0 0 0 0 #ff6b4ab3; }
+  60% { box-shadow: 0 4px 0 var(--sea), 0 0 0 12px #ff6b4a00; }
+}
+.btn.pulse:not(:disabled) { animation: nudge 1.3s ease-out infinite; }
+.foot .btn.primary:not(:disabled) { animation: nudge 1.3s ease-out 3; }
+/* 接着上次进度的提示条 */
+.resume-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0 0 12px; padding: 8px 12px 8px 16px; border-radius: 14px; background: var(--uni-soft); font-size: 14px; font-weight: 700; color: #0b6c60; }
+.resume-bar p { flex: 1 1 220px; }
+.resume-x { border: 0; background: none; font-size: 20px; line-height: 1; color: #0b6c60; padding: 2px 6px; }
+/* 脚本没加载起来时的刷新提示 */
+.load-fail { position: fixed; z-index: 99; left: 12px; right: 12px; top: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; padding: 12px 16px; border-radius: 16px; background: var(--sea); color: #fff; font-weight: 800; box-shadow: 0 6px 18px #0f2f4f55; }
+.load-fail button { border: 0; border-radius: 12px; padding: 8px 16px; background: var(--coral); color: #fff; font-weight: 900; }
+/* 问卷里集中问每一关的难度 */
+.level-block { display: grid; gap: 8px; margin-bottom: 14px; }
+.level-block > p { font-weight: 800; }
+.level-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.level-row > p { min-width: 4.5em; font-weight: 700; color: var(--muted); }
+.level-row .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.block { border: 1.5px solid #d3e1ee; }
