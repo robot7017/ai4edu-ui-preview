@@ -454,6 +454,10 @@
         <button type="button" class="btn" id="org-csv">下载表格（CSV）</button>
         <button type="button" class="btn" id="org-json">下载完整记录（JSON）</button>
       </div>
+      <div class="org-cloud" id="org-cloud" hidden>
+        <label class="free" for="org-token"><span>从云端拉取所有平板发上来的记录（需要导出口令）</span></label>
+        <div class="org-actions"><input id="org-token" type="password" autocomplete="off" aria-label="导出口令"><button type="button" class="btn" id="org-pull">从云端拉取</button></div>
+      </div>
       <label class="free">
         <span>把别人用微信发来的记录粘贴到这里（可以一次贴很多条）</span>
         <textarea id="org-paste" rows="4" placeholder="LABMATE-MPCR3:{...}"></textarea>

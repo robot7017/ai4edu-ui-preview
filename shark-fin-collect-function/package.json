@@ -1,0 +1,8 @@
+{
+  "name": "shark-fin-collect-function",
+  "private": true,
+  "description": "作答收集云函数：把活动网页发来的匿名作答记录存进腾讯云对象存储 COS",
+  "main": "index.js",
+  "scripts": { "start": "node index.js", "test": "node test.js" },
+  "engines": { "node": ">=18" }
+}

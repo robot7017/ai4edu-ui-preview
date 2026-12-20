@@ -369,6 +369,8 @@ button.lane:not(:disabled):hover, .lane[aria-pressed="true"] { border-color: #8f
 .org-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .org-stats div { padding: 8px 10px; border: 2px solid #d5dee7; border-radius: 12px; font-size: 13px; }
 .org-stats b { display: block; font-size: 18px; }
+.org-cloud input { flex: 1 1 180px; min-width: 0; padding: 9px 12px; border: 2.5px solid #b9c7d4; border-radius: 14px; font: inherit; }
+.org-cloud input:focus { border-color: var(--sea); outline: none; }
 
 /* ---------- 课后实验本 & 页脚 ---------- */
 .reference { margin: 4px 0 10px; padding: 0 18px; border: 2.5px solid var(--sea); border-radius: 18px; background: #fff; color: var(--muted); font-size: 13px; }

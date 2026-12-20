@@ -125,6 +125,10 @@ function uid() {
 
 /* ---------- 匿名作答记录 ---------- */
 const COLLECT_URL = (document.querySelector('meta[name="labmate-collect"]')?.content || '').trim();
+// 场次代码：组织者发链接时加 ?s=1223A3 这样的参数，只到组一级，不对应任何个人。
+const SESSION_CODE = (() => {
+  try { return (new URLSearchParams(location.search).get('s') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20); } catch { return ''; }
+})();
 
 function loadAll() {
   try {
@@ -148,7 +152,7 @@ const rec = {
     this.data = {
       schema: SCHEMA, page: VERSION, session_id: uid(),
       started_at: new Date(this.t0).toISOString(), finished_at: null, completed: false,
-      source: location.hostname || 'file', viewport: [innerWidth, innerHeight],
+      source: location.hostname || 'file', session_code: SESSION_CODE, viewport: [innerWidth, innerHeight],
       chain_opened: 0, steps: [], answers: [], ratings: {}, survey: null, questions: []
     };
     this.save();
@@ -190,13 +194,39 @@ const rec = {
   },
   send(beacon = false) {
     if (!COLLECT_URL || !this.data) return;
-    const body = JSON.stringify(this.data);
+    const record = this.data;
+    const body = JSON.stringify(record);
     try {
       if (beacon && navigator.sendBeacon) navigator.sendBeacon(COLLECT_URL, new Blob([body], { type: 'text/plain;charset=UTF-8' }));
-      else fetch(COLLECT_URL, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' } }).catch(() => {});
-    } catch { /* 记录发送失败时，本机记录仍保留 */ }
+      else upload(record).then(ok => { if (ok && record.completed) markUploaded(record.session_id); });
+    } catch { /* 记录发送失败时，本机记录仍保留，下次打开页面会再试 */ }
   }
 };
+
+/* 发到收集服务器；服务器确认收到才算成功 */
+async function upload(record) {
+  try {
+    const response = await fetch(COLLECT_URL, { method: 'POST', body: JSON.stringify(record), keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' } });
+    return response.ok;
+  } catch { return false; }
+}
+function markUploaded(id) {
+  const list = loadAll();
+  const item = list.find(r => r.session_id === id);
+  if (!item) return;
+  item.uploaded = true;
+  saveAll(list);
+  if (rec.data && rec.data.session_id === id) rec.data.uploaded = true;
+}
+/* 打开页面时，把之前没发成功的完成记录补发一次（比如当时没网） */
+async function flushPending() {
+  if (!COLLECT_URL) return;
+  const pending = loadAll().filter(r => r.completed && !r.uploaded && (!rec.data || r.session_id !== rec.data.session_id)).slice(0, 50);
+  for (const record of pending) {
+    if (await upload(record)) markUploaded(record.session_id);
+    else break;
+  }
+}
 addEventListener('pagehide', () => { if (rec.data && !rec.data.completed && rec.data.answers.length) rec.send(true); });
 if (COLLECT_URL) get('collect-note').textContent = '，完成后也会发送一份到活动服务器';
 
@@ -823,7 +853,7 @@ get('copy-record').addEventListener('click', async () => {
 const QUESTION_IDS = ['pair-1', 'pair-2', 'bands', 'ruler', 'fin-A.q1', 'fin-A.q2', 'fin-B.q1', 'quiz-1', 'quiz-2'];
 function summarize(record) {
   const row = {
-    session_id: record.session_id, page: record.page, source: record.source || '',
+    session_id: record.session_id, page: record.page, source: record.source || '', session_code: record.session_code || '',
     started_at: record.started_at, finished_at: record.finished_at || '', completed: record.completed ? 1 : 0,
     total_seconds: record.total_ms ? Math.round(record.total_ms / 1000) : '',
     last_step: record.steps?.length ? record.steps[record.steps.length - 1].step : '',
@@ -868,10 +898,29 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function stamp() { return new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-'); }
+/* 从收集服务器拉回来的记录只放在内存里，不写进这台设备的本机记录，免得挤掉本机的 */
+let cloudRecords = [];
+function allRecords() {
+  const byId = new Map();
+  for (const r of [...cloudRecords, ...loadAll()]) {
+    const old = byId.get(r.session_id);
+    if (!old || (!old.completed && r.completed)) byId.set(r.session_id, r);
+  }
+  return [...byId.values()];
+}
+function exportUrl() {
+  const url = new URL(COLLECT_URL);
+  url.pathname = url.pathname.replace(/\/?$/, '/export');
+  return url.toString();
+}
 function organizerView() {
-  const list = loadAll();
+  const local = loadAll();
+  const list = allRecords();
   const done = list.filter(r => r.completed);
-  get('org-summary').textContent = `这台设备上共有 ${list.length} 条记录，其中 ${done.length} 条做完了全部步骤。`;
+  get('org-summary').textContent = (cloudRecords.length
+    ? `共 ${list.length} 条记录（这台设备 ${local.length} 条，云端拉取 ${cloudRecords.length} 条，已去重）`
+    : `这台设备上共有 ${list.length} 条记录`) + `，其中 ${done.length} 条做完了全部步骤。`;
+  get('org-cloud').hidden = !COLLECT_URL;
   const avg = key => {
     const values = done.map(r => r.survey?.[key]).filter(v => typeof v === 'number');
     return values.length ? (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1) : '–';
@@ -889,8 +938,27 @@ function organizerView() {
   get('org-stats').replaceChildren(...stats.map(([label, value]) => { const box = el('div'); box.append(el('b', value), el('span', label)); return box; }));
 }
 get('organizer-open').addEventListener('click', () => { organizerView(); setFeedback(get('org-note')); openSheet(get('organizer')); });
-get('org-csv').addEventListener('click', () => download(`shark-fin-records-${stamp()}.csv`, toCsv(loadAll()), 'text/csv;charset=utf-8'));
-get('org-json').addEventListener('click', () => download(`shark-fin-records-${stamp()}.json`, JSON.stringify(loadAll(), null, 2), 'application/json'));
+get('org-csv').addEventListener('click', () => download(`shark-fin-records-${stamp()}.csv`, toCsv(allRecords()), 'text/csv;charset=utf-8'));
+get('org-json').addEventListener('click', () => download(`shark-fin-records-${stamp()}.json`, JSON.stringify(allRecords(), null, 2), 'application/json'));
+get('org-pull').addEventListener('click', async () => {
+  const token = get('org-token').value.trim();
+  if (!token) { setFeedback(get('org-note'), '先输入导出口令。', 'retry'); return; }
+  const button = get('org-pull');
+  button.disabled = true;
+  setFeedback(get('org-note'), '正在从云端拉取…', '');
+  try {
+    const response = await fetch(exportUrl(), { headers: { 'X-LabMate-Export': token } });
+    const body = await response.json().catch(() => ({}));
+    if (response.status === 401) throw new Error('导出口令不对。');
+    if (!response.ok || !Array.isArray(body.records)) throw new Error(body.error || '云端暂时连不上。');
+    cloudRecords = body.records.filter(r => r && r.schema === SCHEMA && typeof r.session_id === 'string');
+    organizerView();
+    setFeedback(get('org-note'), `从云端拉到 ${cloudRecords.length} 条记录。现在点“下载表格”会把云端和这台设备的记录合在一起。`, 'correct');
+  } catch (error) {
+    setFeedback(get('org-note'), error.message || '云端暂时连不上。', 'retry');
+  }
+  button.disabled = false;
+});
 get('org-import').addEventListener('click', () => {
   const text = get('org-paste').value;
   const chunks = text.split(SHARE_PREFIX).slice(1);
@@ -1140,3 +1208,4 @@ for (const group of [water, positive, negative, finA, finB]) {
 }
 reset();
 showStep(0, true);
+flushPending();
