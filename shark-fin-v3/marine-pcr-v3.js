@@ -157,7 +157,8 @@ const rec = {
       schema: SCHEMA, page: VERSION, session_id: uid(),
       started_at: new Date(this.t0).toISOString(), finished_at: null, completed: false,
       ui_version: UI_VERSION, source: location.hostname || 'file', session_code: SESSION_CODE, viewport: [innerWidth, innerHeight],
-      chain_opened: 0, steps: [], answers: [], ratings: {}, survey: null, questions: []
+      chain_opened: 0, steps: [], answers: [], ratings: {}, survey: null, questions: [],
+      dead_taps: {}, away: [], terms: {}
     };
     this.save();
   },
@@ -175,6 +176,26 @@ const rec = {
     const attempt = this.data.answers.filter(a => a.q === q).length + 1;
     const since = this.questionT0.has(q) ? Date.now() - this.questionT0.get(q) : null;
     this.data.answers.push({ q, choice, correct, attempt, at: this.ms(), since_shown: since });
+    this.save();
+  },
+  // 点到不能点的地方：说明那里看起来像能点，或者学生不知道该点哪
+  dead(step) {
+    if (!this.data.dead_taps) this.data.dead_taps = {};
+    this.data.dead_taps[step] = (this.data.dead_taps[step] || 0) + 1;
+    this.save();
+  },
+  // 页面切到后台（切去微信、锁屏）又回来：记下在哪一关、离开了多久
+  awayStart(step) { this.awayAt = { step, at: this.ms(), t: Date.now() }; },
+  awayEnd() {
+    if (!this.awayAt) return;
+    if (!this.data.away) this.data.away = [];
+    this.data.away.push({ step: this.awayAt.step, at: this.awayAt.at, ms: Date.now() - this.awayAt.t });
+    this.awayAt = null;
+    this.save();
+  },
+  term(name) {
+    if (!this.data.terms) this.data.terms = {};
+    this.data.terms[name] = (this.data.terms[name] || 0) + 1;
     this.save();
   },
   rate(q, dim, value) {
@@ -252,6 +273,7 @@ function showTerm(button) {
   more.addEventListener('click', () => openSheet(get('glossary')));
   pop.replaceChildren(el('b', entry[0]), el('p', entry[1]), more);
   pop.hidden = false;
+  rec.term(button.dataset.term);
   const rect = button.getBoundingClientRect();
   const width = pop.offsetWidth;
   const left = Math.min(Math.max(8, rect.left + rect.width / 2 - width / 2), document.documentElement.clientWidth - width - 8);
@@ -892,6 +914,11 @@ function summarize(record) {
     row[`${q}_fun`] = record.ratings?.[q]?.fun || '';
   }
   for (const key of [...SURVEY_REQUIRED, ...SURVEY_OPTIONAL]) row[`survey_${key}`] = record.survey?.[key] ?? '';
+  for (const step of STEPS) row[`dead_taps_${step}`] = record.dead_taps?.[step] || 0;
+  row.away_count = record.away?.length || 0;
+  row.away_seconds = Math.round((record.away || []).reduce((a, b) => a + (b.ms || 0), 0) / 1000);
+  row.away_steps = (record.away || []).map(a => a.step).join('|');
+  row.terms_opened = Object.entries(record.terms || {}).map(([k, v]) => `${k}:${v}`).join('|');
   row.ask_count = record.questions?.length || 0;
   row.ask_questions = (record.questions || []).map(item => `[${item.step}${item.via === 'voice' ? '·语音' : ''}] ${item.text}`).join(' | ');
   return row;
@@ -1263,6 +1290,16 @@ get('resume-restart').addEventListener('click', () => {
 });
 get('resume-close').addEventListener('click', () => { get('resume-bar').hidden = true; });
 addEventListener('pageshow', event => { if (event.persisted) saveProgress(); });
+document.addEventListener('visibilitychange', () => {
+  if (!rec.data || rec.data.completed) return;
+  if (document.visibilityState === 'hidden') rec.awayStart(STEPS[current]);
+  else rec.awayEnd();
+});
+get('workbench').addEventListener('click', event => {
+  if (!rec.data || rec.data.completed) return;
+  if (event.target.closest('button, a, input, label, textarea, select, summary, [role="button"], [tabindex]:not([tabindex="-1"])')) return;
+  rec.dead(STEPS[current]);
+});
 
 reset();
 if (!tryResume()) showStep(0, true);
