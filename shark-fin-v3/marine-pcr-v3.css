@@ -512,3 +512,8 @@ th, td { padding: 6px; vertical-align: top; border-bottom: 1px solid var(--line)
 /* 3.2：一台设备轮流用 */
 .next-student { margin-left: 8px; }
 .top .pill-btn#glossary-open { margin-left: auto; }
+/* 3.2：结案页把"下一位同学开始"做成最显眼的按钮，复制记录缩小放下面 */
+.handoff { max-width: 520px; margin: 18px auto 14px; padding: 16px; border-radius: 20px; background: #fff; }
+.handoff-tip { margin-bottom: 12px; font-size: 18px; font-weight: 900; color: var(--sea); }
+.handoff-btn { width: 100%; min-height: 60px; font-size: 20px; }
+.award .share { margin-bottom: 0; padding: 8px 12px; border: 0; font-size: 13px; color: var(--muted); }

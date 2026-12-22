@@ -9,7 +9,7 @@
   <!-- 想把作答汇总到服务器时，在 content 里填接收地址；留空则只存在本机浏览器里 -->
   <meta name="labmate-collect" content="https://1419301894-44gamuovu9.ap-guangzhou.tencentscf.com/">
   <meta name="labmate-chat" content="https://1419301894-6xl5gokwhr.ap-guangzhou.tencentscf.com/">
-  <link rel="stylesheet" href="marine-pcr-v3.css?v=3.2">
+  <link rel="stylesheet" href="marine-pcr-v3.css?v=3.2b">
   <script type="module" src="marine-pcr-v3.js?v=3.2b"></script>
   <script>
     // 保险：如果页面脚本没加载起来（按钮会点不动），几秒后提示刷新
@@ -417,13 +417,16 @@
         <h2 id="award-title" tabindex="-1">结案了！</h2>
         <p class="outcome"><b>鱼翅 A：</b>是路氏双髻鲨，海关接着查它有没有许可证。<br><b>鱼翅 B：</b>结果无效，要重新取样，或换别的方法再测。</p>
         <p id="award-message"></p>
+        <div class="handoff">
+          <p class="handoff-tip">做完了？把平板交给下一位同学，点这里 ↓</p>
+          <button type="button" class="btn primary pulse handoff-btn" id="restart">下一位同学开始 <span aria-hidden="true">↺</span></button>
+        </div>
         <div class="share">
-          <p>如果是别人带你体验的，可以把记录复制下来，用微信发给 TA：</p>
-          <button type="button" class="btn" id="copy-record">复制我的作答记录</button>
+          <p>如果是别人远程带你体验的，可以把记录复制下来，用微信发给 TA：</p>
+          <button type="button" class="link-btn" id="copy-record">复制我的作答记录</button>
           <textarea id="copy-fallback" class="copy-fallback" rows="3" readonly hidden></textarea>
           <p class="feedback" id="copy-note" role="status"></p>
         </div>
-        <button type="button" class="btn primary" id="restart">下一位同学开始 <span aria-hidden="true">↺</span></button>
       </section>
       <noscript><p>请启用 JavaScript 以操作实验台。</p></noscript>
     </section>
