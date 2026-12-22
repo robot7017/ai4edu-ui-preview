@@ -5,7 +5,7 @@ const SCHEMA = 'labmate.marine-pcr/3';
 const STORE_KEY = 'labmate.marine-pcr.v3-preview.records';
 const PROGRESS_KEY = 'labmate.marine-pcr.v3-preview.progress';
 // 页面改版号：3.1 = 按试玩同学的建议改了选项样式、评分放到最后、可接着上次进度
-const UI_VERSION = '3.1';
+const UI_VERSION = '3.2';
 const SHARE_PREFIX = 'LABMATE-MPCR3:';
 const MAX_LOCAL = 500;
 
@@ -1200,6 +1200,8 @@ get('ask-code').addEventListener('submit', event => {
 
 /* ---------- 重置 & 课后实验本 ---------- */
 function reset() {
+  // 换人或重新开始前，把上一位没做完的记录也发出去（标为未完成），再另起一条新记录
+  if (rec.data && !rec.data.completed && rec.data.answers.length) rec.send();
   rec.start();
   unlocked = 0;
   chainShown = 0;
@@ -1268,6 +1270,15 @@ function tryResume() {
   if (!saved || !(saved.unlocked >= 1) || Date.now() - saved.at > 3 * 3600 * 1000) return false;
   const old = loadAll().find(r => r.session_id === saved.session_id && !r.completed);
   if (!old) return false;
+  // 一台设备可能轮流给好几个同学用，所以不自动接上一位的进度：默认从头开始、另起新记录，
+  // 只在提示条里问一句"是我，接着做"，本人点了才接上。
+  get('resume-step').textContent = STEP_NAMES[Math.min(5, Math.max(1, saved.current || saved.unlocked))] || '';
+  get('resume-bar').hidden = false;
+  get('resume-go').onclick = () => { get('resume-bar').hidden = true; applyResume(old, saved); };
+  return false;
+}
+function applyResume(old, saved) {
+  if (rec.data && rec.data.answers.length) return; // 新同学已经开始答题了，就不再接旧进度
   const blank = rec.data && rec.data.session_id;
   saveAll(loadAll().filter(r => r.session_id !== blank));
   rec.data = old;
@@ -1278,15 +1289,13 @@ function tryResume() {
   unlocked = Math.min(5, saved.unlocked);
   chainShown = links.length;
   chainView();
-  showStep(Math.min(5, Math.max(1, saved.current || unlocked)), true);
-  get('resume-bar').hidden = false;
-  get('resume-step').textContent = STEP_NAMES[current] || '';
-  return true;
+  showStep(Math.min(5, Math.max(1, saved.current || unlocked)));
 }
-get('resume-restart').addEventListener('click', () => {
+get('new-student').addEventListener('click', () => {
   get('resume-bar').hidden = true;
   reset();
   showStep(0);
+  scrollTo({ top: 0, behavior: 'smooth' });
 });
 get('resume-close').addEventListener('click', () => { get('resume-bar').hidden = true; });
 addEventListener('pageshow', event => { if (event.persisted) saveProgress(); });
