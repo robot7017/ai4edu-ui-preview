@@ -908,6 +908,8 @@ function summarize(record) {
     row[`${q}_first_correct`] = tries.length ? (tries[0].correct ? 1 : 0) : '';
     row[`${q}_attempts`] = tries.length || '';
     row[`${q}_wrong`] = tries.filter(a => a.correct === false).map(a => a.choice).join('|');
+    // 思考时间：从这道题出现到第一次点选项，单位秒
+    row[`${q}_think_seconds`] = tries.length && tries[0].since_shown != null ? Math.round(tries[0].since_shown / 100) / 10 : '';
   }
   for (const q of RATED) {
     row[`${q}_difficulty`] = record.ratings?.[q]?.difficulty || '';
