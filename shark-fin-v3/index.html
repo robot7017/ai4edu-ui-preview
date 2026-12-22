@@ -9,8 +9,8 @@
   <!-- 想把作答汇总到服务器时，在 content 里填接收地址；留空则只存在本机浏览器里 -->
   <meta name="labmate-collect" content="https://1419301894-44gamuovu9.ap-guangzhou.tencentscf.com/">
   <meta name="labmate-chat" content="https://1419301894-6xl5gokwhr.ap-guangzhou.tencentscf.com/">
-  <link rel="stylesheet" href="marine-pcr-v3.css?v=3.1b">
-  <script type="module" src="marine-pcr-v3.js?v=3.1"></script>
+  <link rel="stylesheet" href="marine-pcr-v3.css?v=3.2">
+  <script type="module" src="marine-pcr-v3.js?v=3.2"></script>
   <script>
     // 保险：如果页面脚本没加载起来（按钮会点不动），几秒后提示刷新
     setTimeout(function () { if (!window.__labmateReady) { var bar = document.getElementById('load-fail'); if (bar) bar.hidden = false; } }, 6000);
@@ -44,6 +44,7 @@
       <span class="brand">LabMate</span>
       <span class="top-tag">海洋 DNA 调查</span>
       <button type="button" class="pill-btn" id="glossary-open" aria-haspopup="dialog">术语表</button>
+      <button type="button" class="pill-btn next-student" id="new-student">换下一位同学</button>
     </div>
   </header>
 
@@ -59,8 +60,8 @@
 
     <section id="workbench" class="workbench" aria-label="实验台" tabindex="-1">
       <div class="resume-bar" id="resume-bar" role="status" hidden>
-        <p>已接着上次的进度，从「<b id="resume-step"></b>」这一关继续。</p>
-        <button type="button" class="link-btn" id="resume-restart">从头开始</button>
+        <p>这台设备上次有人做到「<b id="resume-step"></b>」，没做完。</p>
+        <button type="button" class="link-btn" id="resume-go">是我，接着做</button>
         <button type="button" class="resume-x" id="resume-close" aria-label="关闭提示">×</button>
       </div>
       <nav class="track" aria-label="调查进度">
@@ -422,7 +423,7 @@
           <textarea id="copy-fallback" class="copy-fallback" rows="3" readonly hidden></textarea>
           <p class="feedback" id="copy-note" role="status"></p>
         </div>
-        <button type="button" class="btn primary" id="restart">再调查一次 <span aria-hidden="true">↺</span></button>
+        <button type="button" class="btn primary" id="restart">下一位同学开始 <span aria-hidden="true">↺</span></button>
       </section>
       <noscript><p>请启用 JavaScript 以操作实验台。</p></noscript>
     </section>
