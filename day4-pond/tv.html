@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>教室电视 · 黑天鹅池塘普查 · LabMate</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/pond.css?v=1">
+<link rel="stylesheet" href="assets/tv.css?v=1">
+</head>
+<body class="tv">
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="index.html"><b>LabMate</b><span>黑天鹅池塘普查 · 教室电视</span></a>
+    <span class="top-sp"></span>
+    <nav class="tv-tabs" id="tabs" aria-label="电视页面">
+      <button data-tab="q">今天的问题</button>
+      <button data-tab="rot">轮换计时</button>
+      <button data-tab="look">看样本</button>
+      <button data-tab="sum">汇总</button>
+      <button data-tab="talk">讨论</button>
+    </nav>
+    <span class="tv-clock mono" id="clock"></span>
+  </div>
+</header>
+<main id="main" class="wrap tv-main"><noscript><p class="panel">这一页需要打开 JavaScript。</p></noscript></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/art.js?v=1"></script>
+<script src="assets/tv.js?v=1"></script>
+</body>
+</html>

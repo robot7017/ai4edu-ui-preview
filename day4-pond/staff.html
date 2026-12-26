@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>助教页 · 黑天鹅池塘普查 · LabMate</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/pond.css?v=1">
+<style>
+  .staff h2 { font: 700 23px/1.3 var(--serif); margin: 34px 0 12px; display: flex; align-items: baseline; gap: 12px; }
+  .staff h2 .mono { font-size: 14px; color: var(--pond); font-weight: 600; }
+  .sched { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+  .sched th, .sched td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .sched th { font-size: 13px; color: var(--ink-3); font-weight: 600; background: var(--paper-2); }
+  .sched td:first-child { font: 600 14px/1.5 var(--mono); white-space: nowrap; color: var(--pond-2); }
+  .sched td:nth-child(2) { white-space: nowrap; color: var(--ink-2); }
+  .sched tr.band td { background: #f1ede2; font: 700 15px var(--serif); color: var(--ink); }
+  .stations { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .station { background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--ink); border-radius: 0 0 var(--r) var(--r); padding: 16px 18px; }
+  .station h3 { font: 700 18px/1.3 var(--serif); }
+  .station .where { font: 12.5px var(--mono); color: var(--ink-3); margin-bottom: 8px; display: block; }
+  .station li, .plain li { font-size: 14.5px; padding-left: 14px; position: relative; color: var(--ink-2); }
+  .station li + li, .plain li + li { margin-top: 4px; }
+  .station li::before, .plain li::before { content: ""; position: absolute; left: 1px; top: .75em; width: 5px; height: 5px; border-radius: 50%; background: var(--line-2); }
+  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; }
+  .checks label { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 15px; cursor: pointer; }
+  .checks input { width: 20px; height: 20px; margin: 3px 0 0; accent-color: var(--pond); }
+  .checks label:has(input:checked) { background: #eef3ec; color: var(--ink-2); }
+  .checks small { display: block; color: var(--ink-3); font-size: 13px; }
+  .links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .lk { display: block; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; }
+  .lk:hover { border-color: var(--ink); }
+  .lk b { font: 700 17px var(--serif); display: block; }
+  .lk span { font-size: 13.5px; color: var(--ink-2); }
+  @media (max-width: 860px) { .stations, .links, .checks { grid-template-columns: 1fr; } .sched td:nth-child(2) { white-space: normal; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="index.html"><b>LabMate</b><span>黑天鹅池塘普查 · 助教页</span></a>
+    <span class="top-sp"></span>
+    <a class="btn sm ghost" href="tv.html">教室电视页</a>
+    <a class="btn sm ghost" href="index.html">学生页</a>
+  </div>
+</header>
+<main class="wrap staff" style="padding:26px 0 70px">
+  <header class="slide"><div class="slide-label"><span class="k">助教</span><span class="where">Day 04 · 下午两节</span></div>
+    <div class="slide-body"><h1>带课的人看这一页</h1><p>每个时间点做什么、要备什么、第二节三个人各站在哪。这个网址是公开的，所以页面上不写人名。打勾只存在你这台设备上。</p></div></header>
+
+  <h2><span class="mono">01</span>一天的时间表</h2>
+  <table class="sched">
+    <thead><tr><th>时间</th><th>地点</th><th>做什么</th></tr></thead>
+    <tbody>
+      <tr class="band"><td colspan="3">上课前一天</td></tr>
+      <tr><td>—</td><td>池塘</td><td>刮附着物（W）：从池壁、石头或水草上刮一层绿色或褐色的东西，加一点池水，贴标签。P1–P3 各取一瓶备用水样，贴编号，机器人采样不顺时用。</td></tr>
+      <tr><td>—</td><td>实验室</td><td>在显微镜下看一遍养的样本，挑会动的东西最多的一两瓶当 E。用接了相机的显微镜给 W、E 各录一段视频、截几张图。</td></tr>
+      <tr><td>—</td><td>—</td><td>平板充满电，眼镜充电；打开学生页和记录表确认能用；打印备用的纸质记录表。</td></tr>
+      <tr class="band"><td colspan="3">上课当天</td></tr>
+      <tr><td>10:20–11:30</td><td>黑天鹅池塘</td><td>营员用机器人在 P1–P3 采水，每个点位 30–50 mL。瓶签写点位和组号，带回后放着，不摇。</td></tr>
+      <tr><td>11:30–14:00</td><td>实验室 / highbay</td><td>再录一次 W、E 的视频（比前一天的新鲜）。实验室两台显微镜开机、打开相机软件、物镜转到最低倍。highbay 摆好平板，电视上打开电视页。</td></tr>
+      <tr class="band"><td colspan="3">第一节 · highbay</td></tr>
+      <tr><td>14:00–14:10</td><td>highbay</td><td>开场：电视页“今天的问题”。回顾上午的采样，提出问题；每组领回本组水样。</td></tr>
+      <tr><td>14:10–14:40</td><td>highbay</td><td>押注和方案卡：学生页第 1 章押注、分工；AI 导师的方案卡；记录表填最上面一行。</td></tr>
+      <tr><td>14:40–15:00</td><td>highbay</td><td>测 pH：学生页第 2 章，记录表 01 部分。同一点位的两组可以互相对读数。</td></tr>
+      <tr><td>15:00–15:25</td><td>highbay</td><td>学显微镜：学生页第 3 章、步骤视频、仪器模拟；用眼镜演示一遍；载玻片一端写好组号。</td></tr>
+      <tr><td>15:25–15:30</td><td>highbay</td><td>讲第二节：上镜顺序（电视页“轮换计时”）、去实验室的路线、进工坊要安静。</td></tr>
+      <tr class="band"><td colspan="3">第二节 · 实验室和 highbay</td></tr>
+      <tr><td>15:50–16:50</td><td>实验室</td><td>每轮两组，一台显微镜一组，每组约 20 分钟：放水样、对焦、10× 下 5 个视野计数、截图，填记录表 02、03 部分。</td></tr>
+      <tr><td>15:50–16:50</td><td>highbay</td><td>没轮到的组：电视页“看样本”播放 W、E，学生对照学生页第 5 章认居民。</td></tr>
+      <tr><td>16:50–17:15</td><td>highbay</td><td>汇总讨论：各组报 pH、平均计数和押注，填进电视页“汇总”；再切到“讨论”。</td></tr>
+      <tr><td>17:15–17:20</td><td>highbay</td><td>机动：没填完的组补上。</td></tr>
+      <tr><td>17:20–17:30</td><td>两处</td><td>整理：记录表保存、交回；倒废液、收玻片、洗手；水样交回。</td></tr>
+    </tbody>
+  </table>
+  <p class="note small" style="margin-top:12px">如果是 9 组：分 5 轮，每组上镜约 12 分钟，计数改成 3 个视野。学生页写的是 5 个视野，改的时候要口头告诉学生。电视页“轮换计时”里可以切到 9 组。</p>
+
+  <h2><span class="mono">02</span>第二节，三个人站哪</h2>
+  <div class="stations">
+    <section class="station"><span class="where">实验室 · 显微镜 A 旁</span><h3>显微镜 A</h3>
+      <ul style="margin-top:6px">
+        <li>先看学生在最低倍下找到东西，再让他们换 10×。</li>
+        <li>40× 只由你来换。今天没有盖玻片，高倍物镜容易碰到水滴。</li>
+        <li>提醒水滴不要大过一粒黄豆；小生物游太快时，在水滴里放几丝棉花。</li>
+        <li>截图文件名写成“3组-视野2”这样。</li>
+        <li>一组走前：物镜转回最低倍，换新载玻片。</li>
+      </ul></section>
+    <section class="station"><span class="where">实验室 · 显微镜 B 旁</span><h3>显微镜 B</h3>
+      <ul style="margin-top:6px">
+        <li>和 A 一样。</li>
+        <li>眼镜只有一副：给其中一台的操作员戴，另一台的同学看平板步骤。</li>
+        <li>如果这台没有接相机，帮学生用手机对着目镜拍。</li>
+        <li>学生认不出时不直接说答案：问颜色、形状、会不会动，再让他们对照图鉴；还是认不出就截图，勾“类别待定”。</li>
+      </ul></section>
+    <section class="station"><span class="where">highbay</span><h3>电视和等候的组</h3>
+      <ul style="margin-top:6px">
+        <li>电视页“轮换计时”：每轮开始点“开始计时”，到点叫下一轮的组过去。</li>
+        <li>电视页“看样本”：选这台电脑上的 W、E 视频播放，在画面上指出每一类。</li>
+        <li>请等候的组翻到学生页第 5 章，在 W 和 E 里各认出至少一类。</li>
+        <li>16:50 切到“汇总”，各组报数时填表。</li>
+      </ul></section>
+  </div>
+
+  <h2><span class="mono">03</span>东西备齐了吗</h2>
+  <div class="checks" id="checks"></div>
+
+  <h2><span class="mono">04</span>安全和废液</h2>
+  <div class="panel"><ul class="plain">
+    <li>碰池水和养出来的样本时戴一次性手套，做完洗手。</li>
+    <li>滴管不用嘴吹或吸，水样不入口。</li>
+    <li>废液倒进废液缸，玻片统一回收，按实验室规定处理。</li>
+    <li>营方已经征得学生的肖像使用许可，但拍到学生的照片或视频（包括眼镜录下的画面），用之前要先给营方老师看。</li>
+  </ul></div>
+
+  <h2><span class="mono">05</span>下课以后</h2>
+  <div class="checks" id="after"></div>
+
+  <h2><span class="mono">06</span>这次用到的页面</h2>
+  <div class="links">
+    <a class="lk" href="index.html"><b>学生页</b><span>每组一台平板打开。进度存在平板上，下一场开始前点页面最下面的“清空这台平板”。</span></a>
+    <a class="lk" href="tv.html"><b>教室电视页</b><span>今天的问题、轮换计时、看样本、汇总、讨论。加 ?demo 可以先看汇总的示例。</span></a>
+    <a class="lk" href="../vptlo-day4/" target="_blank" rel="noopener"><b>记录表 ↗</b><span>不会自动上传。每组做完点“保存含标注的网页版”，文件留在平板上，由助教收齐。</span></a>
+  </div>
+</main>
+<footer class="foot"><div class="wrap"><span>LabMate AI · VPTLO Day 04 · 助教页</span><button type="button" id="uncheck">清空打勾</button></div></footer>
+<script>
+(function () {
+  "use strict";
+  var KEY = "labmate.day4pond.staff.v1", st = {};
+  try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { st = {}; }
+  var PREP = [
+    ["精密 pH 试纸和色卡", "确认要等几秒再看颜色"],
+    ["载玻片", "每组至少 1 片，多备几片"],
+    ["滴管", "每个样本用一根新的"],
+    ["一次性手套", ""],
+    ["记号笔和标签", "载玻片写组号、样品瓶贴点位"],
+    ["棉花少许", "小生物游太快时用"],
+    ["废物盒、废液缸、玻片回收盒", "highbay 和实验室各一套"],
+    ["平板", "每组一台，充满电，打开学生页"],
+    ["智能眼镜 1 副", "充好电"],
+    ["电视或投影 + 电脑", "打开电视页；W、E 视频拷到这台电脑上"],
+    ["W 附着物和 E 养出来的样本", "贴好标签"],
+    ["P1–P3 备用水样", "机器人采样不顺时用"],
+    ["纸质记录表", "平板出问题时用"]
+  ];
+  var AFTER = [
+    ["收记录表", "每组点“保存含标注的网页版”，文件收齐"],
+    ["拷截图", "从实验室两台电脑拷走，按组号整理"],
+    ["导出汇总", "电视页“汇总”点“下载表格”"],
+    ["照片和视频", "拍到学生的，用之前先给营方老师看"],
+    ["水样交回", ""],
+    ["学生页清空", "每台平板点“清空这台平板”，留给下一场"]
+  ];
+  function draw(id, list, pre) {
+    document.getElementById(id).innerHTML = list.map(function (x, i) {
+      var k = pre + i;
+      return '<label><input type="checkbox" data-k="' + k + '"' + (st[k] ? " checked" : "") + '><span>' + x[0] + (x[1] ? "<small>" + x[1] + "</small>" : "") + "</span></label>";
+    }).join("");
+  }
+  draw("checks", PREP, "p"); draw("after", AFTER, "a");
+  document.addEventListener("change", function (e) {
+    var k = e.target.getAttribute("data-k"); if (!k) return;
+    st[k] = e.target.checked; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (err) {}
+  });
+  document.getElementById("uncheck").addEventListener("click", function () {
+    st = {}; try { localStorage.removeItem(KEY); } catch (err) {}
+    draw("checks", PREP, "p"); draw("after", AFTER, "a");
+  });
+})();
+</script>
+</body>
+</html>
