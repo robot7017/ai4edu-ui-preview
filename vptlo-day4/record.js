@@ -20,7 +20,7 @@ let rec = null;
 function blankForm() {
   return {
     group: '', point: '', scope: '', guess: '', guess_reason: '',
-    sample_time: '', weather: '', sun: '',
+    sample_time: '', weather: '', sun: '', depth: '',
     ph: '', ph_unsure: false, ph_note: '',
     counts: [null, null, null, null, null],
     kinds_own: [], nothing: false, kinds_we: [],
@@ -146,6 +146,7 @@ function paintAll() {
   chips($('guess'), Object.entries(POINTS).map(([p, d]) => [p, `${p} ${d}`]), 'guess');
   chips($('weather'), ['晴', '多云', '阴', '下雨'].map(w => [w, w]), 'weather');
   chips($('sun'), [['yes', '有'], ['no', '没有'], ['unsure', '说不准']], 'sun');
+  chips($('depth'), [['surface', '水面附近'], ['half', '半米左右'], ['1m', '1 米左右'], ['unsure', '说不准']], 'depth');
 
   const ph = $('ph');
   const values = []; for (let v = 4; v <= 10.001; v += 0.5) values.push(v.toFixed(1));

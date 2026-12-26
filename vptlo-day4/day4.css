@@ -40,6 +40,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .card h2 { font-size: 18px; display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
 .card h2 small, .f small { font-weight: 400; color: var(--muted); font-size: 12.5px; }
 .card h3 { font-size: 15px; margin: 16px 0 8px; }
+.card h2 .when { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--sea-2); background: #e6eef5; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
 .n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--sea); color: #fff; font-size: 14px; flex: none; }
 .q { margin-bottom: 8px; }
 .hint { color: var(--muted); font-size: 14px; margin-bottom: 8px; }

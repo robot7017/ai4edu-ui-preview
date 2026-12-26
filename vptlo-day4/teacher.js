@@ -114,11 +114,11 @@ async function pull() {
 }
 
 function csv() {
-  const head = ['场次', '组', '点位', '显微镜', '猜最多的点位', '猜的理由', '采样时间', '天气', '太阳直射', 'pH', 'pH拿不准', 'pH说明', '视野1', '视野2', '视野3', '视野4', '视野5', '平均', '看到的生物', '没看到生物', 'W和E认出的', '找到气泡', '找到生物', '备注', '提交时间'];
+  const head = ['场次', '组', '点位', '显微镜', '猜最多的点位', '猜的理由', '采样时间', '天气', '太阳直射', '采样深度', 'pH', 'pH拿不准', 'pH说明', '视野1', '视野2', '视野3', '视野4', '视野5', '平均', '看到的生物', '没看到生物', 'W和E认出的', '找到气泡', '找到生物', '备注', '提交时间'];
   const q = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const lines = latestPerGroup(records).map(r => {
     const f = r.survey, v = avgOf(f);
-    return [r.session_code, f.group, f.point, f.scope, f.guess, f.guess_reason, f.sample_time, f.weather, f.sun, f.ph, f.ph_unsure ? '是' : '', f.ph_note,
+    return [r.session_code, f.group, f.point, f.scope, f.guess, f.guess_reason, f.sample_time, f.weather, f.sun, f.depth, f.ph, f.ph_unsure ? '是' : '', f.ph_note,
       ...(f.counts || []).concat([null, null, null, null, null]).slice(0, 5), v == null ? '' : v.toFixed(2),
       (f.kinds_own || []).map(kindName).join('、'), f.nothing ? '是' : '', (f.kinds_we || []).map(kindName).join('、'),
       f.found_bubble ? '是' : '', f.found_organism ? '是' : '', f.note, r.received_at || r.finished_at].map(q).join(',');
