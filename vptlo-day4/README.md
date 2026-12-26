@@ -1,6 +1,7 @@
 # 水下机器人营 Day 4 · 水样观察记录
 
-- 学生记录页：`https://robot7017.github.io/ai4edu-ui-preview/vptlo-day4/?s=场次代码`
+- 学生记录页：`https://robot7017.github.io/ai4edu-ui-preview/vptlo-day4/`（阮佳惠做的记录表，加了采样时间、采样地点、天气；记录保存在平板上，点“保存含标注的网页版”下载）
+- 带“提交给老师”的旧版：`record-upload.html?s=场次代码`，老师汇总页只收得到这一版的记录
 - 老师汇总页（教室电视）：`https://robot7017.github.io/ai4edu-ui-preview/vptlo-day4/teacher.html`，加 `?demo` 看示例数据
 
 ## 怎么收数据

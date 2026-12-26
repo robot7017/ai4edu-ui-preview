@@ -1,139 +1,161 @@
-<!doctype html>
-<html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0f2f4f">
-  <meta name="robots" content="noindex,nofollow">
-  <title>Day 4 水样观察记录 · LabMate</title>
-  <!-- 提交到鱼翅活动用过的同一个收集云函数；留空则只存在这台平板上 -->
-  <meta name="labmate-collect" content="https://1419301894-44gamuovu9.ap-guangzhou.tencentscf.com/">
-  <link rel="icon" href="../favicon.svg">
-  <link rel="stylesheet" href="day4.css?v=2">
-  <script type="module" src="record.js?v=2"></script>
-</head>
-<body>
-  <header class="top">
-    <div class="wrap top-in">
-      <b class="brand">LabMate</b>
-      <span class="top-tag">水下机器人营 · Day 4</span>
-      <span class="top-who" id="top-who"></span>
-    </div>
-  </header>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>水样 pH 读数与显微镜观察记录表</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eaf2f1;color:#163448;font:16px/1.5 system-ui,"PingFang SC",sans-serif}main{max-width:860px;background:white;padding:4%;margin:auto}header,h2,.row,footer{display:flex;align-items:center;gap:12px}header,footer{justify-content:space-between;color:#086c68;font-weight:650}header{letter-spacing:2px}h1{font-size:clamp(20px,3.6vw,30px);margin:12px 0}h2{font-size:19px;border-top:2px solid #197d78;padding-top:12px;margin:21px 0 10px}b{color:#08756e}small,p{color:#47616e;font-size:14px;margin:6px 0}label{display:block;font-weight:550;flex:1}input,button,textarea{font:inherit;color:inherit;border:1px solid #9db6be;border-radius:7px;padding:9px;width:100%;background:white}input{margin-top:4px}input[type=checkbox]{width:20px;height:20px;margin:0 7px 0 0;vertical-align:middle;accent-color:teal}button{background:#096b66;color:white;cursor:pointer;width:auto} .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;text-align:center}.grid label{background:#edf7f5;padding:9px 5px;border-radius:7px}.grid input{text-align:center;font-size:20px}.types{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.types label,.check{padding:9px 3px}.types label:has(:checked){background:#e0f3ee}.photo{border:1px dashed #7c9b9f;border-radius:8px;padding:10px}.photo input{font-size:13px;padding:4px;border:0}img{display:block;max-width:100%;max-height:160px;margin:auto}footer{margin-top:18px;font-size:14px}.paper{display:none}textarea{resize:vertical} @media(max-width:600px){main{padding:12px}.types{grid-template-columns:repeat(2,1fr)}.row{flex-wrap:wrap}.row label{min-width:125px}.grid{gap:3px}.grid label{font-size:13px}.grid input{padding:6px 0}header{font-size:12px}}
+@page{size:A4;margin:13mm 15mm}
+@media print{main{zoom:0.86}.reason input{margin-top:2px}.check{padding:4px 3px} body,main{background:white;padding:0;font-size:14px}h1{font-size:26px}h2{font-size:17px;margin:16px 0 8px;padding-top:8px}.screen,.photo input,button{display:none}.paper{display:block;font-weight:400;margin-top:6px}input,textarea{padding:6px}.grid label{padding:5px}.types label{padding:7px 2px}img{max-height:85px}*{print-color-adjust:exact}footer{border-top:1px solid #aac0c3;padding-top:8px}}
 
-  <main class="wrap" id="form">
-    <section class="intro">
-      <h1>水样观察记录</h1>
-      <p class="sub">Water sample record · 每组填一份，做完点最下面的“提交给老师”。</p>
-      <p class="lead">我们想知道：三个点位里，哪里的微生物最多？和 pH、阳光有没有关系？水样是上午在黑天鹅池塘用机器人采的，你们组负责其中一个点位。</p>
-      <p class="hint">下午两节课用同一台平板接着填：第一节在 highbay 填 1～4，第二节填 5～7。</p>
-    </section>
-
-    <section class="card" id="s-who">
-      <h2><span class="n">1</span>我们是谁 <small>Group</small><span class="when">第一节 · highbay</span></h2>
-      <div class="grid3">
-        <label class="f">组号 <small>Group no.</small>
-          <select id="group"><option value="">选择</option></select>
-        </label>
-        <div class="f">负责的点位 <small>Sampling point</small>
-          <div class="chips" id="point"></div>
-        </div>
-        <div class="f">用的显微镜 <small>Microscope</small>
-          <div class="chips" id="scope"></div>
-        </div>
-      </div>
-      <p class="hint" id="point-desc"></p>
-    </section>
-
-    <section class="card" id="s-guess">
-      <h2><span class="n">2</span>先猜一猜 <small>Your guess</small><span class="when">第一节 · highbay</span></h2>
-      <p class="q">开始之前：你们觉得哪个点位的微生物最多？</p>
-      <div class="chips" id="guess"></div>
-      <label class="f wide">为什么这样猜？一句话就行 <small>Why?</small>
-        <input id="guess_reason" maxlength="100" placeholder="例如：那里阳光多，藻类长得好">
-      </label>
-    </section>
-
-    <section class="card" id="s-sample">
-      <h2><span class="n">3</span>采样时的情况 <small>When &amp; where</small><span class="when">第一节 · highbay</span></h2>
-      <div class="grid3">
-        <label class="f">采样时间 <small>Time</small>
-          <input id="sample_time" type="time">
-        </label>
-        <div class="f">天气 <small>Weather</small>
-          <div class="chips" id="weather"></div>
-        </div>
-        <div class="f">采样点有太阳直射吗？ <small>Direct sun?</small>
-          <div class="chips" id="sun"></div>
-        </div>
-      </div>
-      <div class="f wide">机器人在多深的地方采的水？ <small>Sampling depth</small>
-        <div class="chips" id="depth"></div>
-      </div>
-    </section>
-
-    <section class="card" id="s-ph">
-      <h2><span class="n">4</span>pH 试纸 <small>pH</small><span class="when">第一节 · highbay</span></h2>
-      <p class="hint">第一节在 highbay 做。吸水前不要摇瓶子；试纸滴上水，按说明等够时间，再和色卡比。</p>
-      <div class="grid2">
-        <label class="f">读数 <small>pH reading</small>
-          <select id="ph"><option value="">选择</option></select>
-        </label>
-        <label class="check"><input type="checkbox" id="ph_unsure"> 颜色在两格之间，拿不准</label>
-      </div>
-      <label class="f wide" id="ph_note_wrap" hidden>在哪两格之间？ <small>Between which?</small>
-        <input id="ph_note" maxlength="40" placeholder="例如：7 和 7.5 之间">
-      </label>
-    </section>
-
-    <section class="card" id="s-count">
-      <h2><span class="n">5</span>数一数：5 个视野 <small>Count 5 fields</small><span class="when">第二节 · 实验室</span></h2>
-      <ol class="rules">
-        <li>用 <b>10× 物镜</b>，5 个视野都用同一个倍数。</li>
-        <li>随便移到 5 个地方，不专挑东西多的地方。</li>
-        <li>每个视野里，能看到的每个生物算 1 个。气泡、纤维、泥沙不算。</li>
-        <li>一个也没有就填 0。每个视野在电脑上截一张图，文件名照右边写。</li>
-      </ol>
-      <div class="fields" id="fields"></div>
-      <div class="total">
-        <span>合计 <b id="sum">–</b> 个</span>
-        <span>平均每个视野 <b id="avg">–</b> 个</span>
-      </div>
-    </section>
-
-    <section class="card" id="s-kinds">
-      <h2><span class="n">6</span>看到了什么 <small>What did you see?</small><span class="when">第二节</span></h2>
-      <p class="q">本组水样里看到的，可以多选。认不准的选“是生物，但认不出”。</p>
-      <div class="kinds" id="kinds_own"></div>
-      <label class="check none"><input type="checkbox" id="nothing"> 5 个视野里一个生物也没看到</label>
-      <h3>在 highbay 电视上看附着物（W）和养了一周的水（E）时，认出了哪些？</h3>
-      <div class="kinds small" id="kinds_we"></div>
-    </section>
-
-    <section class="card" id="s-challenge">
-      <h2><span class="n">7</span>小挑战：气泡还是生物？ <small>Bubble or organism?</small><span class="when">第二节 · 实验室</span></h2>
-      <p class="hint">气泡是很圆的圈，边缘又黑又粗，中间亮，不会自己动。</p>
-      <label class="check"><input type="checkbox" id="found_bubble"> 我们找到了一个气泡，截了图</label>
-      <label class="check"><input type="checkbox" id="found_organism"> 我们找到了一个真正的生物，截了图</label>
-    </section>
-
-    <section class="card" id="s-note">
-      <h2><span class="n">8</span>还想说的 <small>Notes</small></h2>
-      <label class="f wide">拿不准的地方、出了问题的地方，写在这里 <small>Optional</small>
-        <textarea id="note" rows="3" maxlength="300" placeholder="例如：视野 3 有个绿色长条，不知道是不是绿藻"></textarea>
-      </label>
-    </section>
-
-    <section class="submit">
-      <p class="warn" id="missing" hidden></p>
-      <button type="button" class="btn" id="submit">提交给老师</button>
-      <p class="status" id="status" role="status"></p>
-      <button type="button" class="btn ghost" id="next-group">换下一组用这台平板</button>
-    </section>
-  </main>
-
-  <footer class="wrap foot">
-    <p>记录里没有姓名，只有组号。填写过程中会自动保存在这台平板上，关掉页面也不会丢。</p>
-  </footer>
-</body>
-</html>
+footer,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+select,button{font:inherit;min-height:44px;border-radius:8px;padding:8px 12px}
+select,.light{background:white;color:#126360;border:1px solid #7ca7a4}
+article{background:#f0f6f6;padding:12px;margin:16px 0;border-radius:12px}
+.bar{margin:10px 0}.bar b{margin-right:auto}
+.stage{position:relative;margin:auto;cursor:crosshair}
+.stage img{width:100%;max-height:none;border-radius:6px}
+.pin{position:absolute;pointer-events:none;transform:translate(-50%,-50%);width:14px;height:14px;border:2px solid #ffea56;box-shadow:0 0 0 1px #152938;border-radius:50%}
+.pin span{position:absolute;left:12px;bottom:11px;background:#ffea56;color:#142d3a;font:bold 14px/22px system-ui;text-align:center;min-width:22px;border-radius:6px}
+dialog{width:min(94%,390px);border:0;border-radius:15px;color:#163448;padding:18px}
+dialog::backdrop{background:#10253399}#choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+#msg,.warn{color:#993e14}.tag{border-top:1px solid #c6d9d9;padding-top:8px}
+@media print{.paper{margin:0}textarea{resize:none}.types label{padding:7px 2px}footer{font-size:13px}}
+</style>
+<main><header><span>LABMATE　/　DAY 04</span><span>水样实验　·　一份水样一张表</span></header>
+<h1>水样 pH 读数与显微镜观察记录表</h1>
+<div class="row"><label>组号<input></label><label>点位编号（照瓶签抄写）<input></label><label>水样编号（同点多瓶时填）<input></label></div>
+<div class="row"><label>采样时间<input type="time"></label><label>采样地点<input placeholder="例如：黑天鹅池塘，向阳的浅水岸边"></label><label>天气<input placeholder="晴 / 多云 / 阴 / 雨"></label></div>
+<h2><b>01</b> pH 试纸读数</h2>
+<div class="row"><label>pH 读数<input id="ph"><small>按色卡记录，难以区分时可写范围。</small></label><label class="photo screen">试纸照片<input type="file" accept="image/*"><img></label></div>
+<label class="check"><input type="checkbox">比色拿不准</label>
+<label class="reason">比色说明（如难以区分哪两个色阶）<input type="text"></label>
+<h2><b>02</b> 五个视野的生物计数</h2>
+<div class="row"><label>显微镜编号<input></label><label>计数时的总放大倍数（倍）<input inputmode="numeric"></label></div>
+<p>五个视野用同一倍率。按约定计数，看过但没看到生物填 0，未观察或无法计数留空并说明。</p>
+<div class="grid" id="counts"></div>
+<div class="row" style="margin-top:10px"><label>合计（个）<input id="sum" readonly></label><label>平均（个/视野）<input id="avg" readonly></label></div>
+<p id="status" class="screen"></p>
+<h2><b>03</b> 这份水样里看到了什么？</h2>
+<p>综合五个视野，可多选。同一个生物只计一次，钟虫单独勾选，其他纤毛虫另选。</p>
+<div class="types" id="types"></div>
+<p>气泡、纤维和碎屑不计入生物数。能确认是生物但认不出类别时，照常计数，勾选「类别待定」。</p>
+<section class="screen">
+<h2><b>04</b> 显微照片标注</h2>
+<p>选择照片对应的视野，再添加照片。点图中生物，选择它的类别。每张图可标多处，同一视野也可添加多张图。</p>
+<p>只标有代表性的生物即可。标注不改变计数，请在 03 勾全看到的类别，包括没拍到的。</p>
+<div id="album"></div>
+<div class="bar"><select id="field" aria-label="照片对应视野"><option value="">选择视野</option></select><button id="add">＋ 添加照片</button><input hidden type="file" id="file" accept="image/*"></div>
+<p role="status" id="msg"></p>
+<dialog id="picker"><b id="prompt"></b><div id="choices"></div><button id="cancel" class="light">取消</button></dialog>
+</section>
+<h2><b class="screen">05</b><b class="paper">04</b> 需要复核的地方</h2>
+<label class="check"><input type="checkbox">有其他疑问或缺项（写明相关视野编号和原因）</label>
+<textarea rows="3" aria-label="复核说明"></textarea>
+<footer><span class="screen">照片仅保存在本机。离开前请保存网页版副本，打印版不含照片。</span><span class="paper">核对点位编号、五个计数和生物类别后交给老师。</span><button id="save">保存含标注的网页版</button><button class="light" onclick="print()">打印记录表</button></footer>
+</main>
+<script type="application/json" id="data">null</script><script>
+const original=document.documentElement.cloneNode(true)
+const el=id=>document.getElementById(id)
+for(let i=1;i<=5;i++)el('counts').innerHTML+='<label>视野 '+i+'（个）<input type="number" min="0" step="1" inputmode="numeric"></label>'
+for(const t of ['绿藻','硅藻','蓝藻','裸藻','其他纤毛虫','钟虫','变形虫','轮虫','其他生物','类别待定','未见生物'])el('types').innerHTML+='<label><input type="checkbox">'+t+'</label>'
+function calc(){
+let a=[...document.querySelectorAll('#counts input')],ok=a.filter(x=>x.value!==''&&x.validity.valid),n=ok.length,s=ok.reduce((r,x)=>r+Number(x.value),0)
+el('sum').value=n===5?s:'';el('avg').value=n===5?(s/5).toFixed(1):''
+el('status').textContent=a.some(x=>!x.validity.valid)?'请填写非负整数。':n===5?'已记录 5 个视野。平均数 = 合计 ÷ 5。':'已记录 '+n+' / 5 个视野，填齐后自动计算。'
+}
+el('counts').oninput=calc;calc()
+const boxes=[...el('types').querySelectorAll('input')]
+boxes.forEach(x=>x.onchange=()=>{if(x.checked)for(const y of boxes)if((x===boxes.at(-1))!==(y===boxes.at(-1)))y.checked=false})
+const fields=[...document.querySelectorAll('main input:not([type=file]),textarea')]
+const state=JSON.parse(el('data').textContent)||{photos:[],values:[],ph:''}
+state.values.forEach((v,i)=>{const f=fields[i];if(f.type==='checkbox')f.checked=v;else f.value=v})
+calc()
+const ph=document.querySelector('.photo input'),preview=ph.nextElementSibling
+if(state.ph)preview.src=state.ph
+function read(file){
+return new Promise((resolve,reject)=>{
+const reader=new FileReader()
+reader.onerror=reject
+reader.onload=async()=>{try{const img=new Image();img.src=reader.result;await img.decode();resolve(reader.result)}catch(e){reject(e)}}
+reader.readAsDataURL(file)
+})
+}
+let pending=0
+function busy(d){pending+=d;el('save').disabled=pending>0}
+ph.onchange=async()=>{if(!ph.files.length)return;busy(1);ph.disabled=true
+try{preview.src=state.ph=await read(ph.files[0])}catch{alert('无法打开试纸照片，请换用 JPG 或 PNG。');ph.value=''}finally{busy(-1);ph.disabled=false}}
+const select=el('field'),file=el('file')
+for(let i=1;i<=5;i++)select.add(new Option('视野 '+i,i))
+el('add').onclick=()=>{if(!select.value){el('msg').textContent='请先选择这张照片来自哪个视野。';select.focus();return}file.click()}
+file.onchange=async()=>{
+if(!file.files.length)return
+const field=select.value
+busy(1);el('add').disabled=true
+try{const src=await read(file.files[0]);state.photos.push({field,src,points:[]});draw();el('msg').textContent='';select.value='';el('album').lastElementChild.scrollIntoView({block:'start'})}
+catch{el('msg').textContent='无法打开照片，请换用 JPG 或 PNG。'}
+finally{file.value='';busy(-1);el('add').disabled=false}
+}
+const picker=el('picker')
+el('cancel').onclick=()=>picker.close()
+function choose(photo,point,index){
+el('prompt').textContent='视野 '+photo.field+' · 标记 '+(index+1)+' 是什么？'
+el('choices').replaceChildren()
+for(const box of boxes.slice(0,-1)){
+const btn=document.createElement('button')
+btn.textContent=box.parentElement.textContent
+btn.onclick=()=>{photo.points[index]={...point,name:btn.textContent};picker.close();draw()}
+el('choices').append(btn)
+}
+picker.showModal()
+}
+function check(){
+const chosen=boxes.filter(x=>x.checked).map(x=>x.parentElement.textContent)
+const missing=[...new Set(state.photos.flatMap(p=>p.points.map(q=>q.name)))].filter(x=>!chosen.includes(x))
+const zero=state.photos.some(p=>p.points.length&&el('counts').querySelectorAll('input')[p.field-1].value==='0')
+el('msg').textContent=(missing.length?'请核对 03 中尚未勾选的类别：'+missing.join('、')+'。':'')+(zero?'有标注的视野计数为 0，请检查视野编号和计数。':'')
+}
+el('types').addEventListener('change',check)
+el('counts').addEventListener('input',check)
+function draw(){
+el('album').replaceChildren()
+state.photos.forEach((photo,i)=>{
+const card=document.createElement('article')
+card.innerHTML='<div class="bar"><b>照片 '+(i+1)+'</b><button class="light">移除照片</button></div><div class="stage"><img alt="显微照片，点选生物位置"></div><p>点图添加标记。点下方类别可修改，点「重定位」后再点图可移动标记。</p>'
+const sel=select.cloneNode(true);sel.removeAttribute('id');sel.options[0].remove();sel.value=photo.field
+sel.onchange=()=>{photo.field=sel.value;check()}
+card.querySelector('b').after(sel)
+card.querySelector('button').onclick=()=>{if(confirm('移除这张照片及其全部标记？')){state.photos.splice(i,1);draw()}}
+const stage=card.querySelector('.stage'),img=stage.firstElementChild
+img.onload=()=>stage.style.maxWidth=Math.min(740,600*img.naturalWidth/img.naturalHeight)+'px'
+img.src=photo.src
+let move=-1
+stage.onclick=e=>{
+const r=img.getBoundingClientRect(),point={x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height}
+if(move>=0){Object.assign(photo.points[move],point);draw()}else choose(photo,point,photo.points.length)
+}
+photo.points.forEach((q,j)=>{
+const pin=document.createElement('div');pin.className='pin';pin.style.left=q.x*100+'%';pin.style.top=q.y*100+'%'
+pin.innerHTML='<span>'+(j+1)+'</span>'
+if(q.x>.8)pin.firstChild.style.left='-24px'
+if(q.y<.2)pin.firstChild.style.bottom='-23px'
+stage.append(pin)
+const row=document.createElement('div');row.className='bar tag'
+row.innerHTML='<button></button><button class="light">重定位</button><button class="light">删除</button>'
+const [edit,repos,del]=row.children
+edit.textContent=(j+1)+' · '+q.name
+edit.onclick=()=>choose(photo,q,j)
+repos.onclick=()=>{if(move===j){draw();return}move=j;card.querySelectorAll('.tag .light:first-of-type');for(const t of card.querySelectorAll('.tag'))t.children[1].textContent='重定位';repos.textContent='取消移动';card.querySelector('p').textContent='请在图上点选标记 '+(j+1)+' 的新位置。';stage.scrollIntoView({block:'center'})}
+del.onclick=()=>{photo.points.splice(j,1);draw()}
+card.append(row)
+})
+el('album').append(card)
+})
+check()
+}
+draw()
+el('save').onclick=()=>{
+state.values=fields.map(f=>f.type==='checkbox'?f.checked:f.value)
+original.querySelector('#data').textContent=JSON.stringify(state).replaceAll('<','\\u003c')
+const a=document.createElement('a')
+a.href=URL.createObjectURL(new Blob(['<!doctype html>',original.outerHTML],{type:'text/html;charset=utf-8'}))
+a.download='LabMate-'+(fields[0].value||'小组')+'-'+(fields[1].value||'水样')+'-'+Date.now()+'.html'
+a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+</script></html>

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f2f4f">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Day 4 水样观察记录 · LabMate</title>
+  <!-- 提交到鱼翅活动用过的同一个收集云函数；留空则只存在这台平板上 -->
+  <meta name="labmate-collect" content="https://1419301894-44gamuovu9.ap-guangzhou.tencentscf.com/">
+  <link rel="icon" href="../favicon.svg">
+  <link rel="stylesheet" href="day4.css?v=2">
+  <script type="module" src="record.js?v=2"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-in">
+      <b class="brand">LabMate</b>
+      <span class="top-tag">水下机器人营 · Day 4</span>
+      <span class="top-who" id="top-who"></span>
+    </div>
+  </header>
+
+  <main class="wrap" id="form">
+    <section class="intro">
+      <h1>水样观察记录</h1>
+      <p class="sub">Water sample record · 每组填一份，做完点最下面的“提交给老师”。</p>
+      <p class="lead">我们想知道：三个点位里，哪里的微生物最多？和 pH、阳光有没有关系？水样是上午在黑天鹅池塘用机器人采的，你们组负责其中一个点位。</p>
+      <p class="hint">下午两节课用同一台平板接着填：第一节在 highbay 填 1～4，第二节填 5～7。</p>
+    </section>
+
+    <section class="card" id="s-who">
+      <h2><span class="n">1</span>我们是谁 <small>Group</small><span class="when">第一节 · highbay</span></h2>
+      <div class="grid3">
+        <label class="f">组号 <small>Group no.</small>
+          <select id="group"><option value="">选择</option></select>
+        </label>
+        <div class="f">负责的点位 <small>Sampling point</small>
+          <div class="chips" id="point"></div>
+        </div>
+        <div class="f">用的显微镜 <small>Microscope</small>
+          <div class="chips" id="scope"></div>
+        </div>
+      </div>
+      <p class="hint" id="point-desc"></p>
+    </section>
+
+    <section class="card" id="s-guess">
+      <h2><span class="n">2</span>先猜一猜 <small>Your guess</small><span class="when">第一节 · highbay</span></h2>
+      <p class="q">开始之前：你们觉得哪个点位的微生物最多？</p>
+      <div class="chips" id="guess"></div>
+      <label class="f wide">为什么这样猜？一句话就行 <small>Why?</small>
+        <input id="guess_reason" maxlength="100" placeholder="例如：那里阳光多，藻类长得好">
+      </label>
+    </section>
+
+    <section class="card" id="s-sample">
+      <h2><span class="n">3</span>采样时的情况 <small>When &amp; where</small><span class="when">第一节 · highbay</span></h2>
+      <div class="grid3">
+        <label class="f">采样时间 <small>Time</small>
+          <input id="sample_time" type="time">
+        </label>
+        <div class="f">天气 <small>Weather</small>
+          <div class="chips" id="weather"></div>
+        </div>
+        <div class="f">采样点有太阳直射吗？ <small>Direct sun?</small>
+          <div class="chips" id="sun"></div>
+        </div>
+      </div>
+      <div class="f wide">机器人在多深的地方采的水？ <small>Sampling depth</small>
+        <div class="chips" id="depth"></div>
+      </div>
+    </section>
+
+    <section class="card" id="s-ph">
+      <h2><span class="n">4</span>pH 试纸 <small>pH</small><span class="when">第一节 · highbay</span></h2>
+      <p class="hint">第一节在 highbay 做。吸水前不要摇瓶子；试纸滴上水，按说明等够时间，再和色卡比。</p>
+      <div class="grid2">
+        <label class="f">读数 <small>pH reading</small>
+          <select id="ph"><option value="">选择</option></select>
+        </label>
+        <label class="check"><input type="checkbox" id="ph_unsure"> 颜色在两格之间，拿不准</label>
+      </div>
+      <label class="f wide" id="ph_note_wrap" hidden>在哪两格之间？ <small>Between which?</small>
+        <input id="ph_note" maxlength="40" placeholder="例如：7 和 7.5 之间">
+      </label>
+    </section>
+
+    <section class="card" id="s-count">
+      <h2><span class="n">5</span>数一数：5 个视野 <small>Count 5 fields</small><span class="when">第二节 · 实验室</span></h2>
+      <ol class="rules">
+        <li>用 <b>10× 物镜</b>，5 个视野都用同一个倍数。</li>
+        <li>随便移到 5 个地方，不专挑东西多的地方。</li>
+        <li>每个视野里，能看到的每个生物算 1 个。气泡、纤维、泥沙不算。</li>
+        <li>一个也没有就填 0。每个视野在电脑上截一张图，文件名照右边写。</li>
+      </ol>
+      <div class="fields" id="fields"></div>
+      <div class="total">
+        <span>合计 <b id="sum">–</b> 个</span>
+        <span>平均每个视野 <b id="avg">–</b> 个</span>
+      </div>
+    </section>
+
+    <section class="card" id="s-kinds">
+      <h2><span class="n">6</span>看到了什么 <small>What did you see?</small><span class="when">第二节</span></h2>
+      <p class="q">本组水样里看到的，可以多选。认不准的选“是生物，但认不出”。</p>
+      <div class="kinds" id="kinds_own"></div>
+      <label class="check none"><input type="checkbox" id="nothing"> 5 个视野里一个生物也没看到</label>
+      <h3>在 highbay 电视上看附着物（W）和养了一周的水（E）时，认出了哪些？</h3>
+      <div class="kinds small" id="kinds_we"></div>
+    </section>
+
+    <section class="card" id="s-challenge">
+      <h2><span class="n">7</span>小挑战：气泡还是生物？ <small>Bubble or organism?</small><span class="when">第二节 · 实验室</span></h2>
+      <p class="hint">气泡是很圆的圈，边缘又黑又粗，中间亮，不会自己动。</p>
+      <label class="check"><input type="checkbox" id="found_bubble"> 我们找到了一个气泡，截了图</label>
+      <label class="check"><input type="checkbox" id="found_organism"> 我们找到了一个真正的生物，截了图</label>
+    </section>
+
+    <section class="card" id="s-note">
+      <h2><span class="n">8</span>还想说的 <small>Notes</small></h2>
+      <label class="f wide">拿不准的地方、出了问题的地方，写在这里 <small>Optional</small>
+        <textarea id="note" rows="3" maxlength="300" placeholder="例如：视野 3 有个绿色长条，不知道是不是绿藻"></textarea>
+      </label>
+    </section>
+
+    <section class="submit">
+      <p class="warn" id="missing" hidden></p>
+      <button type="button" class="btn" id="submit">提交给老师</button>
+      <p class="status" id="status" role="status"></p>
+      <button type="button" class="btn ghost" id="next-group">换下一组用这台平板</button>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <p>记录里没有姓名，只有组号。填写过程中会自动保存在这台平板上，关掉页面也不会丢。</p>
+  </footer>
+</body>
+</html>
