@@ -7,15 +7,15 @@ import { OrbitControls } from "./vendor/OrbitControls.js";
 import { RoomEnvironment } from "./vendor/RoomEnvironment.js";
 
 const MODEL = "assets/models/microscope.glb?v=1";
-const TARGET = new THREE.Vector3(0, 0.205, -0.03);
+const TARGET = new THREE.Vector3(0, 0.185, -0.03);
 /* 视角：相机位置（相对 TARGET 的方向 + 距离） */
 const VIEWS = {
-  front: { dir: [0, 0.12, 1], dist: 0.95, label: "正面" },
-  side: { dir: [1, 0.1, 0.02], dist: 0.95, label: "侧面" },
-  back: { dir: [-0.35, 0.2, -1], dist: 0.95, label: "背面" },
-  top: { dir: [0.0001, 1, 0.02], dist: 0.9, label: "从上往下" },
-  under: { dir: [0.55, -0.32, 1], dist: 0.72, label: "从下往上" },
-  three: { dir: [-0.62, 0.42, 1], dist: 0.98, label: "斜着看" }
+  front: { dir: [0, 0.12, 1], dist: 1.22, label: "正面" },
+  side: { dir: [1, 0.1, 0.02], dist: 1.22, label: "侧面" },
+  back: { dir: [-0.35, 0.2, -1], dist: 1.22, label: "背面" },
+  top: { dir: [0.0001, 1, 0.06], dist: 1.1, label: "从上往下" },
+  under: { dir: [0.55, -0.3, 1], dist: 0.9, label: "从下往上" },
+  three: { dir: [-0.62, 0.42, 1], dist: 1.25, label: "斜着看" }
 };
 /* 点按钮选部位时，转到最容易看清它的角度 */
 const PART_VIEW = {
@@ -59,15 +59,15 @@ function mount(el) {
   controls.target.copy(TARGET);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
-  controls.minDistance = 0.42;
-  controls.maxDistance = 1.6;
+  controls.minDistance = 0.45;
+  controls.maxDistance = 1.9;
   controls.enablePan = false;
   controls.rotateSpeed = 0.8;
   controls.autoRotate = true;
   controls.autoRotateSpeed = 0.7;
 
   const key = new THREE.DirectionalLight(0xfff4e2, 2.2);
-  key.position.set(-0.6, 1.2, 0.8);
+  key.position.set(-0.35, 1.5, 0.55);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
   key.shadow.camera.left = -0.35; key.shadow.camera.right = 0.35; key.shadow.camera.top = 0.35; key.shadow.camera.bottom = -0.35;
@@ -79,7 +79,7 @@ function mount(el) {
   scene.add(fill);
   scene.add(new THREE.HemisphereLight(0xfff8ec, 0xb9ad98, 0.5));
 
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(0.6, 64), new THREE.ShadowMaterial({ opacity: 0.16 }));
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(0.6, 64), new THREE.ShadowMaterial({ opacity: 0.12 }));
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.0055;
   ground.receiveShadow = true;
@@ -104,6 +104,7 @@ function mount(el) {
       while (p) { if (p.userData && p.userData.part) { k = p.userData.part; break; } p = p.parent; }
       if (k && k !== "base" && k !== "arm") {
         o.userData.partKey = k;
+        if (/Knob|Wheel|Rocker|Stage$|LampGlass|ObjBody10|NosepieceGrip|EyeCup|CameraBody/.test(o.name)) o.userData.anchor = true;
         (parts[k] = parts[k] || []).push(o);
         pickables.push(o);
       }
@@ -163,7 +164,15 @@ function mount(el) {
   const box = new THREE.Box3(), center = new THREE.Vector3();
   function placeTag() {
     if (!selected || !parts[selected] || !tag) { if (tag) tag.hidden = true; return; }
-    box.makeEmpty(); parts[selected].forEach((m) => box.expandByObject(m)); box.getCenter(center);
+    // 两边都有的旋钮（粗准焦、细准焦），名牌指向离镜头近的那一边
+    let best = null, bd = Infinity;
+    for (const m of parts[selected]) {
+      box.setFromObject(m); box.getCenter(center);
+      const d = center.distanceTo(camera.position) - (m.userData.side || 0);
+      if (m.userData.anchor && d < bd) { bd = d; best = center.clone(); }
+    }
+    if (!best) { box.makeEmpty(); parts[selected].forEach((m) => box.expandByObject(m)); box.getCenter(center); best = center.clone(); }
+    center.copy(best);
     const p = center.clone().project(camera);
     const x = (p.x * 0.5 + 0.5) * W(), y = (-p.y * 0.5 + 0.5) * H();
     const visible = p.z < 1 && x > 0 && x < W() && y > 0 && y < H();

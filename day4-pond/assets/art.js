@@ -192,45 +192,16 @@
   /* ---------- 池塘剖面（示意） ---------- */
   function pond(opts) {
     opts = opts || {};
-    const c = id("pd");
-    const mark = (k, x, y, label) => `<g class="pmark" data-point="${k}" transform="translate(${x} ${y})" tabindex="0" role="button" aria-label="${k} ${label}">
-        <circle r="23" class="pmark-halo"/><circle r="16" class="pmark-dot"/><text y="5.5" text-anchor="middle" class="pmark-t">${k}</text></g>`;
-    let reeds = "";
-    [[780, 232], [804, 224], [826, 214], [850, 202], [868, 192], [742, 240]].forEach(([x, y], i) => {
-      const top = 62 + (i % 3) * 14;
-      reeds += `<path d="M${x} ${y}C${x - 3} ${y - 60} ${x + 4} ${y - 110} ${x + (i % 2 ? 6 : -4)} ${top}" fill="none" stroke="#4f7a39" stroke-width="2.4" stroke-linecap="round"/>`;
-      reeds += `<path d="M${x + 1} ${y - 70}c10 -14 18 -18 26 -18c-8 6 -16 12 -26 18Z" fill="#6f9a47" opacity=".9"/>`;
-    });
-    let weed = "";
-    [[690, 246], [716, 244], [734, 240], [884, 186]].forEach(([x, y]) => {
-      weed += `<path d="M${x} ${y}c-8 -14 8 -24 0 -38s8 -22 2 -34" fill="none" stroke="#5c8a3e" stroke-width="2" stroke-linecap="round" opacity=".85"/>`;
-    });
-    let rays = "";
-    [[150, 0], [196, 0], [242, 0]].forEach(([x], i) => { rays += `<path d="M${x - 40} 128L${x + 6} 128L${x - 20 + i * 4} 196L${x - 60 + i * 4} 196Z" fill="#f2cf6d" opacity="${.16 + i * .04}"/>`; });
-    return `<svg class="pond-svg" viewBox="0 0 960 330" role="img" aria-label="黑天鹅池塘剖面示意图，标出三个采样点">
-      <defs>
-        <linearGradient id="${c}-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe2dc"/><stop offset="1" stop-color="#7ea6a0"/></linearGradient>
-        <pattern id="${c}-e" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V10" stroke="#b9a988" stroke-width="1.2"/></pattern>
-        <clipPath id="${c}-wc"><path d="M40 128H920V150C880 176 830 206 760 236C640 284 430 300 336 266C252 236 170 170 40 128Z"/></clipPath>
-      </defs>
-      <circle cx="96" cy="50" r="22" fill="#f2cf6d" stroke="${INK}" stroke-width="1.4"/>
-      <path d="M96 14V4M96 96V86M60 50H50M142 50H132M70 24L63 17M122 76L129 83M122 24L129 17M70 76L63 83" stroke="${INK}" stroke-width="1.4" stroke-linecap="round"/>
-      <path d="M0 128V112C120 106 260 110 400 104C560 100 760 108 960 110V128Z" fill="#e4dccb"/><path d="M300 112l4 -8l3 8M330 110l3 -7l4 7M640 106l4 -8l3 8M676 108l3 -6l4 6M820 110l4 -8l3 8" fill="none" stroke="#9fb08a" stroke-width="1.2"/>
-      <path d="M500 128V60" stroke="#6b5a43" stroke-width="7" stroke-linecap="round"/>
-      <path d="M500 74C468 74 424 66 408 48C394 30 418 10 448 14C460 -2 502 -4 516 10C542 2 578 14 578 36C596 48 582 72 552 72C534 78 518 76 500 74Z" fill="#7c9b62" stroke="${INK}" stroke-width="1.4"/>
-      <path d="M0 128H40C170 170 252 236 336 266C430 300 640 284 760 236C830 206 880 176 920 150V128H960V330H0Z" fill="#e7dcc4"/>
-      <path d="M0 128H40C170 170 252 236 336 266C430 300 640 284 760 236C830 206 880 176 920 150V128H960V330H0Z" fill="url(#${c}-e)" opacity=".55"/>
-      <path d="M40 128H920V150C880 176 830 206 760 236C640 284 430 300 336 266C252 236 170 170 40 128Z" fill="url(#${c}-w)"/>
-      <g clip-path="url(#${c}-wc)">${rays}<path d="M404 128H596L590 300H410Z" fill="#2b4643" opacity=".15"/></g>
-      ${weed}${reeds}
-      <path d="M960 150H900" stroke="#7d7a70" stroke-width="12"/><path d="M960 150H900" stroke="#a9a69a" stroke-width="7"/>
-      <path d="M892 146c-10 2 -18 6 -26 4M892 154c-10 3 -20 3 -30 8" fill="none" stroke="#f7f4e8" stroke-width="1.6" stroke-linecap="round"/>
-      <path d="M40 128H920" stroke="${INK}" stroke-width="1.6"/>
-      <path d="M0 128H40C170 170 252 236 336 266C430 300 640 284 760 236C830 206 880 176 920 150V128H960" fill="none" stroke="${INK}" stroke-width="1.6"/>
-      <g class="rov" transform="translate(410 204)"><rect x="-18" y="-10" width="36" height="20" rx="6" fill="#f6efe0" stroke="${INK}" stroke-width="1.4"/><circle cx="8" r="4.5" fill="#2f6f6a"/><path d="M-18 -4H-26M-18 4H-26" stroke="${INK}" stroke-width="1.4"/><path d="M0 -10C-6 -40 -26 -62 -56 -76" fill="none" stroke="${INK}" stroke-width="1" stroke-dasharray="3 3"/><ellipse cx="-58" cy="-77" rx="7" ry="3.5" fill="#d9a326" stroke="${INK}" stroke-width="1"/></g>
-      ${opts.depth === false ? "" : `<g class="dim"><path d="M560 132V236" stroke="${INK}" stroke-width="1"/><path d="M554 132H566M554 236H566" stroke="${INK}" stroke-width="1"/><text x="572" y="190" class="dim-t">最深约 1 m</text></g>`}
-      ${mark("P1", 170, 160, "向阳的浅水岸边")}${mark("P2", 500, 236, "背阴或较深的地方")}${mark("P3", 806, 176, "水草或进水口附近")}
-    </svg>`;
+    /* 底图用 Blender 渲染（assets/img/pond.webp，1920×860），点位、尺寸线叠在上面。坐标来自渲染时的投影。 */
+    const mark = (k, x, y, label) => `<g transform="translate(${x} ${y}) scale(1.9)"><g class="pmark" data-point="${k}" tabindex="0" role="button" aria-label="${k} ${label}">
+        <circle r="23" class="pmark-halo"/><circle r="16" class="pmark-dot"/><text y="5.5" text-anchor="middle" class="pmark-t">${k}</text></g></g>`;
+    const sun = `<defs><radialGradient id="pd-sun"><stop offset="0" stop-color="#fff3c4"/><stop offset=".42" stop-color="#f6d77a"/><stop offset=".55" stop-color="#f6d77a" stop-opacity=".35"/><stop offset="1" stop-color="#f6d77a" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="190" cy="150" r="120" fill="url(#pd-sun)"/>`;
+    const dim = opts.depth === false ? "" : `<g class="dim"><path d="M1108 584V754" stroke="${INK}" stroke-width="2"/><path d="M1094 584H1122M1094 754H1122" stroke="${INK}" stroke-width="2"/>
+        <rect x="900" y="648" width="190" height="44" rx="8" fill="rgba(253,251,246,.82)"/><text x="995" y="679" text-anchor="middle" class="dim-t">最深约 1 m</text></g>`;
+    return `<div class="pond-render"><img src="assets/img/pond.webp" alt="黑天鹅池塘的剖面：左边是向阳的浅水岸，中间较深、岸上有一棵大树挡住阳光，右边长着水草、有一根进水管；水下机器人在中间。" width="1920" height="860">
+      <svg class="pond-svg" viewBox="0 0 1920 860" role="group" aria-label="三个采样点">${sun}${dim}
+      ${mark("P1", 408, 596, "向阳的浅水岸边")}${mark("P2", 1205, 662, "背阴或较深的地方")}${mark("P3", 1549, 604, "水草或进水口附近")}</svg></div>`;
   }
 
   /* ---------- 显微镜（侧面示意，带可点部位） ---------- */

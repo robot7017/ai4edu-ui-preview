@@ -13,3 +13,9 @@
 - 所有进度、打勾和汇总只存在各自设备的浏览器里（localStorage），不上传、不收集姓名。电视页播放的视频是从那台电脑上选的本地文件，也不上传。
 - 微生物、显微镜和池塘剖面都是手绘 SVG 示意，不是照片，大小不按比例。池塘剖面只表示三个点位的条件，不是真实位置。
 - 网址公开，所以页面上不写人名。
+
+## 图片和模型（12/27 更新）
+
+- 图鉴、首页、练眼力用的是真实显微照片，全部来自 Wikimedia Commons，按原许可使用（CC BY / CC BY-SA / 公有领域），网站页脚和每张卡片下都有署名。源文件和作者列表在 `assets/photos.js`。
+- 第 3 章的显微镜是 Blender 做的 3D 模型（`assets/models/microscope.glb`），网页里用 three.js 显示，可以拖动转动、切 6 个角度、点部位。不支持 3D 的设备会显示一张渲染图（`assets/img/scope-still.webp`）。
+- 池塘剖面图是 Blender 渲染的（`assets/img/pond.webp`），P1–P3 和尺寸线是叠在上面的 SVG。
