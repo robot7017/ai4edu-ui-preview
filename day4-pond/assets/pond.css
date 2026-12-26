@@ -372,3 +372,67 @@ dl.kv dd { margin: 0; }
 .cf-v.empty { font: 13px/1 var(--sans); color: var(--ink-3); }
 @media (max-width: 860px) { .count-side { order: -1; } }
 .count-side > .panel + .panel { margin-top: 16px; }
+
+/* ---------- 第 3 章：3D 显微镜 ---------- */
+.scope-box.has3d { grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); }
+.s3 { position: relative; margin: 0; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden;
+  background: radial-gradient(ellipse 70% 60% at 50% 42%, #fdfbf6 0%, #f3eee3 62%, #ebe4d5 100%); }
+.s3-canvas { position: relative; height: 540px; }
+.s3-canvas canvas { display: block; width: 100% !important; height: 100% !important; touch-action: none; cursor: grab; outline: none; }
+.s3-canvas canvas:active { cursor: grabbing; }
+.s3-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 36px 24px 64px; transition: opacity .5s ease; pointer-events: none; }
+.s3.ready .s3-still { opacity: 0; }
+.s3-hint { position: absolute; left: 16px; top: 12px; right: 16px; font-size: 13px; color: var(--ink-3); pointer-events: none; }
+.s3-hint .off3d { display: none; }
+.s3.no3d .s3-hint .on3d, .s3.no3d .s3-views { display: none; }
+.s3.no3d .s3-hint .off3d { display: inline; }
+.s3-views { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+.s3-views button { border: 1px solid var(--line-2); background: rgba(253, 251, 246, .88); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  border-radius: 999px; padding: 6px 13px; min-height: 36px; font-size: 13.5px; color: var(--ink-2); }
+.s3-views button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.s3-tag { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 2; transition: transform .06s linear; }
+.s3-tag::before { content: ""; position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: var(--brick); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.s3-tag::after { content: ""; position: absolute; left: 4px; top: -1px; width: 34px; height: 1.5px; background: var(--ink); transform-origin: 0 50%; transform: rotate(-38deg); }
+.s3-tag span { position: absolute; left: 30px; bottom: 18px; white-space: nowrap; background: var(--ink); color: #fff; font-size: 13.5px; font-weight: 600; padding: 5px 11px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+@media (max-width: 860px) {
+  .scope-box.has3d { grid-template-columns: 1fr; }
+  .s3-canvas { height: 440px; }
+}
+@media (max-width: 620px) { .s3-canvas { height: 380px; } }
+
+/* ---------- 真实照片 ---------- */
+.ocard .pic { padding: 0; margin: 0; background: #e9e4d8; }
+.ocard .pic img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+.ocard .pic figcaption { padding: 8px 14px 9px; font-size: 13px; line-height: 1.55; color: var(--ink-2); background: #f7f4ec; border-top: 1px solid var(--line); }
+.ocard .pic .where { top: 10px; left: 10px; }
+.ocard .pic .where .tag { background: rgba(253, 251, 246, .92); }
+.credit { display: block; margin-top: 2px; font: 11px/1.5 var(--mono); color: var(--ink-3); }
+.credit a { color: inherit; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 2px; }
+.field { aspect-ratio: auto; }
+.eyepiece { position: relative; width: 100%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: #111;
+  box-shadow: 0 0 0 10px #1d2724, 0 0 0 11px #3a4541, 0 18px 40px -18px rgba(20, 30, 28, .55); }
+.eyepiece img { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; animation: drift 26s ease-in-out infinite alternate; }
+.eyepiece::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, transparent 58%, rgba(0, 0, 0, .18) 74%, rgba(0, 0, 0, .55) 100%); }
+@keyframes drift { from { transform: translate(-2%, 1%) scale(1); } to { transform: translate(2%, -2%) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .eyepiece img { animation: none; } }
+.field figcaption { margin-top: 18px; font: 13px/1.6 var(--sans, inherit); color: var(--ink-2); text-align: left; }
+.game { grid-template-columns: minmax(0, 1.2fr) minmax(260px, 1fr); }
+.game-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.gitem { position: relative; padding: 0; border: 0; background: none; aspect-ratio: 1; border-radius: 50%; cursor: pointer; }
+.gitem img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; box-shadow: 0 0 0 5px #1d2724; transition: transform .15s; }
+.gitem::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 2px dashed #b3a88f; pointer-events: none; }
+.gitem:hover img, .gitem.sel img { transform: scale(1.03); }
+.gitem.sel::after { border: 3px solid var(--ochre); }
+.gitem.live::after { border: 3px solid var(--pond); }
+.gitem.dead::after { border: 3px solid var(--ink-3); }
+.gitem.wrong::after { border: 3px dashed var(--brick); }
+.gno { position: absolute; left: 4px; top: 4px; width: 26px; height: 26px; border-radius: 50%; background: var(--paper); color: var(--ink); font: 700 13px/26px var(--mono); text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.gitem .gbadge { position: absolute; right: -2px; bottom: 2px; padding: 3px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: #fff; background: var(--ink-3); }
+.gitem.live .gbadge { background: var(--pond); }
+.credits { padding: 14px 0 4px; font-size: 13px; color: var(--ink-3); }
+.credits summary { cursor: pointer; font-weight: 600; color: var(--ink-2); }
+.credits p { margin: 8px 0 6px; }
+.credits ul { display: grid; gap: 3px; padding-left: 1.1em; list-style: disc; }
+.credits a { color: inherit; }
+@media (max-width: 860px) { .game { grid-template-columns: 1fr; } .game-grid { max-width: 520px; } }

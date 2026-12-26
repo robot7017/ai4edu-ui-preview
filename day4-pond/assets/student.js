@@ -75,14 +75,14 @@
     camera: ["相机", "把显微镜里的画面传到旁边的电脑上，截图在电脑软件里做。"]
   };
   const QUIZ = [
-    ["coarse", "找到东西之前，先拧哪一个？点一点图上的它。", "对，粗准焦是大旋钮，先用它找到东西。"],
+    ["coarse", "找到东西之前，先拧哪一个？点一点模型上的它。", "对，粗准焦是大旋钮，先用它找到东西。"],
     ["fine", "看到东西以后，只拧哪一个把它调清楚？", "对，细准焦和粗准焦同轴，是里面那个小的。"],
     ["xy", "想把东西移到画面中间，要拧哪一个？", "对，移动旋钮让载物台前后左右走。"]
   ];
 
   const ORGS = [
     { tier: 1, key: "diatom", name: "硅藻", where: ["W", "原样"], art: "diatom",
-      feats: ["黄褐色或金褐色", "外面有一层硬壳，常见船形、棒形或长方形，壳上有细纹", "有的会沿着一条线慢慢滑"],
+      feats: ["多是黄褐色，有的偏绿褐", "外面有一层硬壳，常见船形、棒形或长方形，壳上有细纹", "有的会沿着一条线慢慢滑"],
       mix: "和碎屑容易混：硅藻形状规整、左右对称，碎屑没有固定形状。" },
     { tier: 1, key: "green", name: "绿藻", where: ["W", "原样"], art: "green",
       feats: ["鲜绿色", "有单个的小球，也有连成串的丝，或者聚成一团", "丝里面常能看到绿色的带子或颗粒"],
@@ -95,12 +95,12 @@
       mix: "钟虫也是纤毛虫，但它有柄，记录表上单独勾。" },
     { tier: 2, key: "vorticella", name: "钟虫", where: ["W", "E"], art: "vorticella",
       feats: ["像倒挂的小钟，口上一圈毛在摆", "下面有一根细柄，连在碎屑或水草上", "受惊时，柄会突然缩成弹簧"],
-      mix: "图上左边是伸开的，右边是缩起来的。" },
+      mix: "钟虫一缩就看不出“钟”了，盯住等它慢慢伸开。" },
     { tier: 2, key: "rotifer", name: "轮虫", where: ["W"], art: "rotifer",
       feats: ["比上面几种大，是由很多细胞组成的小动物", "头上有一圈毛，摆起来像在转的轮子", "身体能伸缩，尾端有分叉的“脚”"],
       mix: "它不是原生动物，记录表上单独一类。" },
     { tier: 3, key: "cyano", name: "蓝藻", where: ["原样", "W"], art: "cyano",
-      feats: ["蓝绿色，比绿藻的颜色暗", "常连成一串珠子一样的丝，或聚成一团", "多在夏天水暖时出现，冬天不一定有"],
+      feats: ["颜色比绿藻暗，常是蓝绿色或黄绿色", "常连成一串珠子一样的丝，或聚成一团", "多在夏天水暖时出现，冬天不一定有"],
       mix: "看到了就是运气好。" },
     { tier: 3, key: "euglena", name: "裸藻", where: ["原样"], art: "euglena",
       feats: ["绿色，纺锤形，一头尖", "前端常有一个小红点", "会游，身体会伸缩、变形"],
@@ -111,15 +111,14 @@
   ];
   const TIERS = { 1: ["一定能看到", "每组都应该找到。"], 2: ["大概率能看到", "在 W 或 E 里多半能找到。"], 3: ["看到算彩蛋", "冬天不一定有，不作要求。"] };
 
-  /* 练眼力：视野里的东西，live = 是不是生物 */
+  /* 练眼力：六个小视野（真实照片），live = 是不是生物 */
   const GAME = [
-    { id: "g1", live: true, draw: () => `<g transform="translate(-78 -66) rotate(-20) scale(.62)">${Art.G.diatom()}</g>`, r: 44, x: -78, y: -66, why: "黄褐色，船形，左右对称，壳上有细纹：是硅藻。" },
-    { id: "g2", live: false, draw: () => `<g transform="translate(76 -92)">${Art.G.bubble(24)}</g>`, r: 32, x: 76, y: -92, why: "正圆，边上一圈很黑很粗，中间亮：是气泡。" },
-    { id: "g3", live: false, draw: () => `<g transform="translate(122 -30)">${Art.G.bubble(11)}</g>`, r: 20, x: 122, y: -30, why: "小一点的气泡，同样是黑边亮心的正圆。" },
-    { id: "g4", live: true, draw: () => `<g transform="translate(38 34) rotate(18) scale(.6)">${Art.G.paramecium()}</g>`, r: 42, x: 38, y: 34, why: "透明，像鞋底，外面一圈短毛：是纤毛虫。" },
-    { id: "g5", live: false, draw: () => `<g transform="translate(-64 98) rotate(28) scale(.7)">${Art.G.fiber()}</g>`, r: 40, x: -64, y: 98, why: "细长，粗细一样，里面没有结构：是纤维。" },
-    { id: "g6", live: false, draw: () => `<g transform="translate(-124 8) scale(.95)">${Art.G.debris()}</g>`, r: 36, x: -124, y: 8, why: "形状不规则，灰黑色：是泥沙碎屑。" },
-    { id: "g7", live: true, draw: () => `<g transform="translate(78 120) rotate(-16) scale(.55)">${Art.G.euglena()}</g>`, r: 36, x: 70, y: 120, why: "绿色，纺锤形，前端有个红点：是裸藻。" }
+    { id: "g1", live: true, why: "船形，左右对称，壳上有一排排细纹，里面有颜色：是硅藻。" },
+    { id: "g2", live: false, why: "正圆，边上一圈深色，中间一个亮点：是气泡。" },
+    { id: "g3", live: false, why: "黑乎乎的一团，形状不规则，里面没有结构：是泥沙碎屑。" },
+    { id: "g4", live: true, why: "透明的椭圆，边上一圈短毛，里面有很多小颗粒：是纤毛虫。" },
+    { id: "g5", live: false, why: "一堆大小不一的正圆，都是黑边亮心：还是气泡。" },
+    { id: "g6", live: true, why: "绿色，纺锤形，一头尖：是裸藻。" }
   ];
   const GAME_LIVE = GAME.filter((g) => g.live).length;
 
@@ -164,7 +163,8 @@
           <p class="lede">上午，你们的水下机器人在黑天鹅池塘的三个地方各取了一瓶水。拿回来一看，三瓶都差不多清。</p>
           <p class="lede">可是放到显微镜下，一滴池水里常常有藻类在漂、小虫在游。今天下午，你们是池塘普查员：查清楚三个地方哪里的“居民”最多，再想一想可能是为什么。</p>
         </div>
-        <figure class="field">${Art.field()}<figcaption>手绘示意 · 不按比例</figcaption></figure>
+        <figure class="field"><div class="eyepiece"><img src="assets/photos/hero-drop.jpg" alt="显微镜下的一滴池塘水：中间一只半透明的轮虫，周围是黄色细长的硅藻和黑色碎屑。" width="880" height="880"></div>
+          <figcaption>一滴池塘水，放大后的样子。中间是一只轮虫，黄色细长的是硅藻。<span class="credit">照片：${Photos.creditLine(["rotiferDiatoms"])}</span></figcaption></figure>
       </div>
       <div class="setup" role="group" aria-label="领取任务">
         <div><label id="lg">你们是第几组</label><div class="seg" role="group" aria-labelledby="lg">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((g) => `<button data-group="${g}" aria-pressed="${S.group === g}">${g}</button>`).join("")}</div></div>
@@ -259,19 +259,20 @@
   };
 
   R.scope = () => {
-    const q = QUIZ[S.quiz % QUIZ.length];
-    const quizDone = S.quiz >= QUIZ.length;
     return `<section class="chapter">
       ${slide("03", "第一节 · highbay<br>15:00 · 约 25 分钟", "认识你的“放大镜”", "实验室有两台显微镜，画面接到旁边的电脑上，你们在电脑上看、在电脑上截图。上镜的时间不长，先在这里把部位认熟。")}
-      <div class="panel scope-box">
-        <figure>${Art.scope()}<figcaption class="small muted" style="text-align:center">示意图。实验室的显微镜外形不完全一样，部位的名字是一样的。</figcaption></figure>
+      <div class="panel scope-box has3d">
+        <figure class="s3">
+          <div class="s3-canvas"><img class="s3-still" src="assets/img/scope-still.webp" alt="学生显微镜的样子" width="900" height="900"></div>
+          <div class="s3-tag" hidden><span></span></div>
+          <p class="s3-hint"><span class="on3d">按住拖动可以转着看，滚轮或两指可以放大。点一个部位看它叫什么。</span><span class="off3d">这台设备显示不了 3D，用右边的按钮认部位。</span></p>
+          <div class="s3-views" role="group" aria-label="换个角度看">${[["three", "斜着看"], ["front", "正面"], ["side", "侧面"], ["back", "背面"], ["top", "从上往下"], ["under", "从下往上"]].map(([k, l]) => `<button data-s3view="${k}" aria-pressed="${k === "three"}">${l}</button>`).join("")}</div>
+        </figure>
         <div>
-          <p class="kicker">点一个部位，或者点图</p>
+          <p class="kicker">点一个部位，或者直接点模型</p>
           <div class="parts">${Object.keys(PARTS).map((k) => `<button class="part-btn" data-part="${k}" aria-pressed="false">${PARTS[k][0]}</button>`).join("")}</div>
           <div class="part-info" id="part-info" aria-live="polite"><p class="muted small">先点“粗准焦螺旋”和“细准焦螺旋”看看：今天用得最多的就是这两个。</p></div>
-          <div class="quiz" id="quiz">${quizDone
-            ? `<p class="quiz-q">三道题都答对了。</p><p class="quiz-fb ok">上镜时最常用的三个旋钮，你已经能找到了。</p><button class="btn ghost sm" data-quiz-again>再练一遍</button>`
-            : `<p class="score">小测 ${S.quiz + 1}/${QUIZ.length}</p><p class="quiz-q">${q[1]}</p><p class="quiz-fb" id="quiz-fb"></p>`}</div>
+          <div class="quiz" id="quiz">${quizHtml()}</div>
         </div>
       </div>
       <h2 class="serif" style="font-size:22px;margin:30px 0 12px">上镜前记住四件事</h2>
@@ -348,9 +349,9 @@
       </div>
       <p class="note small" style="margin-bottom:22px">W 和 E 只用来认识居民，不参与三个点位的比较。今天的小任务：在 W 和 E 里各认出至少一类。</p>
       ${tierHtml}
-      <p class="small muted" style="margin-top:14px">图是手绘示意，按常见的样子画，大小没有按比例。认不出来不算错：截图，在记录表上勾“类别待定”，讨论时大家一起看。</p>
-      <section class="panel" style="margin-top:28px" id="game"><p class="kicker">练眼力</p><h3>这个视野里，哪些是生物？</h3>
-        <p class="small muted" style="margin-bottom:12px">点视野里的每一个东西，说说它是不是生物。全部判断完，再数一数这个视野该记几个。</p>
+      <p class="small muted" style="margin-top:14px">照片放大的倍数各不一样，大小不能互相比。认不出来不算错：截图，在记录表上勾“类别待定”，讨论时大家一起看。</p>
+      <section class="panel" style="margin-top:28px" id="game"><p class="kicker">练眼力</p><h3>这六个小视野里，哪些是生物？</h3>
+        <p class="small muted" style="margin-bottom:12px">都是真实的显微照片。一个一个点开，说说它是不是生物。全部判断完，再数一数一共该记几个。</p>
         <div class="game">${gameSvg()}<div class="chooser" id="chooser">${chooserHtml()}</div></div>
       </section>
       ${nextRow("count", "reveal", "下一章：揭晓")}
@@ -361,21 +362,21 @@
     const f = S.found[o.key] || [];
     const btn = (k, label) => `<button data-found="${o.key}:${k}" aria-pressed="${f.includes(k)}">${label}</button>`;
     const found = o.key === "none" ? "" : `<div class="found" role="group" aria-label="在哪里认出了${o.name}">${btn("W", "W 里见到")}${btn("E", "E 里见到")}${btn("O", "我们的水样里")}</div>`;
-    return `<article class="ocard"><div class="pic">${Art.card[o.art]()}<span class="where">${o.where.map((w) => `<span class="tag">${w}</span>`).join("")}</span></div>
+    const ph = Photos.CARD[o.art];
+    return `<article class="ocard"><figure class="pic"><img src="${ph.src}" alt="${esc(ph.alt)}" loading="lazy" width="960" height="600"><span class="where">${o.where.map((w) => `<span class="tag">${w}</span>`).join("")}</span>
+        <figcaption>${esc(ph.note)}<span class="credit">照片：${Photos.creditLine(ph.from)}</span></figcaption></figure>
       <div class="body"><h4>${o.name}${o.sub ? `<small>${o.sub}</small>` : ""}</h4><ul>${o.feats.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
       <p class="mix">${esc(o.mix)}</p>${found}</div></article>`;
   }
 
   function gameSvg() {
-    const items = GAME.map((g) => {
+    const items = GAME.map((g, n) => {
       const st = S.game[g.id];
       const cls = st ? (st === "ok-live" ? "live" : st === "ok-dead" ? "dead" : "wrong") : "";
-      const mark = st && st.startsWith("ok") ? `<text class="gbadge" x="${g.x + g.r * .72}" y="${g.y - g.r * .72}" text-anchor="middle" fill="${st === "ok-live" ? "#24534f" : "#7a837c"}">${st === "ok-live" ? "生物" : "不是"}</text>` : "";
-      return `<g class="gitem ${cls}" data-g="${g.id}" tabindex="0" role="button" aria-label="视野里的一个东西">${g.draw()}<circle class="hit" cx="${g.x}" cy="${g.y}" r="${g.r}"/><circle class="ring" cx="${g.x}" cy="${g.y}" r="${g.r}"/>${mark}</g>`;
+      const mark = st && st.startsWith("ok") ? `<span class="gbadge">${st === "ok-live" ? "生物" : "不是"}</span>` : "";
+      return `<button class="gitem ${cls}${gameSel === g.id ? " sel" : ""}" data-g="${g.id}" aria-label="第 ${n + 1} 个小视野"><img src="${Photos.GAME[g.id].src}" alt="" width="360" height="360"><span class="gno">${n + 1}</span>${mark}</button>`;
     }).join("");
-    return `<svg class="game-svg" viewBox="-200 -200 400 400" role="group" aria-label="练习用的显微镜视野">
-      <defs><clipPath id="gclip"><circle r="188"/></clipPath></defs>
-      <circle r="196" fill="#1d2724"/><g clip-path="url(#gclip)"><circle r="188" fill="#f7f4e8"/>${items}</g></svg>`;
+    return `<div class="game-grid" role="group" aria-label="六个小视野">${items}</div>`;
   }
 
   let gameSel = null;
@@ -384,13 +385,13 @@
     if (doneN === GAME.length) {
       const ans = S.gameCount;
       const fb = ans === null ? "" : Number(ans) === GAME_LIVE
-        ? `<p class="quiz-fb ok">对，记 ${GAME_LIVE} 个。两个气泡、一根纤维、一团碎屑都不算。</p>`
+        ? `<p class="quiz-fb ok">对，记 ${GAME_LIVE} 个。气泡和碎屑都不算。</p>`
         : `<p class="quiz-fb no">再数一次：只数刚才判断为“生物”的那几个。</p>`;
-      return `<p class="score">7/7 判断完了</p><p class="q">这个视野，记录表上该记几个生物？</p>
+      return `<p class="score">${GAME.length}/${GAME.length} 判断完了</p><p class="q">六个小视野加起来，一共该记几个生物？</p>
         <div class="count-row"><input type="number" inputmode="numeric" min="0" max="20" id="gcount" value="${ans === null ? "" : esc(ans)}" aria-label="生物个数"><button class="btn sm" data-gcount>确定</button></div>${fb}
         <button class="btn ghost sm" data-greset style="margin-top:10px">重新练一次</button>`;
     }
-    if (!gameSel) return `<p class="score">已判断 ${doneN}/${GAME.length}</p><p class="q">点视野里的一个东西。</p><p class="small muted" style="margin-top:6px">虚线圈表示可以点。判断对了，圈会变成实线。</p>`;
+    if (!gameSel) return `<p class="score">已判断 ${doneN}/${GAME.length}</p><p class="q">点一个小视野。</p><p class="small muted" style="margin-top:6px">每个小视野里只有一种东西。判断对了，圈会变成实线。</p>`;
     const g = GAME.find((x) => x.id === gameSel);
     const st = S.game[g.id];
     let fb = "";
@@ -508,7 +509,7 @@
 
   function afterRender(id) {
     if (id === "bet") markPond();
-    if (id === "scope") { setQuizTarget(); }
+    if (id === "scope") { mount3d(); }
   }
 
   function markPond(show) {
@@ -520,13 +521,26 @@
   }
 
   /* 显微镜部位 */
-  function showPart(k) {
+  function showPart(k, tone) {
     $$(".scope-svg .part").forEach((p) => p.classList.toggle("hot", p.dataset.part === k));
     $$(".part-btn").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.part === k)));
     const info = $("#part-info");
     if (info && PARTS[k]) info.innerHTML = `<h4>${PARTS[k][0]}</h4><p>${PARTS[k][1]}</p>`;
+    const tag = $(".s3-tag span"); if (tag && PARTS[k]) tag.textContent = PARTS[k][0];
+    if (window.Scope3D) window.Scope3D.highlight(k, tone || "hot");
   }
-  function setQuizTarget() { /* 小测靠点图作答，答题逻辑在点击处理里 */ }
+  function quizHtml() {
+    if (S.quiz >= QUIZ.length) return `<p class="quiz-q">三道题都答对了。</p><p class="quiz-fb ok">上镜时最常用的三个旋钮，你已经能找到了。</p><button class="btn ghost sm" data-quiz-again>再练一遍</button>`;
+    const q = QUIZ[S.quiz];
+    return `<p class="score">小测 ${S.quiz + 1}/${QUIZ.length}</p><p class="quiz-q">${q[1]}</p><p class="quiz-fb" id="quiz-fb"></p>`;
+  }
+  function renderQuiz() { const z = $("#quiz"); if (z) z.innerHTML = quizHtml(); }
+  function mount3d() {
+    const el = $(".s3"); if (!el) return;
+    const go3d = () => { if (window.Scope3D && el.isConnected) window.Scope3D.mount(el); };
+    if (window.Scope3D) go3d(); else document.addEventListener("scope3d:ready", go3d, { once: true });
+  }
+  document.addEventListener("scope:pick", (e) => { const k = e.detail; if (!PARTS[k]) return; if (answerQuiz(k) !== "ok") showPart(k); });
   function answerQuiz(k) {
     if (S.quiz >= QUIZ.length) return false;
     const q = QUIZ[S.quiz];
@@ -536,11 +550,13 @@
       fb.className = "quiz-fb ok"; fb.textContent = q[2];
       $$(".scope-svg .part").forEach((p) => p.classList.toggle("right", p.dataset.part === k));
       S.quiz += 1; save();
-      setTimeout(() => { if (S.chapter === "scope") { render(false); showPart(k); } }, 1400);
+      showPart(k, "ok");
+      setTimeout(() => { if (S.chapter === "scope") { renderQuiz(); } }, 1400);
+      return "ok";
     } else {
       fb.className = "quiz-fb no"; fb.textContent = `这是${PARTS[k][0]}。${q[0] === "fine" ? "提示：它和粗准焦螺旋长在一起。" : "再找找。"}`;
     }
-    return true;
+    return "no";
   }
 
   /* ---------- 事件 ---------- */
@@ -572,9 +588,9 @@
     }
 
     /* 第 3 章 */
-    if (t.classList.contains("part")) { const k = d.part; if (!answerQuiz(k)) showPart(k); else showPart(k); return; }
-    if (d.part && t.classList.contains("part-btn")) { showPart(d.part); return; }
-    if (d.quizAgain !== undefined) { S.quiz = 0; save(); render(false); return; }
+    if (t.classList.contains("part")) { const k = d.part; if (answerQuiz(k) !== "ok") showPart(k); return; }
+    if (d.part && t.classList.contains("part-btn")) { showPart(d.part); if (window.Scope3D) window.Scope3D.partView(d.part); return; }
+    if (d.quizAgain !== undefined) { S.quiz = 0; save(); renderQuiz(); return; }
 
     /* 第 4 章计数器 */
     if (d.cnt) {
@@ -621,7 +637,7 @@
   function keepScroll() { const y = window.scrollY; render(false); window.scrollTo(0, y); }
   function refreshGame() {
     const box = $(".game"); if (!box) return;
-    box.querySelector("svg").outerHTML = gameSvg();
+    box.querySelector(".game-grid").outerHTML = gameSvg();
     $("#chooser").innerHTML = chooserHtml();
     $$(".gitem").forEach((g) => g.classList.toggle("sel", g.dataset.g === gameSel));
   }

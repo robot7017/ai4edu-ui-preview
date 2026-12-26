@@ -79,7 +79,7 @@
   }
 
   const SAMPLES = {
-    W: { title: "W · 附着物", sub: "池壁、石头或水草上刮下来的一层", orgs: [["diatom", "硅藻", "黄褐色，有硬壳"], ["green", "绿藻", "鲜绿色，球或丝"], ["vorticella", "钟虫", "小钟连着细柄"], ["rotifer", "轮虫", "头上有转动的轮子"], ["cyano", "蓝藻", "蓝绿色，成串"], ["nonliving", "不是生物", "气泡、纤维、碎屑"]] },
+    W: { title: "W · 附着物", sub: "池壁、石头或水草上刮下来的一层", orgs: [["diatom", "硅藻", "黄褐色，有硬壳"], ["green", "绿藻", "鲜绿色，球或丝"], ["vorticella", "钟虫", "小钟连着细柄"], ["rotifer", "轮虫", "头上有转动的轮子"], ["cyano", "蓝藻", "颜色暗，像一串珠子"], ["nonliving", "不是生物", "气泡、纤维、碎屑"]] },
     E: { title: "E · 养出来的样本", sub: "用同一池水养了几天", orgs: [["ciliate", "其他纤毛虫", "透明，游得快"], ["vorticella", "钟虫", "受惊时柄缩成弹簧"], ["amoeba", "变形虫", "没有固定形状，很慢"], ["euglena", "裸藻", "绿色纺锤形，有红点"], ["diatom", "硅藻", "黄褐色，有硬壳"], ["nonliving", "不是生物", "气泡、纤维、碎屑"]] }
   };
   V.look = () => `<h1 class="big">看样本：W 和 E 里住着谁？</h1>
@@ -89,8 +89,9 @@
       const media = v ? (v.type.startsWith("image") ? `<img src="${v.url}" alt="${s.title} 显微镜截图">` : `<video src="${v.url}" controls loop muted autoplay playsinline></video>`) : `<div class="empty"><b>${s.title}</b>选择这台电脑上录好的视频或截图，在这里播放。<br><label class="btn">选择文件<input type="file" accept="video/*,image/*" data-file="${k}" hidden></label></div>`;
       return `<section><div class="screen-head"><h2>${s.title}</h2><p>${s.sub}${v ? ` · <button class="change" data-clear="${k}">换一个文件</button>` : ""}</p></div>
         <div class="screen">${media}</div>
-        <div class="mini-cards">${s.orgs.map(([a, n, d]) => `<div class="mini">${Art.card[a]()}<b>${n}</b><p>${d}</p></div>`).join("")}</div></section>`;
-    }).join("")}</div>`;
+        <div class="mini-cards">${s.orgs.map(([a, n, d]) => `<div class="mini"><img src="${Photos.CARD[a].src}" alt="" width="960" height="600"><b>${n}</b><p>${d}</p></div>`).join("")}</div></section>`;
+    }).join("")}</div>
+    <p class="credit-note">显微照片来自 Wikimedia Commons，按原许可使用：${Object.values(Photos.SRC).map((x) => `${x.by}（${x.lic}）`).join("、")}。</p>`;
 
   V.sum = () => {
     const ptSel = (i, v) => `<select data-row="${i}:point" aria-label="点位">${["", "P1", "P2", "P3"].map((p) => `<option value="${p}"${p === v ? " selected" : ""}>${p || "–"}</option>`).join("")}</select>`;

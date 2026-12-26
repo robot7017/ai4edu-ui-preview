@@ -6,7 +6,7 @@
 <title>黑天鹅池塘普查 · Day 4 水样实验 · LabMate</title>
 <meta name="description" content="Day 4 下午的水样实验：三个点位，哪里的微生物最多？先押注，再测 pH、上显微镜数一数。">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/pond.css?v=5">
+<link rel="stylesheet" href="assets/pond.css?v=6">
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
@@ -23,13 +23,21 @@
   <noscript><div class="noscript panel"><h3>这一页需要打开 JavaScript</h3><p>请换用平板自带的浏览器打开，或请助教帮忙。记录表可以直接打开：<a href="../vptlo-day4/">水样记录表</a>。</p></div></noscript>
 </main>
 <footer class="foot">
+  <details class="credits wrap"><summary>照片和模型来源</summary>
+    <p>显微照片都来自 Wikimedia Commons，按各自的许可协议使用，网站上经过裁切。显微镜模型用 Blender 制作，是常见学生显微镜的样子，不是实验室那台的复制品。</p>
+    <ul id="credit-list"></ul>
+  </details>
   <div class="wrap">
     <span>LabMate AI · VPTLO Day 04 · 黑天鹅池塘普查</span>
     <span><a href="../vptlo-day4/" target="_blank" rel="noopener">记录表</a> · <a href="tv.html">教室电视页</a> · <a href="staff.html">助教页</a> · <button type="button" id="wipe">清空这台平板</button></span>
   </div>
 </footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="assets/art.js?v=5"></script>
-<script src="assets/student.js?v=5"></script>
+<script src="assets/art.js?v=6"></script>
+<script src="assets/photos.js?v=1"></script>
+<script src="assets/student.js?v=6"></script>
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.min.js" } }</script>
+<script type="module" src="assets/scope3d.js?v=1"></script>
+<script>document.getElementById("credit-list").innerHTML = window.Photos ? Photos.creditsList() : "";</script>
 </body>
 </html>
