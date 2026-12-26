@@ -87,4 +87,5 @@ body.tv { font-size: 19px; }
 @media (max-width: 1100px) {
   .rot, .look, .sum, .talk { grid-template-columns: 1fr; }
   .tv .top-in { flex-wrap: wrap; padding: 8px 0; }
+  .tv-clock { display: none; }
 }

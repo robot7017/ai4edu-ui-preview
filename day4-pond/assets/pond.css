@@ -326,13 +326,18 @@ footer.foot button { border: 0; background: none; color: var(--ink-3); text-deco
   .cards { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 860px) {
-  .hero, .grid2, .scope-box, .game { grid-template-columns: 1fr; }
-  .hero { gap: 10px; }
-  .field { width: min(78%, 380px); order: -1; }
+  .grid2, .scope-box, .game { grid-template-columns: 1fr; }
+  .hero { grid-template-columns: 1fr minmax(220px, 300px); gap: 22px; }
+  .hero h1 { font-size: 40px; }
+  .hero .lede { font-size: 16.5px; }
   .setup { grid-template-columns: 1fr 1fr; }
   .setup .go { grid-column: 1 / -1; justify-self: stretch; }
   .scope-box .scope-svg { max-width: 300px; margin: 0 auto; }
   .game-svg { max-width: 420px; margin: 0 auto; }
+}
+@media (max-width: 680px) {
+  .hero { grid-template-columns: 1fr; }
+  .field { width: min(70%, 300px); }
 }
 @media (max-width: 620px) {
   .wrap { width: calc(100% - 28px); }
