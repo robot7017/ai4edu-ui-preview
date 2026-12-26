@@ -303,8 +303,13 @@
       <button class="cf-zero" data-zero="${i}">一个也没有，记 0</button></div>`).join("");
     return `<section class="chapter">
       ${slide("04", "第二节 · 实验室<br>15:50 起 · 每组约 20 分钟", "上镜，数居民", "两台显微镜，每轮两组，一组用一台。轮到你们时，带上水样、平板和写好组号的载玻片。还没轮到的时候，去第 5 章认居民。")}
-      <div class="grid2">
+      <div class="grid2 count-grid">
         <div>
+          ${stepList("know", "认识显微镜 · 2 步", "")}
+          ${stepList("drop", "放水样 · 4 步", "今天不用盖玻片，直接看载玻片上的水滴。")}
+          ${stepList("focus", "对焦和截图 · 5 步", "", `<p class="note calm small" style="margin-top:10px">游得很快的小生物追不上时，可以请助教在水滴里放几丝棉花。</p>`)}
+        </div>
+        <div class="count-side">
           <div class="panel"><p class="kicker">计数规则</p><h3>怎么数才算数</h3>
             <ul class="small" style="display:grid;gap:6px">
               <li>· 只在 <b>10× 物镜</b> 下数。</li>
@@ -315,11 +320,6 @@
               <li>· 每个视野截一张图，文件名写组号和视野号，比如“${esc(fname)}”。</li>
             </ul>
           </div>
-          ${stepList("know", "认识显微镜 · 2 步", "")}
-          ${stepList("drop", "放水样 · 4 步", "今天不用盖玻片，直接看载玻片上的水滴。")}
-          ${stepList("focus", "对焦和截图 · 5 步", "", `<p class="note calm small" style="margin-top:10px">游得很快的小生物追不上时，可以请助教在水滴里放几丝棉花。</p>`)}
-        </div>
-        <div>
           <div class="panel counter"><p class="kicker">边看边点</p><h3>5 个视野计数器</h3>
             <p class="small muted">看到一个生物就点一下“+”。数完一个视野，移到下一个地方。</p>
             <div class="cfs">${fields}</div>

@@ -370,4 +370,5 @@ dl.kv dd { margin: 0; }
 .grid2 > .panel + .panel { margin-top: 0; }
 .panel + .step-group { margin-top: 22px; }
 .cf-v.empty { font: 13px/1 var(--sans); color: var(--ink-3); }
-@media (min-width: 861px) { .counter { position: sticky; top: 140px; } }
+@media (max-width: 860px) { .count-side { order: -1; } }
+.count-side > .panel + .panel { margin-top: 16px; }
