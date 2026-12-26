@@ -79,7 +79,8 @@ a { color: var(--pond-2); text-underline-offset: 3px; }
 
 /* ---------- 章节头：一块载玻片 ---------- */
 main { padding: 26px 0 80px; }
-.chapter { animation: rise .35s ease both; }
+.chapter.enter { animation: rise .35s ease both; }
+main:focus { outline: none; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .slide { display: grid; grid-template-columns: auto 1fr; border: 1.5px solid var(--ink); border-radius: 6px; background: #f9fbf8; overflow: hidden; margin-bottom: 22px; }
 .slide-label { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 14px 18px; min-width: 150px; border-right: 1.5px solid var(--ink);
@@ -250,8 +251,8 @@ textarea { resize: vertical; min-height: 76px; line-height: 1.6; }
 .game-svg { width: 100%; height: auto; display: block; touch-action: manipulation; }
 .gitem { cursor: pointer; }
 .gitem .hit { fill: transparent; }
-.gitem .ring { fill: none; stroke: transparent; stroke-width: 3; stroke-dasharray: 6 4; }
-.gitem:hover .ring, .gitem.sel .ring { stroke: var(--ochre); }
+.gitem .ring { fill: none; stroke: #b3a88f; stroke-width: 2; stroke-dasharray: 5 4; }
+.gitem:hover .ring, .gitem.sel .ring { stroke: var(--ochre); stroke-width: 3; }
 .gitem.live .ring { stroke: var(--pond); stroke-dasharray: none; }
 .gitem.dead .ring { stroke: var(--ink-3); stroke-dasharray: none; }
 .gitem.wrong .ring { stroke: var(--brick); stroke-dasharray: 3 3; }
@@ -360,3 +361,8 @@ dl.kv { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 4
 dl.kv dt { color: var(--ink-3); }
 dl.kv dd { margin: 0; }
 @media (max-width: 620px) { .cf { grid-template-columns: 1fr auto; } .cf > .mono { grid-column: 1 / -1; } }
+
+.grid2 > .panel + .panel { margin-top: 0; }
+.panel + .step-group { margin-top: 22px; }
+.cf-v.empty { font: 13px/1 var(--sans); color: var(--ink-3); }
+@media (min-width: 861px) { .counter { position: sticky; top: 140px; } }

@@ -129,14 +129,17 @@
     s += `<text class="lbl" x="70" y="30">平均计数（个/视野）</text>`;
     data.forEach((d, i) => {
       const cx = x0 + i * colW + colW / 2;
+      const top1 = Math.max(d.mean == null ? 0 : d.mean, ...d.vals.map((o) => o.v));
       if (d.mean != null) {
         const win = S.reveal && d.mean === best;
         s += `<rect class="bar${win ? " win" : ""}" x="${cx - 62}" y="${scale(d.mean)}" width="124" height="${base - scale(d.mean)}" rx="3"/>`;
-        s += `<text class="mean" x="${cx}" y="${scale(d.mean) - 12}" text-anchor="middle">${Math.round(d.mean * 10) / 10}</text>`;
+        s += `<text class="mean" x="${cx}" y="${scale(top1) - 18}" text-anchor="middle">${Math.round(d.mean * 10) / 10}</text>`;
       }
       d.vals.forEach((o, k) => {
-        const dx = cx + (k - (d.vals.length - 1) / 2) * 40;
-        s += `<circle class="dot" cx="${dx}" cy="${scale(o.v)}" r="8"/><text class="gl" x="${dx}" y="${scale(o.v) + 26}" text-anchor="middle">${o.g}组</text>`;
+        const dx = cx + (k - (d.vals.length - 1) / 2) * 30;
+        s += `<circle class="dot" cx="${dx}" cy="${scale(o.v)}" r="7"/>`;
+        const right = k >= (d.vals.length - 1) / 2;
+        s += `<text class="gl" x="${right ? dx + 12 : dx - 12}" y="${scale(o.v) + 5}" text-anchor="${right ? "start" : "end"}">${o.g}组</text>`;
       });
       s += `<text class="pt" x="${cx}" y="${base + 34}" text-anchor="middle">${d.p}</text>`;
       s += `<text class="ph" x="${cx}" y="${base + 60}" text-anchor="middle">pH ${d.phs.length ? esc(d.phs.join("、")) : "–"}</text>`;

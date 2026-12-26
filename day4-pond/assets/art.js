@@ -215,7 +215,7 @@
       </defs>
       <circle cx="96" cy="50" r="22" fill="#f2cf6d" stroke="${INK}" stroke-width="1.4"/>
       <path d="M96 14V4M96 96V86M60 50H50M142 50H132M70 24L63 17M122 76L129 83M122 24L129 17M70 76L63 83" stroke="${INK}" stroke-width="1.4" stroke-linecap="round"/>
-      <path d="M392 128L400 104H612L620 128Z" fill="#e6dfcf"/>
+      <path d="M0 128V112C120 106 260 110 400 104C560 100 760 108 960 110V128Z" fill="#e4dccb"/><path d="M300 112l4 -8l3 8M330 110l3 -7l4 7M640 106l4 -8l3 8M676 108l3 -6l4 6M820 110l4 -8l3 8" fill="none" stroke="#9fb08a" stroke-width="1.2"/>
       <path d="M500 128V60" stroke="#6b5a43" stroke-width="7" stroke-linecap="round"/>
       <path d="M500 74C468 74 424 66 408 48C394 30 418 10 448 14C460 -2 502 -4 516 10C542 2 578 14 578 36C596 48 582 72 552 72C534 78 518 76 500 74Z" fill="#7c9b62" stroke="${INK}" stroke-width="1.4"/>
       <path d="M0 128H40C170 170 252 236 336 266C430 300 640 284 760 236C830 206 880 176 920 150V128H960V330H0Z" fill="#e7dcc4"/>

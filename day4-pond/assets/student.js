@@ -203,7 +203,7 @@
         <div class="reasons">${REASONS.map((r) => `<button class="reason" data-reason="${r}" aria-pressed="${d.reasons.includes(r)}">${r}</button>`).join("")}</div>
         <label class="small muted" for="why">用一句话写下理由（选填）</label>
         <textarea id="why" maxlength="120" placeholder="例如：浅水岸边阳光多，藻类可能长得多">${esc(d.text)}</textarea>
-        <div class="row" style="margin-top:12px"><button class="btn" data-seal ${d.point ? "" : "disabled"}>封存押注</button><span class="small muted" id="seal-hint">${d.point ? "" : "先选一个点位。"}</span></div>`;
+        <div class="row" style="margin-top:12px"><button class="btn" data-seal ${d.point && (d.reasons.length || d.text.trim()) ? "" : "disabled"}>封存押注</button><span class="small muted" id="seal-hint">${!d.point ? "先选一个点位。" : (d.reasons.length || d.text.trim()) ? "" : "再选一个理由，或者写一句。"}</span></div>`;
     }
     return `<section class="chapter">
       ${slide("01", "第一节 · highbay<br>14:10", "先押一处：哪里住得最多？", "三个点位的条件不一样。点图上的圆圈，看看每一处是什么样，再押一个你们觉得微生物最多的地方。")}
@@ -237,7 +237,7 @@
     return `<section class="chapter">
       ${slide("02", "第一节 · highbay<br>14:40 · 约 20 分钟", "先量一量水：pH", "pH 说的是水偏酸还是偏碱。7 是中性，比 7 小偏酸，比 7 大偏碱。试纸沾上水会变色，和色卡比一比，就能读出数。")}
       <div class="grid2">
-        <div>${stepList("ph", "pH 测定 · 6 步", "每做完一步点一下。看不懂时，平板上的步骤视频演示同一个动作。")}</div>
+        <div>${stepList("ph", "pH 测定 · 6 步", "每做完一步点一下。看不懂时可以看步骤视频，演示的是同一个动作。")}</div>
         <div>
           <div class="panel"><p class="kicker">读数</p><h3>颜色怎么读</h3>
             <div class="ph-scale" aria-hidden="true"><div class="ph-bar">${colors.map((c) => `<span style="background:${c}"></span>`).join("")}</div><div class="ph-ticks">${ticks.map((t) => `<span>${t}</span>`).join("")}</div>
@@ -299,7 +299,7 @@
     const avg = filled.length ? (sum / filled.length) : null;
     const fname = (S.group || "3") + "组-视野2";
     const fields = c.map((v, i) => `<div class="cf"><span class="mono small muted">视野 ${i + 1}</span>
-      <div class="cf-row"><button class="btn ghost sm" data-cnt="${i}:-1" aria-label="视野 ${i + 1} 减一">−</button><output class="cf-v" id="cf${i}">${v === null ? "–" : v}</output><button class="btn sm" data-cnt="${i}:1" aria-label="视野 ${i + 1} 加一">+</button></div>
+      <div class="cf-row"><button class="btn ghost sm" data-cnt="${i}:-1" aria-label="视野 ${i + 1} 减一">−</button><output class="cf-v${v === null ? " empty" : ""}" id="cf${i}">${v === null ? "未数" : v}</output><button class="btn sm" data-cnt="${i}:1" aria-label="视野 ${i + 1} 加一">+</button></div>
       <button class="cf-zero" data-zero="${i}">一个也没有，记 0</button></div>`).join("");
     return `<section class="chapter">
       ${slide("04", "第二节 · 实验室<br>15:50 起 · 每组约 20 分钟", "上镜，数居民", "两台显微镜，每轮两组，一组用一台。轮到你们时，带上水样、平板和写好组号的载玻片。还没轮到的时候，去第 5 章认居民。")}
@@ -457,8 +457,8 @@
             <dt>组别</dt><dd>${S.group ? S.group + " 组" : "–"}</dd>
             <dt>负责点位</dt><dd>${S.point ? `${S.point} · ${POINTS[S.point].name}` : "–"}</dd>
             <dt>押注</dt><dd>${b ? `${b.point}${S.winner && S.winner !== "same" ? (b.point === S.winner ? "（押中）" : "（没押中）") : ""}` : "–"}</dd>
-            <dt>平均计数</dt><dd>${avg === null ? "见记录表" : avg + " 个/视野"}</dd>
-            <dt>认出的居民</dt><dd>${names.length ? names.join("、") : "在第 5 章点一点认出的"}</dd>
+            <dt>平均计数</dt><dd>${avg === null ? '<span class="muted" style="font-weight:400">见记录表</span>' : avg + " 个/视野"}</dd>
+            <dt>认出的居民</dt><dd>${names.length ? names.join("、") : '<span class="muted" style="font-weight:400">还没标记，回第 5 章点一点</span>'}</dd>
           </dl>
           <div class="badge-stamp">普查<br>完成</div>
         </div>
@@ -493,6 +493,7 @@
     const id = R[S.chapter] ? S.chapter : "home";
     S.seen[id] = true; save();
     $("#main").innerHTML = R[id]();
+    const ch = $("#main .chapter"); if (ch && focus) ch.classList.add("enter");
     renderNav();
     afterRender(id);
     if (focus) { window.scrollTo(0, 0); $("#main").focus({ preventScroll: true }); }
@@ -560,7 +561,7 @@
     if (t.classList.contains("pmark") || d.show) { const p = d.point || d.show; markPond(p); const card = $(`.point[data-show="${p}"]`); if (card && t.classList.contains("pmark")) card.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
     if (d.bet) { S.betDraft.point = d.bet; keepText(); save(); render(false); return; }
     if (d.reason) { keepText(); const r = S.betDraft.reasons; const i = r.indexOf(d.reason); if (i >= 0) r.splice(i, 1); else r.push(d.reason); save(); render(false); return; }
-    if (d.seal !== undefined) { keepText(); if (!S.betDraft.point) return; S.bet = { point: S.betDraft.point, reasons: S.betDraft.reasons.slice(), text: S.betDraft.text.trim(), at: Date.now() }; save(); render(false); toast("押注已封存，第二节最后揭晓。"); return; }
+    if (d.seal !== undefined) { keepText(); if (!S.betDraft.point || !(S.betDraft.reasons.length || S.betDraft.text.trim())) return; S.bet = { point: S.betDraft.point, reasons: S.betDraft.reasons.slice(), text: S.betDraft.text.trim(), at: Date.now() }; save(); render(false); toast("押注已封存，第二节最后揭晓。"); return; }
     if (d.unseal !== undefined) { S.betDraft = { point: S.bet.point, reasons: S.bet.reasons.slice(), text: S.bet.text }; S.bet = null; save(); render(false); return; }
 
     /* 步骤打勾 */
@@ -608,7 +609,13 @@
   document.addEventListener("keydown", (e) => {
     if ((e.key === "Enter" || e.key === " ") && e.target.matches(".pmark, .gitem")) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); }
   });
-  document.addEventListener("input", (e) => { if (e.target.id === "why") { S.betDraft.text = e.target.value; save(); } });
+  document.addEventListener("input", (e) => {
+    if (e.target.id !== "why") return;
+    S.betDraft.text = e.target.value; save();
+    const ok = S.betDraft.point && (S.betDraft.reasons.length || S.betDraft.text.trim());
+    const b = $("[data-seal]"); if (b) b.disabled = !ok;
+    const h = $("#seal-hint"); if (h) h.textContent = !S.betDraft.point ? "先选一个点位。" : ok ? "" : "再选一个理由，或者写一句。";
+  });
 
   function keepText() { const w = $("#why"); if (w) S.betDraft.text = w.value; }
   function keepScroll() { const y = window.scrollY; render(false); window.scrollTo(0, y); }
@@ -636,4 +643,5 @@
   if (R[h]) S.chapter = h;
   history.replaceState(null, "", "#" + S.chapter);
   render(false);
+  const first = $("#main .chapter"); if (first) first.classList.add("enter");
 })();
