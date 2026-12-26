@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Day 4 全班汇总 · LabMate</title>
+  <meta name="labmate-collect" content="https://1419301894-44gamuovu9.ap-guangzhou.tencentscf.com/">
+  <link rel="icon" href="../favicon.svg">
+  <link rel="stylesheet" href="day4.css?v=1">
+  <script type="module" src="teacher.js?v=1"></script>
+</head>
+<body class="tv">
+  <header class="top">
+    <div class="wrap top-in">
+      <b class="brand">LabMate</b>
+      <span class="top-tag">水下机器人营 · Day 4 · 全班汇总</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="tv-bar" id="login">
+      <input id="token" type="password" placeholder="导出口令" autocomplete="off">
+      <input id="code" placeholder="场次代码（可空）" autocomplete="off">
+      <input id="day" type="date">
+      <button type="button" class="btn" id="load">拉取各组记录</button>
+      <span class="grow"></span>
+      <button type="button" class="btn ghost" id="csv" disabled>下载表格</button>
+    </div>
+    <p class="tv-meta" id="meta">输入导出口令后点“拉取”。之后每 30 秒自动刷新一次。</p>
+
+    <h3>三个点位的结果</h3>
+    <div class="pts" id="pts"></div>
+
+    <h3>上课前大家猜哪里最多</h3>
+    <div class="guesses" id="guesses"></div>
+
+    <h3>各组的记录</h3>
+    <table class="groups">
+      <thead><tr><th>组</th><th>点位</th><th>显微镜</th><th>pH</th><th>5 个视野</th><th>平均</th><th>看到了什么</th><th>拿不准 / 备注</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </main>
+  <footer class="wrap foot">
+    <p>这一页给老师在教室电视上用。口令只存在这台电脑的这个窗口里，关掉就要重新输入。加 ?demo 可以看示例数据。</p>
+  </footer>
+</body>
+</html>
