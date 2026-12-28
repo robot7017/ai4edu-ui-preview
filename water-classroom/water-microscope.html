@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fafbf8">
+  <meta name="robots" content="noindex,nofollow">
+  <title>清澈的水一定更干净吗？· 校园水体微观生态与显微镜检测 · LabMate</title>
+  <link rel="icon" href="./favicon.svg">
+  <link rel="stylesheet" href="./water-microscope.css">
+  <script type="module" src="./water-microscope.js"></script>
+  <link rel="stylesheet" href="./field.css">
+  <link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+  <a class="skip-link" href="#workbench">跳到实验工作台</a>
+
+  <header class="water-header">
+    <div class="shell header-row">
+      <div class="brand-cluster">
+        <a class="brand-logo" href="./">LabMate</a>
+        <span class="brand-divider" aria-hidden="true">/</span>
+        <span class="brand-sub">显微镜水质探究</span>
+      </div>
+      <div class="header-actions">
+        <span id="student-badge" class="student-pill" hidden></span>
+        <button type="button" class="pill-btn" id="switch-student-btn" hidden>切换学生</button>
+        <a class="pill-btn" href="./">切换至对话引导版</a>
+        <button type="button" class="pill-btn" id="open-glossary-btn" aria-haspopup="dialog">术语速查</button>
+        
+      </div>
+    </div>
+  </header>
+
+  <main class="shell main-stack" id="main">
+    <!-- Classroom Invitation Gate (only shown if neither logged in nor token saved) -->
+    <section id="access-banner" class="access-banner" hidden aria-label="课堂邀请码验证">
+      <div class="access-banner-copy">
+        <strong>连接本堂课多机协同实验台</strong>
+        <p>输入课堂学生邀请码，或前往 <a href="./login?next=%2Fwater-microscope">学生姓名登录</a>，即可与全班机器同步投票与天鹅小河采样点位。</p>
+      </div>
+      <form id="access-form" class="access-form">
+        <label class="visually-hidden" for="access-code-input">学生邀请码</label>
+        <input id="access-code-input" type="password" autocomplete="off" placeholder="输入课堂邀请码" required>
+        <button type="submit" class="btn-primary">验证连接</button>
+      </form>
+      <p id="access-status" class="inline-status" role="status"></p>
+    </section>
+
+    <!-- Compact Inquiry Hero -->
+    <section class="hero-card" aria-labelledby="exp-title">
+      <div class="hero-copy">
+        <p class="hero-kicker">校园水体观察 &nbsp; / &nbsp; 天鹅小河</p>
+        <h1 id="exp-title">清澈的水一定更干净吗？</h1>
+        <p class="hero-sub">先比较两杯水，再到河边采样。显微镜下的证据，支持你最初的猜想吗？</p>
+      </div>
+    </section>
+
+    <!-- Inline Term Explanation Bar (CSP-safe, zero inline positioning) -->
+    <aside id="term-drawer" class="term-drawer" hidden role="region" aria-label="术语解释">
+      <div class="term-drawer-body">
+        <strong id="term-drawer-title"></strong>
+        <p id="term-drawer-text"></p>
+      </div>
+      <button type="button" id="term-drawer-close" class="icon-close" aria-label="收起术语解释">×</button>
+    </aside>
+
+    <!-- 4-Part Workbench Navigation -->
+    <section id="workbench" class="workbench-card" tabindex="-1" aria-label="水样探究工作台">
+      <nav class="stage-tabs" aria-label="实验五阶段导航">
+        <button type="button" class="stage-tab" data-stage="1" aria-current="step">
+          <span class="stage-num">1</span>
+          <span class="stage-meta">
+            <strong data-short="提问">提出问题</strong>
+            <small>0–10 min · 怎么测水质</small>
+          </span>
+        </button>
+        <button type="button" class="stage-tab" data-stage="2">
+          <span class="stage-num">2</span>
+          <span class="stage-meta">
+            <strong data-short="指示">认识生物指示</strong>
+            <small>10–20 min · 群落与环境</small>
+          </span>
+        </button>
+        <button type="button" class="stage-tab" data-stage="3">
+          <span class="stage-num">3</span>
+          <span class="stage-meta">
+            <strong data-short="图鉴">生物图鉴</strong>
+            <small>20–32 min · 特征与机理</small>
+          </span>
+        </button>
+        <button type="button" class="stage-tab" data-stage="4">
+          <span class="stage-num">4</span>
+          <span class="stage-meta">
+            <strong data-short="采样">天鹅小河采样与假设</strong>
+            <small>32–45 min · 地图选点</small>
+          </span>
+        </button>
+        <button type="button" class="stage-tab" data-stage="5">
+          <span class="stage-num">5</span><span class="stage-meta"><strong data-short="AI 识别">显微观察与 AI 识别</strong><small id="tab-sub-5">采样后 · 上传与追问</small></span>
+        </button>
+      </nav>
+      <div class="stage-progress-track" aria-hidden="true">
+        <span id="stage-progress-bar" class="stage-progress-fill" data-progress="1"></span>
+      </div>
+
+      <!-- ==================== PART 1 (0–10 min) ==================== -->
+      <section class="stage-panel" data-panel="1" aria-labelledby="p1-heading">
+        <div class="panel-header">
+          <h2 id="p1-heading">第 1 步 · 提出问题：怎么检测水质？</h2>
+          <p class="panel-lead">桌面放着两份水样。别急着找标准答案——先切换观察动作检查两杯水，投出你的第一直觉。</p>
+        </div>
+
+        <div class="beaker-lab-grid">
+          <!-- Left: Interactive Two-Beaker Inspection -->
+          <div class="subcard">
+            <div class="subcard-head">
+              <h3>① 先观察两杯水样</h3>
+              <div class="lens-switcher" role="group" aria-label="切换观察方式">
+                <button type="button" class="chip-toggle" data-lens="eye" aria-pressed="true">平视看清澈度</button>
+                <button type="button" class="chip-toggle" data-lens="swirl" aria-pressed="false">轻摇看悬浮物</button>
+                <button type="button" class="chip-toggle" data-lens="close" aria-pressed="false">读气味记录</button>
+              </div>
+            </div>
+
+            <div class="beaker-pair" id="beaker-stage" data-lens="eye">
+              <article class="sample-box sample-box--a">
+                <div class="glass-plate" role="img" aria-label="样本 A，清澈透明"><i></i></div>
+                <h4>样本 A（较清澈）</h4>
+                <p id="sample-a-obs" class="obs-caption"></p>
+              </article>
+
+              <article class="sample-box sample-box--b">
+                <div class="glass-plate" role="img" aria-label="样本 B，黄褐色，有悬浮颗粒"><i></i></div>
+                <h4>样本 B（较浑浊）</h4>
+                <p id="sample-b-obs" class="obs-caption"></p>
+              </article>
+            </div>
+            <p id="lens-question" class="nudge-strip"></p>
+          </div>
+
+          <!-- Right: Multi-Machine Blind Intuition Vote -->
+          <div class="subcard">
+            <h3>② 第一直觉盲投</h3>
+            <p class="muted-note">这里没有标准答案对错——只凭肉眼第一印象，你觉得哪杯水的生态状况更健康、更“干净”？</p>
+            <div class="vote-choices" role="group" aria-label="两杯水第一直觉投票">
+              <button type="button" class="vote-btn" data-vote="sample_a">我倾向样本 A 更干净</button>
+              <button type="button" class="vote-btn" data-vote="sample_b">我倾向样本 B 生态更好</button>
+              <button type="button" class="vote-btn" data-vote="unsure">光靠肉眼清澈度说不准</button>
+            </div>
+
+            <div id="vote-board" class="vote-board" aria-live="polite">
+              <div class="vote-head">
+                <strong>我的盲投</strong>
+                <span id="vote-total-label" class="muted-small">等待第一台机器投票…</span>
+              </div>
+              <div class="vote-bars">
+                <div class="vote-row">
+                  <span>选样本 A（清澈）</span>
+                  <svg viewBox="0 0 100 8" preserveAspectRatio="none" class="bar-svg" aria-hidden="true">
+                    <rect x="0" y="0" width="100" height="8" rx="4" class="bar-bg"/>
+                    <rect id="bar-a" x="0" y="0" width="0" height="8" rx="4" class="bar-fill-a"/>
+                  </svg>
+                  <strong id="pct-a">0</strong>
+                </div>
+                <div class="vote-row">
+                  <span>选样本 B（浑浊）</span>
+                  <svg viewBox="0 0 100 8" preserveAspectRatio="none" class="bar-svg" aria-hidden="true">
+                    <rect x="0" y="0" width="100" height="8" rx="4" class="bar-bg"/>
+                    <rect id="bar-b" x="0" y="0" width="0" height="8" rx="4" class="bar-fill-b"/>
+                  </svg>
+                  <strong id="pct-b">0</strong>
+                </div>
+                <div class="vote-row">
+                  <span>认为肉眼说不准</span>
+                  <svg viewBox="0 0 100 8" preserveAspectRatio="none" class="bar-svg" aria-hidden="true">
+                    <rect x="0" y="0" width="100" height="8" rx="4" class="bar-bg"/>
+                    <rect id="bar-u" x="0" y="0" width="0" height="8" rx="4" class="bar-fill-u"/>
+                  </svg>
+                  <strong id="pct-u">0</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Two Flip Detective Clues -->
+        <div class="section-block">
+          <h3>③ 点开两张反转线索卡：肉眼清澈 ≠ 水质一定更好？</h3>
+          <p class="muted-note">先在心里想一个反例，再点击卡片翻面验证你的推理。</p>
+          <div id="clue-cards-host" class="clue-grid"></div>
+        </div>
+
+        <!-- 3-Dimension Water Quality Toolbox Classifier -->
+        <div class="section-block subcard">
+          <div class="subcard-head">
+            <div>
+              <h3>④ 拼出「水质三维侦探工具箱」</h3>
+              <p class="muted-note">科学判断水质通常从 <b>物理 / 化学 / 生物</b> 三方面入手。点击下方线索，把它归入对应的检测维度：</p>
+            </div>
+            <span id="puzzle-progress" class="badge-pill">已归位 0 / 6</span>
+          </div>
+          <div id="dimension-puzzle-host" class="puzzle-list"></div>
+          <p id="dimension-feedback" class="feedback-box" role="status"></p>
+        </div>
+
+        <!-- Initial Conjecture + Socratic AI Nudge -->
+        <div class="section-block subcard accent-border">
+          <h3>⑤ 写下本组的初始猜想（Dr. Pipette 只启发，不剧透）</h3>
+          <div class="form-field">
+            <label for="p1-conjecture-input">关于“清澈的水是否一定更干净”以及样本 A、B 在显微镜下会看到什么，你的初始猜想是什么？</label>
+            <textarea id="p1-conjecture-input" rows="3" maxlength="500" placeholder="例如：我猜清澈的样本 A 里几乎看不到生物，但不能排除有化学溶解物；浑浊的样本 B 里可能有更多藻类或吃碎屑的小虫……"></textarea>
+          </div>
+          <div class="action-bar">
+            <button type="button" id="p1-ask-coach-btn" class="btn-secondary">请 Dr. Pipette 追问启发</button>
+            <span id="p1-save-hint" class="muted-small">草稿自动保存在本机</span>
+          </div>
+          <div id="p1-coach-reply" class="coach-bubble" hidden role="status"></div>
+        </div>
+
+        <div class="stage-footer">
+          <p>已完成问题拆解？下一步看看为什么水里的小生物能当“水质证人”。</p>
+          <button type="button" class="btn-primary" data-goto-stage="2">进入第 2 步：认识生物指示</button>
+        </div>
+      </section>
+
+      <!-- ==================== PART 2 (10–20 min) ==================== -->
+      <section class="stage-panel" data-panel="2" hidden aria-labelledby="p2-heading">
+        <div class="panel-header">
+          <h2 id="p2-heading">第 2 步 · 认识 <button type="button" class="term" data-term="bioindicator">生物指示</button> 概念</h2>
+          <p class="panel-lead">为什么测水质不能只靠一张化学试纸？为什么显微镜下生物“多”不一定好、“少”也不一定好？通过水下公寓剧场与生态沙盘亲手试出来。</p>
+        </div>
+
+        <!-- Story Micro-Carousel -->
+        <div class="subcard story-deck">
+          <div class="story-top">
+            <span id="story-tag" class="badge-pill">侦探比喻 1/3</span>
+            <div class="story-dots" id="story-dots" role="tablist" aria-label="概念故事页码"></div>
+          </div>
+          <div class="story-stage">
+            <div id="story-visual" class="story-visual" aria-hidden="true"></div>
+            <div class="story-copy">
+              <h3 id="story-headline"></h3>
+              <p id="story-body"></p>
+            </div>
+          </div>
+          <div class="story-controls">
+            <button type="button" id="story-prev" class="btn-ghost">上一张</button>
+            <button type="button" id="story-next" class="btn-secondary">下一张</button>
+          </div>
+        </div>
+
+        <!-- Interactive Pond Regime Sandbox -->
+        <div class="section-block subcard">
+          <h3>亲手拨动「池塘环境沙盘」：看看环境一变，居民名单怎么洗牌</h3>
+          <p class="muted-note">切换下方三种水环境条件，观察水体清澈度、物种种类数与单一物种数量的变化规律（留意 <button type="button" class="term" data-term="do">溶解氧</button> 与 <button type="button" class="term" data-term="eutrophication">富营养化</button>）：</p>
+
+          <div class="regime-tabs" role="group" aria-label="切换池塘环境情境">
+            <button type="button" class="regime-btn" data-regime="toxic" aria-pressed="false">① 过量消毒剂 / 毒物排入</button>
+            <button type="button" class="regime-btn" data-regime="balanced" aria-pressed="true">② 水草阳光适中 · 自然清洁</button>
+            <button type="button" class="regime-btn" data-regime="eutrophic" aria-pressed="false">③ 氮磷污水过载 · 富营养静水</button>
+          </div>
+
+          <div class="sandbox-layout">
+            <div id="sandbox-pond-svg-host" class="sandbox-pond-view"></div>
+            <div class="sandbox-metrics">
+              <div class="metric-tile">
+                <span>肉眼外观</span>
+                <strong id="sb-clarity"></strong>
+              </div>
+              <div class="metric-tile">
+                <span>物种多样性（有几种？）</span>
+                <strong id="sb-species"></strong>
+              </div>
+              <div class="metric-tile">
+                <span>生物总密度（多不多？）</span>
+                <strong id="sb-density"></strong>
+              </div>
+              <div class="metric-tile">
+                <span>溶解氧与生态趋势</span>
+                <strong id="sb-do"></strong>
+              </div>
+              <p id="sb-takeaway" class="takeaway-callout"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Two Socratic Concept Checks -->
+        <div class="section-block">
+          <h3>两道思辨小闯关（想清楚再进生物图鉴）</h3>
+          <div id="p2-checks-host" class="checks-stack"></div>
+        </div>
+
+        <div class="stage-footer">
+          <button type="button" class="btn-ghost" data-goto-stage="1">返回第 1 步</button>
+          <button type="button" class="btn-primary" data-goto-stage="3">进入第 3 步：认识池塘常见生物</button>
+        </div>
+      </section>
+
+      <!-- ==================== PART 3 (20–32 min) ==================== -->
+      <section class="stage-panel" data-panel="3" hidden aria-labelledby="p3-heading">
+        <div class="panel-header">
+          <div class="title-with-rule">
+            <h2 id="p3-heading">第 3 步 · 课堂样本与池塘生物图鉴</h2>
+            <span class="golden-rule-pill">先学会看特征，再尝试命名</span>
+          </div>
+          <p class="panel-lead">每张卡片均采用真实光学显微镜实拍图。点击生物卡片，可一键开启<b>「结构透视标注层」</b>，并查看<b>它对水质检测有什么启发、背后的生物学原理（为什么）是什么</b>。</p>
+        </div>
+
+        <!-- 8 Microbes Selector Strip + Detail Inspector -->
+        <div class="microbe-explorer">
+          <div class="field-title"><strong>课堂样本</strong><span>点开图卡，看实拍和高清对照图</span></div>
+          <div id="sample-options"></div>
+          <div class="field-title"><strong>常见生物图鉴</strong><span>8 种生物 · 点击查看结构标注</span></div>
+          <div id="microbe-grid" class="microbe-thumb-grid" role="listbox" aria-label="选择要观察的池塘常见生物"></div>
+
+          <article id="microbe-inspector" class="microbe-detail-card" aria-live="polite">
+            <div class="microbe-photo-column">
+              <div class="microbe-photo-frame" id="microbe-photo-frame">
+                <img id="microbe-img" src="./media/microbes/paramecium.webp" alt="" width="640" height="480">
+                <svg id="microbe-overlay-svg" class="microbe-overlay-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+                <span id="microbe-motion-pill" class="motion-pill"></span>
+              </div>
+              <div class="photo-toolbar">
+                <button type="button" id="toggle-annotations-btn" class="chip-toggle" aria-pressed="true">显示特征透视标注</button>
+                <a class="credit-mini-link" href="./credits.html" target="_blank" rel="noopener noreferrer">显微图片来源与许可 ↗</a>
+              </div>
+              <ol id="microbe-annotation-legend" class="annotation-legend"></ol>
+            </div>
+
+            <div class="microbe-info-column">
+              <div class="microbe-title-bar">
+                <div>
+                  <span id="microbe-category" class="microbe-cat"></span>
+                  <h3 id="microbe-title"></h3>
+                </div>
+                <span id="microbe-seen-badge" class="seen-pill">已学习 1 / 8</span>
+              </div>
+
+              <div class="info-section">
+                <h4>先看特征（形态 · 颜色 · 运动方式）</h4>
+                <p class="muted-small">勾选你在左边显微照片中确认看到的特征：</p>
+                <div id="microbe-feature-chips" class="feature-check-list"></div>
+              </div>
+
+              <div class="info-section highlight-aqua">
+                <h4>对水质检测有什么启发？</h4>
+                <p id="microbe-inspiration"></p>
+              </div>
+
+              <div class="info-section highlight-emerald">
+                <h4>为什么能这样指示水质？（生物学机理）</h4>
+                <p id="microbe-why"></p>
+              </div>
+
+              <div class="info-section boundary-note">
+                <h4>显微镜观察防坑与结论边界</h4>
+                <p id="microbe-boundary"></p>
+              </div>
+            </div>
+          </article>
+        </div>
+        
+
+        <!-- 3-Question Feature Recognition Mini-Challenge -->
+        <div class="section-block subcard">
+          <h3>30 秒特征辨析快闯关（检验“看特征 想机理”）</h3>
+          <p class="muted-note">遇到绿色细丝怎么区分真核水绵和 <button type="button" class="term" data-term="prokaryote">原核蓝藻</button>？为什么 <button type="button" class="term" data-term="self_purification">生物自净</button> 喜欢看钟虫？试着答完下面 3 题：</p>
+          <div id="p3-quiz-host" class="checks-stack"></div>
+        </div>
+
+        <div class="stage-footer">
+          <button type="button" class="btn-ghost" data-goto-stage="2">返回第 2 步</button>
+          <button type="button" class="btn-primary" data-goto-stage="4">进入第 4 步：天鹅小河选点与假设</button>
+        </div>
+      </section>
+
+      <!-- ==================== PART 4 (32–45 min) ==================== -->
+      <section class="stage-panel" data-panel="4" hidden aria-labelledby="p4-heading">
+        <div class="panel-header">
+          <h2 id="p4-heading">第 4 步 · 采样与提出假设（港科广红鸟广场—天鹅小河地图）</h2>
+          <p class="panel-lead">请先核对本机小组名称，在动态地图上点击候选点位（点位 1～6）认领，记录到场核实环境并提出假设。</p>
+        </div>
+
+        <!-- Machine / Group Identity Strip -->
+        <div class="identity-strip subcard">
+          <div class="identity-fields">
+            <div class="form-field compact">
+              <label for="group-label-input">本机小组号 / 实验台编号</label>
+              <input id="group-label-input" type="text" maxlength="24" placeholder="例如：第2组 或 3号显微镜台">
+            </div>
+            <div class="form-field compact">
+              <label for="holder-name-input">组内代号</label>
+              <input id="holder-name-input" type="text" maxlength="32" placeholder="例如：观察员 A">
+            </div>
+          </div>
+          <div class="sync-indicator-box">
+            <span id="sse-status-pill" class="sync-pill" data-sync="connecting">个人采样地图</span>
+            <span id="round-label" class="muted-small">第 1 轮课堂采样</span>
+          </div>
+        </div>
+
+        <!-- Eco-Zone Filter Pills + Animated Swan River Map + Live Roster -->
+        <div class="map-workspace-grid">
+          <div class="map-main-col">
+            <div class="zone-filter-bar" role="group" aria-label="按候选生态观察分区高亮地图点位">
+              <span class="filter-label">高亮候选分区：</span>
+              <button type="button" class="zone-pill" data-zone-filter="" aria-pressed="true">全部点位 (6)</button>
+              <button type="button" class="zone-pill zone-pill--sediment" data-zone-filter="sediment" aria-pressed="false">泥沙/沉积物较多 (点位1, 3)</button>
+              <button type="button" class="zone-pill zone-pill--algae" data-zone-filter="algae" aria-pressed="false">附着藻类/苔藓较多 (点位2, 6)</button>
+              <button type="button" class="zone-pill zone-pill--clear" data-zone-filter="clear" aria-pressed="false">相对清澈水域 (点位4, 5)</button>
+            </div>
+
+            <!-- Animated Illustrated Map Host -->
+            <div id="swan-river-map-host" class="swan-river-map-host"></div>
+            <p id="map-action-toast" class="feedback-box" role="status"></p>
+          </div>
+
+          <!-- Right Column: Selected Spot Inspector & Full Class Live Ownership Roster -->
+          <aside class="map-side-col">
+            <div id="spot-action-card" class="subcard spot-action-card">
+              <p class="muted-small">点击左侧动态地图上的任意水滴点位（点位1～点位6），查看微环境提示并认领。</p>
+            </div>
+
+            <div class="subcard roster-card">
+              <div class="roster-head">
+                <h3>采样点位一览</h3>
+                <span id="claimed-counter" class="badge-pill">已认领 0 / 6</span>
+              </div>
+              <ul id="class-roster-list" class="roster-list" aria-live="polite"></ul>
+
+              <details class="teacher-unlock-drawer">
+                <summary>教师课堂点位管理（解锁 / 新班级重置）</summary>
+                <div class="teacher-unlock-body">
+                  <div class="form-field compact">
+                    <label for="teacher-code-input">教师管理口令</label>
+                    <input id="teacher-code-input" type="password" autocomplete="off" placeholder="输入 TEACHER 口令">
+                  </div>
+                  <div class="teacher-btn-row">
+                    <select id="teacher-unlock-select" aria-label="选择要单独释放的点位">
+                      <option value="spot-1">释放 点位1 河道上游</option>
+                      <option value="spot-2">释放 点位2 连桥下缓流区</option>
+                      <option value="spot-3">释放 点位3 中段转弯岸边</option>
+                      <option value="spot-4">释放 点位4 行政楼前下游</option>
+                      <option value="spot-5">释放 点位5 红鸟广场环形水域</option>
+                      <option value="spot-6">释放 点位6 红鸟广场外围浅水区</option>
+                    </select>
+                    <button type="button" id="teacher-unlock-one-btn" class="btn-ghost">释放该点位</button>
+                  </div>
+                  <button type="button" id="teacher-reset-all-btn" class="btn-danger-outline">开启新班级场次（清空全班点位与盲投）</button>
+                  <p id="teacher-manage-status" class="muted-small" role="status"></p>
+                </div>
+              </details>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Step 4A & 4B: Field Environment Verification & Inquiry Hypothesis Builder -->
+        <section id="field-hypothesis-panel" class="section-block subcard accent-border" aria-labelledby="hyp-heading">
+          <div class="subcard-head">
+            <div>
+              <h3 id="hyp-heading">本组采样点现场环境核实与研究假设</h3>
+              <p id="hyp-spot-banner" class="muted-note">请先在上方天鹅小河地图认领一个空闲点位，再填写本组现场核实记录与假设。</p>
+            </div>
+            <span id="p4-lock-stamp" class="stamp-badge" hidden>假设已就位 · 待上镜</span>
+          </div>
+
+          <div class="hyp-two-col">
+            <!-- 4A: On-Site Verification -->
+            <div class="hyp-col">
+              <h4>A. 记录采样点环境特征（对比地图候选推测 vs 现场实况）</h4>
+              <div class="form-field">
+                <label for="env-matches-select">现场实况与地图候选推测一致吗？</label>
+                <select id="env-matches-select">
+                  <option value="现场核实与地图推测基本一致">现场核实与地图候选推测基本一致</option>
+                  <option value="现场实况与地图推测有差异（见补充说明）">现场实况与地图推测有明显差异（天气/水流变化等）</option>
+                  <option value="尚未到水边，先按现场采样水瓶外观记录">在实验室按采回原水瓶与采样位置记录</option>
+                </select>
+              </div>
+              <div class="env-select-grid">
+                <div class="form-field">
+                  <label for="env-turbidity-select">水色与泥沙沉积</label>
+                  <select id="env-turbidity-select">
+                    <option value="相对清澈透明、能看清底部">相对清澈透明、能看清底部</option>
+                    <option value="微黄绿、有少量悬浮细屑">微黄绿、有少量悬浮细屑</option>
+                    <option value="细沙/淤泥沉积明显、底质较浑">细沙/淤泥沉积明显、底质较浑</option>
+                    <option value="水色偏浓绿或表面有浮膜">水色偏浓绿或表面有浮膜</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="env-light-select">光照条件</label>
+                  <select id="env-light-select">
+                    <option value="开阔阳光直射">开阔阳光直射</option>
+                    <option value="树荫或岸边半遮光">树荫或岸边半遮光</option>
+                    <option value="连桥下光照较弱/阴湿">连桥下光照较弱/阴湿</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="env-flow-select">水流状态</label>
+                  <select id="env-flow-select">
+                    <option value="缓流岸边或转弯内侧沉积区">缓流岸边或转弯内侧沉积区</option>
+                    <option value="河面开阔、流动性较好">河面开阔、流动性较好</option>
+                    <option value="红鸟广场环形循环流动水景">红鸟广场环形循环流动水景</option>
+                    <option value="几乎静止的浅水边缘">几乎静止的浅水边缘</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="env-algae-select">附着藻类 / 苔藓与水草</label>
+                  <select id="env-algae-select">
+                    <option value="石面/台阶有明显绿色绒状或丝状藻附着">石面/台阶有明显绿色绒状或丝状藻附着</option>
+                    <option value="岸边有水草与落叶腐殖碎屑">岸边有水草与落叶腐殖碎屑</option>
+                    <option value="石面干净，几乎无可见藻类苔藓">石面干净，几乎无可见藻类苔藓</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-field">
+                <label for="env-note-input">现场补充细节（选填，如气味、水温手感、吸样具体水层）</label>
+                <input id="env-note-input" type="text" maxlength="300" placeholder="例如：用滴管贴着桥下潮湿石面绒状绿苔边缘吸取了 2 mL 水样">
+              </div>
+              <div class="form-field">
+                <label for="field-photo-input">现场环境照留存（选填，保存在本浏览器，最多 2 张）</label>
+                <input id="field-photo-input" type="file" accept="image/*">
+                <div id="field-photo-grid" class="photo-grid" hidden></div>
+                <p id="field-photo-error" class="inline-status error" role="status"></p>
+              </div>
+            </div>
+
+            <!-- 4B: 3-Part Inquiry Hypothesis Builder -->
+            <div class="hyp-col">
+              <h4>B. 提出可探究的研究问题与假设（AI 导师启发，不代写）</h4>
+              <div class="form-field">
+                <label for="hyp-compare-select">① 选择一个跨生境对照参考点（可与选了该点的同学组互相对比！）</label>
+                <select id="hyp-compare-select"></select>
+              </div>
+              <div class="form-field">
+                <label for="hyp-question-input">② 我们的研究问题（具体到微环境对比与观察对象）</label>
+                <textarea id="hyp-question-input" rows="2" maxlength="320" placeholder="例如：与行政楼前相对清澈水域（点位4）相比，连桥下缓流石面（点位2）的水样中是否更容易观察到丝状藻类或固着型纤毛虫？"></textarea>
+              </div>
+              <div class="form-field">
+                <label for="hyp-organisms-input">③ 我们预测显微镜下更容易看到哪类特征的生物？（可点快捷标签加入）</label>
+                <div id="organism-quick-chips" class="quick-chip-row"></div>
+                <input id="hyp-organisms-input" type="text" maxlength="180" placeholder="例如：硅藻、水绵等附着藻类，以及滤食细菌的钟虫">
+              </div>
+              <div class="form-field">
+                <label for="hyp-reasoning-input">④ 为什么这样预测？（把左侧现场环境特征与第 3 步的生物习性机理连起来）</label>
+                <textarea id="hyp-reasoning-input" rows="3" maxlength="500" placeholder="例如：因为桥下流速较慢、不易把丝状或有柄生物冲走，且石面湿润有附着基质与有机碎屑，既适合硅藻/绿藻附着，也能为钟虫提供细菌口粮和溶氧。"></textarea>
+              </div>
+
+              <div class="action-bar">
+                <button type="button" id="p4-ask-coach-btn" class="btn-secondary">请 Dr. Pipette 点评假设逻辑</button>
+                <button type="button" id="p4-lock-verify-btn" class="btn-primary">确认现场记录并锁定假设</button>
+              </div>
+              <p id="p4-submit-status" class="inline-status" role="status"></p>
+              <div id="p4-coach-reply" class="coach-bubble" hidden role="status"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Ready Handoff Summary Card for Part 5 -->
+        <section id="handoff-summary-card" class="section-block subcard handoff-card" hidden aria-live="polite">
+          <div class="handoff-inner">
+            <div>
+              <span class="badge-pill">前四部分探究准备就绪</span>
+              <h3 id="handoff-title">采样点与研究假设已锁定，准备进入显微镜观察！</h3>
+              <p id="handoff-summary-text"></p>
+            </div>
+            <div class="handoff-actions">
+              <button type="button" id="export-notes-btn" class="btn-secondary">导出前四步探究记录 (.md)</button>
+              <button type="button" id="record-completion-btn" class="btn-primary">保存本机进度</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="stage-footer">
+          <button type="button" class="btn-ghost" data-goto-stage="3">返回第 3 步回看生物图鉴</button>
+          <div class="to-lab"><span id="lab-hint" class="muted-small">完成采样后，请准备好显微照片或视频。</span>
+          <button type="button" class="btn-primary" id="to-lab" data-goto-stage="5">采样已完成，进入第 5 步</button></div>
+        </div>
+      </section>
+      <section class="stage-panel" data-panel="5" hidden aria-labelledby="p5-heading">
+        <div class="lab-heading">
+          <div><h2 id="p5-heading">第 5 步 · 显微观察与 AI 识别</h2>
+          <p>选取一个清晰视野，先说说你的发现，再核对 AI 提出的判断依据。</p></div>
+          <span class="lab-site" id="lab-site"></span>
+        </div>
+        <section id="field-lab" aria-label="显微观察工作台" class="field-lab"></section>
+        <div class="stage-footer">
+          <button type="button" class="btn-ghost" data-goto-stage="4">回看采样与假设</button>
+          <button type="button" class="btn-ghost" data-goto-stage="3">对照生物图鉴</button>
+        </div>
+      </section>
+    </section>
+    <p id="ai-status" role="note">课堂问答和选中的显微画面将通过 DMXAPI 发送给 Gemini。请勿提交姓名、人脸等个人信息。学习进度仅保存在当前浏览器。</p>
+  </main>
+
+  <!-- Glossary Modal -->
+  <dialog id="glossary-dialog" class="modal-dialog" aria-labelledby="glossary-title">
+    <div class="modal-head">
+      <h2 id="glossary-title">水质与微观生态核心术语</h2>
+      <button type="button" id="glossary-close-btn" class="icon-close" aria-label="关闭术语表">×</button>
+    </div>
+    <dl id="glossary-list" class="glossary-dl"></dl>
+  </dialog>
+
+  <!-- Photo Preview Modal (reused by observation-photos.js) -->
+  <dialog id="photo-dialog" class="modal-dialog photo-modal" aria-label="现场观察照片预览">
+    <div class="modal-head">
+      <strong id="photo-dialog-caption">观察照片</strong>
+      <button type="button" id="photo-dialog-close" class="icon-close" aria-label="关闭大图">×</button>
+    </div>
+    <div class="photo-modal-body">
+      <img id="photo-dialog-image" alt="观察照片大图">
+    </div>
+  </dialog>
+</body>
+</html>
