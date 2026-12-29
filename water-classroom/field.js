@@ -192,10 +192,10 @@ export function mountLab(host,request,onIdentify){
     <div class="lab-welcome"><b>你看到了什么？</b><p>它是单独出现，还是几个排在一起？留意形状、颜色和相对位置，想想还有什么细节看不清。</p></div>
     <form>
       <label class="fl-note">你的观察或问题（选填）<input maxlength="240" placeholder="例如，中央四个小格是同一个群体吗？"></label>
-      <div class="fl-actions"><button class="fl-ai" type="submit" disabled>请 Gemini 识别</button><button class="fl-save" type="button" hidden>保存问答记录</button></div>
+      <div class="fl-actions"><button class="fl-ai" type="submit" disabled>请 DeepSeek 识别</button><button class="fl-save" type="button" hidden>保存问答记录</button></div>
     </form>
     <p class="lab-request" role="status"></p>
-    <p class="fl-privacy">点击识别或追问时，所选画面和相关问答才会通过 DMXAPI 发给 Gemini。请裁去姓名和人脸。整段视频和声音不会上传。</p>
+    <p class="fl-privacy">点击识别或追问时，所选画面和相关问答才会通过 DMXAPI 发给 DeepSeek。请裁去姓名和人脸。整段视频和声音不会上传。</p>
    </section>
  </div>
  <div class="lab-conclusion"><strong>回到最初的猜想</strong><p>把 AI 提出的候选与图鉴对照。记下一条能在画面中核实的证据和一个仍不确定的地方。只凭一张照片不能判断整体水质。</p></div>`;
@@ -204,7 +204,7 @@ export function mountLab(host,request,onIdentify){
  const chosen=()=>frames.filter(f=>!f.omit);
  function update(){
    cloud.disabled=busy||!chosen().length;
-   cloud.textContent=busy?'正在处理…':turns.length?'继续追问':'请 Gemini 识别';
+   cloud.textContent=busy?'正在处理…':turns.length?'继续追问':'请 DeepSeek 识别';
    note.readOnly=busy;
    note.placeholder=turns.length?'例如，哪些特征还需要补拍？':'例如，中央四个小格是同一个群体吗？';
    q('.lab-welcome').hidden=!!turns.length;
@@ -267,11 +267,11 @@ export function mountLab(host,request,onIdentify){
    e.preventDefault();if(cloud.disabled)return;
    const question=note.value.trim();
    if(turns.length&&!question){status.textContent='请输入你想追问的问题。';note.focus();return}
-   const v=revision;busy=true;update();note.blur();status.textContent='Gemini 正在查看所选画面，请稍候…';
+   const v=revision;busy=true;update();note.blur();status.textContent='DeepSeek 正在查看所选画面，请稍候…';
    const started=Date.now();
    const waiting=setInterval(()=>{
      if(v!==revision){clearInterval(waiting);return}
-     status.textContent='Gemini 正在查看画面 · 已等 '+Math.round((Date.now()-started)/1000)+' 秒，请勿重复提交。';
+     status.textContent='DeepSeek 正在查看画面 · 已等 '+Math.round((Date.now()-started)/1000)+' 秒，请勿重复提交。';
    },1000);
    try{
      const result=await request('/api/water/identify',{method:'POST',body:{frames:chosen().map(f=>f.url.split(',')[1]),question,turns:turns.slice(-2)}});
@@ -279,7 +279,7 @@ export function mountLab(host,request,onIdentify){
      if(!result.reply)throw Error('没有收到答复，请重试。');
      const reply=result.reply.replace(/\*\*/g,'');
      if(question)say('我',question);
-     say('Gemini · '+result.model,reply);turns.push({question,reply});note.value='';status.textContent='可以针对同一画面继续追问。切换画面或刷新前，请先保存记录。';
+     say('DeepSeek · '+result.model,reply);turns.push({question,reply});note.value='';status.textContent='可以针对同一画面继续追问。切换画面或刷新前，请先保存记录。';
      onIdentify();
      if(matchMedia('(max-width:760px)').matches){
        log.scrollTop=log.lastElementChild.offsetTop-log.offsetTop;
