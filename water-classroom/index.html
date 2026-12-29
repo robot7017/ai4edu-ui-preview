@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="referrer" content="no-referrer">
-  <script defer src="./class-links.js?build=spots1"></script>
+  <script defer src="./class-links.js?build=lab6"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fafbf8">
   <meta name="robots" content="noindex,nofollow">
@@ -11,11 +11,12 @@
   <link rel="icon" href="./favicon.svg">
   <link rel="stylesheet" href="./water-microscope.css">
   <link rel="stylesheet" href="./water-microscope-guided.css">
-  <script type="module" src="./water-microscope-guided.js?build=dialogue4"></script>
+  <script type="module" src="./water-microscope-guided.js?build=lab6"></script>
   <link rel="stylesheet" href="./field.css">
   <link rel="stylesheet" href="./studio.css?build=conn1">
   <link rel="stylesheet" href="./language.css?build=gzbi1">
   <link rel="stylesheet" href="./p1-practice.css?build=gzbi4">
+  <link rel="stylesheet" href="./lab-work.css?build=lab6">
   <link rel="stylesheet" href="./speech-input.css?build=voice1">
   <script type="module" src="./speech-input.js?build=voice1"></script>
 </head>
@@ -96,7 +97,7 @@
         <button type="button" class="stage-tab" data-stage="3" data-locked="true">
           <span class="stage-num">3</span>
           <span class="stage-meta">
-            <strong data-short="图鉴">生物图鉴</strong>
+            <strong data-short="样本">课堂样本</strong>
             <small id="tab-sub-3">待完成第 2 步后解锁</small>
           </span>
         </button>
@@ -159,7 +160,7 @@
                 <p id="sample-b-obs" class="obs-caption"></p>
               </article>
             </div>
-            <p id="p1-lens-clue" class="lens-clue-callout" aria-live="polite"></p>
+
           </div>
 
           <div class="subcard" id="p1-vote-card" data-step-focus="true">
@@ -373,7 +374,7 @@
           <button type="button" class="btn-ghost" data-goto-stage="1">返回第 1 步</button>
           <div class="footer-right-cluster">
             <span id="p2-footer-hint" class="muted-small">完成情景问答、沙盘探索与两句思辨后解锁第 3 步。</span>
-            <button type="button" id="p2-next-stage-btn" class="btn-primary" data-goto-stage="3" disabled>进入第 3 步：4 份课堂样本与 8 种生物图鉴</button>
+            <button type="button" id="p2-next-stage-btn" class="btn-primary" data-goto-stage="3" disabled>进入第 3 步 · 课堂样本</button>
           </div>
         </div>
       </section>
@@ -382,81 +383,21 @@
       <section class="stage-panel" data-panel="3" hidden aria-labelledby="p3-heading">
         <div class="panel-header">
           <div class="title-with-rule">
-            <h2 id="p3-heading">第 3 步 · 课堂样本与池塘生物图鉴</h2>
+            <h2 id="p3-heading">第 3 步 · 课堂样本</h2>
             <span class="golden-rule-pill">先看特征，再认名字</span>
           </div>
         </div>
 
-        <div class="novice-guide-bar" id="p3-guide-bar" aria-live="polite">
-          <div class="novice-guide-main">
-            <span id="p3-guide-kicker" class="start-here-badge">从这里开始</span>
-            <p id="p3-guide-text" class="novice-guide-text">点击下方生物头像切换图卡，只记核心「形态特征 + 水质启发」（至少浏览 3 种生物解锁第 4 步）；深层原因与防坑指南可按需点开。</p>
-          </div>
-          <span id="microbe-seen-badge" class="seen-pill">已浏览 1 / 8</span>
-        </div>
-
         <div class="microbe-explorer">
-          <div class="field-title"><strong>课堂样本</strong><span>点开图卡，看实拍和高清对照图</span></div>
+          <p class="sample-intro">点开照片或视频，和下方的高清图对比。</p>
           <div id="sample-options"></div>
-          <div class="field-title"><strong>常见生物图鉴</strong><span>8 种生物 · 点击查看结构标注</span></div>
-          <div id="microbe-grid" class="microbe-thumb-grid" role="listbox" aria-label="点击切换 8 种池塘常见生物"></div>
-
-          <article class="microbe-detail-card concise-microbe-card" aria-live="polite">
-            <div class="microbe-photo-column">
-              <div class="microbe-photo-frame">
-                <img id="microbe-img" src="./media/microbes/paramecium.webp" alt="" width="640" height="480">
-                <svg id="microbe-overlay-svg" class="microbe-overlay-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
-                <span id="microbe-motion-pill" class="motion-pill"></span>
-              </div>
-              <div class="photo-toolbar">
-                <button type="button" id="toggle-annotations-btn" class="chip-toggle" aria-pressed="true">隐藏结构标注</button>
-                <a class="credit-mini-link" href="./credits.html" target="_blank" rel="noopener noreferrer">图片来源与许可 ↗</a>
-              </div>
-              <ol id="microbe-annotation-legend" class="annotation-legend compact-legend"></ol>
-            </div>
-
-            <div class="microbe-info-column concise-info-col">
-              <div class="microbe-title-bar">
-                <div>
-                  <h3 id="microbe-title"></h3>
-                  <p id="microbe-tagline" class="microbe-tagline"></p>
-                </div>
-              </div>
-
-              <div class="concise-bullet-box">
-                <h4>形态与运动特征（记住这 3 点）</h4>
-                <ul id="microbe-features-list" class="crisp-bullets"></ul>
-              </div>
-
-              <div class="concise-bullet-box highlight-aqua">
-                <h4>水质检测启发</h4>
-                <ul id="microbe-inspirations-list" class="crisp-bullets"></ul>
-              </div>
-
-              <div class="ondemand-btn-row">
-                <button type="button" id="btn-toggle-why" class="btn-ondemand" aria-expanded="false">为什么它可以指示水质？ ▼</button>
-                <button type="button" id="btn-toggle-pitfall" class="btn-ondemand btn-ondemand--amber" aria-expanded="false">显微镜观察防坑指南 ▼</button>
-              </div>
-
-              <div id="drawer-why" class="ondemand-drawer highlight-emerald" hidden>
-                <strong>深层生物学原因</strong>
-                <p id="microbe-why-text"></p>
-              </div>
-
-              <div id="drawer-pitfall" class="ondemand-drawer boundary-note" hidden>
-                <strong>观察与辨析防坑提醒</strong>
-                <p id="microbe-pitfall-text"></p>
-              </div>
-            </div>
-          </article>
+          <p class="sample-end">更多生物等待你来解锁</p>
         </div>
-        
-
         <div class="stage-footer">
           <button type="button" class="btn-ghost" data-goto-stage="2">返回第 2 步</button>
           <div class="footer-right-cluster">
-            <span id="p3-footer-hint" class="muted-small">请点击上方生物头像至少浏览 3 种常见生物后再去选点采样。</span>
-            <button type="button" id="p3-next-stage-btn" class="btn-primary" data-goto-stage="4" disabled>进入第 4 步：天鹅小河选点与实验设计</button>
+
+            <button type="button" id="p3-next-stage-btn" class="btn-primary" data-goto-stage="4" disabled>第 4 步 · 选点与实验设计</button>
           </div>
         </div>
       </section>
@@ -483,7 +424,7 @@
           <div class="identity-fields">
             <div class="form-field compact">
               <label for="group-label-input">本组组号（必选）</label>
-              <select id="group-label-input" required aria-describedby="spot-sync-help"><option value="">请选择小组</option><option value="1">第 1 组</option><option value="2">第 2 组</option><option value="3">第 3 组</option><option value="4">第 4 组</option><option value="5">第 5 组</option><option value="6">第 6 组</option></select>
+              <select id="group-label-input" required aria-describedby="group-help spot-sync-help"><option value="">请选择小组</option><option value="1">第 1 组</option><option value="2">第 2 组</option><option value="3">第 3 组</option><option value="4">第 4 组</option><option value="5">第 5 组</option><option value="6">第 6 组</option></select>
             </div>
             <div class="form-field compact">
               <label for="holder-name-input">组内代号（可选，无需实名）</label>
@@ -493,6 +434,7 @@
           <div class="sync-indicator-box">
             <span id="sse-status-pill" class="sync-pill" data-sync="connecting">正在同步全班选点…</span>
             <span id="round-label" class="muted-small">第 1 轮课堂采样</span>
+            <span id="group-help" class="muted-small">按组号共享点位。认领权限保存在当前浏览器，与 IP 无关。</span>
             <span id="spot-sync-help" class="muted-small" role="status">同组选同一组号。每组限一个点，每个点限一组。</span>
           </div>
         </div>
@@ -640,7 +582,7 @@
             </div>
 
             <div class="action-bar">
-              <button type="button" id="p4-lock-verify-btn" class="btn-primary">确认问题与猜想，生成完整实验方案</button>
+              <button type="button" id="p4-lock-verify-btn" class="btn-primary">确认猜想，生成采样清单</button>
               <button type="button" id="export-notes-btn" class="btn-ghost">导出完整方案 (.md)</button>
             </div>
             <p id="p4-submit-status" class="inline-status" role="status"></p>
@@ -652,38 +594,34 @@
           <div class="protocol-sheet-head">
             <div>
               <div class="heading-with-tag">
-                <h3 id="p4-protocol-title">本组完整实验执行方案（可直接按步骤操作）</h3>
-                <span class="stamp-badge">方案已就绪 · 勾选推进实验</span>
+                <h3 id="p4-protocol-title">本组采样清单</h3>
+                <span class="stamp-badge" id="check-progress" role="status"></span>
               </div>
-              <p class="muted-note">以下方案已根据你们认领的天鹅小河点位环境、目标观察生物与实验猜想自动定制，每完成一步可打勾核对：</p>
             </div>
             <div class="protocol-toolbar">
-              <button type="button" id="protocol-export-md-btn" class="btn-primary">下载实验方案 (.md)</button>
-              <button type="button" id="protocol-print-btn" class="btn-ghost">打印 / 存为 PDF</button>
+              <button type="button" id="protocol-export-md-btn" class="btn-primary">下载方案</button>
+              <button type="button" id="protocol-print-btn" class="btn-ghost">打印 / PDF</button>
             </div>
           </div>
-
-          <div id="protocol-overview-host" class="protocol-overview-grid"></div>
 
           <ol id="protocol-steps-host" class="protocol-steps-list" aria-label="分步实验操作指南"></ol>
         </section>
 
         <div class="stage-footer">
-          <button type="button" class="btn-ghost" data-goto-stage="3">返回第 3 步看生物速记卡</button>
-          <div class="to-lab"><span id="lab-hint" class="muted-small">完成采样后，请准备好显微照片或视频。</span>
-          <button type="button" class="btn-primary" id="to-lab" data-goto-stage="5">采样已完成，进入第 5 步</button></div>
+          <button type="button" class="btn-ghost" data-goto-stage="3">返回第 3 步看课堂样本</button>
+          <div class="to-lab"><span id="lab-hint" class="muted-small"></span>
+          <button type="button" class="btn-primary" id="to-lab" data-goto-stage="5">进入第 5 步</button></div>
         </div>
       </section>
       <section class="stage-panel" data-panel="5" hidden aria-labelledby="p5-heading">
         <div class="lab-heading">
-          <div><h2 id="p5-heading">第 5 步 · 显微观察与 AI 识别</h2>
-          <p>选取一个清晰视野，先说说你的发现，再核对 AI 提出的判断依据。</p></div>
+          <h2 id="p5-heading">第 5 步 · 显微观察与 AI 识别</h2>
           <span class="lab-site" id="lab-site"></span>
         </div>
         <section id="field-lab" aria-label="显微观察工作台" class="field-lab"></section>
         <div class="stage-footer">
           <button type="button" class="btn-ghost" data-goto-stage="4">回看采样与假设</button>
-          <button type="button" class="btn-ghost" data-goto-stage="3">对照生物图鉴</button>
+          <button type="button" class="btn-ghost" data-goto-stage="3">对照课堂样本</button>
         </div>
       </section>
     </section>

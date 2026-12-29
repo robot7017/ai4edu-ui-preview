@@ -1,3 +1,4 @@
+import {bindNotebook} from './sample-notebook.js?build=lab6';
 // Course field specimens. These are working identifications, not species determinations.
 export const FIELD = [
  {id:'disc',name:'盘星藻',latin:'Pediastrum-like',category:'群体绿藻',tagline:'先看外轮廓，再看边缘细胞。',motionBadge:'照片 · 截图裁切',
@@ -33,8 +34,7 @@ export const REFERENCES={
   ['rotifer-1.webp','从身体较宽的头端看向较窄的足端。比例尺仅适用于这张图。','© Michael Plewka 2018 · 课堂提供'],
   ['rotifer-2.webp','留意右侧的纤毛和左侧的趾。实拍中看不清的结构应记作待核对。','Sergii Trofymchuk · Dreamstime 78290727 · 预览图']]
 };
-export function mountReferences(m){
- const mount=document.getElementById('field-refs');
+export function mountReferences(m, mount=document.getElementById('field-refs')){
  if(!mount||mount.dataset.id===m.id)return;
  mount.dataset.id=m.id;
  const make=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;return e};
@@ -53,22 +53,27 @@ export function mountReferences(m){
   pic.src=fieldSource('./media/field/refs/'+file);pic.alt=m.name+' · '+tip;
   zoom.type='button';zoom.append(pic,make('span','放大 ↗'));zoom.onclick=()=>{
    const full=dialog.querySelector('img');full.src=pic.src;full.alt=pic.alt;
-   dialog.querySelector('p').textContent=tip+'  ·  '+author;dialog.showModal()
+   dialog.querySelector('p').textContent=author;dialog.showModal()
   };
   if(link){
    const a=make('a',author);a.href='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(link);a.target='_blank';a.rel='noopener noreferrer';credit.append(a);
    if(license){const b=make('a','许可');b.href=license;b.target='_blank';b.rel='noopener noreferrer';credit.append(' · ',b)}
   }else credit.textContent=author;
-  card.append(zoom,make('figcaption',tip),credit);group.append(card)
+  card.append(zoom,credit);group.append(card)
  }
- const footer=make('div','','rf-foot');
- footer.append(make('span','对照图仅作参考。完成采样后，在第 5 步上传自己的显微画面，或选择这份样本练习。'));mount.append(footer);
+
 }
 function fieldSource(file){return file}
 
 // Field observations belong to existing cards. They never affect course progress.
 export const sampleIds = {'green-algae': ['disc', 'row'], diatom: ['diatom'], rotifer: ['rotifer']};
 
+const waterClue = {
+  "disc": "比较向阳和背阴处的盘星藻群体数。光照和营养盐都能影响生长，看见一团还不能判断水体富营养化。",
+  "row": "在相同数量的视野里，哪处的栅藻更常见？水流和光照也会影响数量，不能直接推算氮磷浓度。",
+  "diatom": "不同硅藻对营养盐的反应不同。比较各点位有哪些硅藻、各占多少，比只找到一枚更有用。",
+  "rotifer": "一些轮虫以微藻为食。哪处轮虫和微藻一起增多？这能提示食物来源的变化，单凭轮虫活跃无法判断水质好坏。"
+};
 export function mountSamples() {
   const host = document.getElementById('sample-options');
   if (host.firstChild) return;
@@ -83,10 +88,9 @@ export function mountSamples() {
     btn.dataset.sample = m.id;
     const cover = document.createElement('div');
     cover.className = 'field-cover';
-    const [file]=REFERENCES[m.id][m.id==='row'?1:0];
     const image=document.createElement('img');
-    image.src=fieldSource('./media/field/refs/'+file);
-    image.alt=m.name+'参考图';
+    image.src=fieldSource(m.photo);
+    image.alt=m.name+'课堂样本';
     cover.append(image);
     const label = document.createElement('strong');
     label.textContent = m.name;
@@ -110,7 +114,7 @@ export function mountSamples() {
       const parent = Object.keys(sampleIds).find(k=>sampleIds[k].includes(m.id));
       document.querySelector('#microbe-grid [data-id="'+parent+'"]')?.click();
       panel.innerHTML = `<div class="sample-view">
-        <div><strong></strong><p></p><p></p></div>
+        <div><strong></strong><p></p></div>
       </div><section class="field-refs" id="field-refs"></section>`;
       const media = document.createElement(m.video ? 'video' : 'img');
       if (m.video) {
@@ -122,10 +126,8 @@ export function mountSamples() {
         media.alt = m.name + '课堂实拍';
       }
       panel.querySelector('.sample-view').prepend(media);
-      panel.querySelector('strong').textContent = m.ask;
-      const [cue, tip] = panel.querySelectorAll('p');
-      cue.textContent = m.whyDeep;
-      tip.textContent = m.pitfallTip;
+      panel.querySelector('strong').textContent = "水质线索 · " + m.name;
+      panel.querySelector('p').textContent = waterClue[m.id];
       mountReferences(m);
       panel.scrollIntoView({behavior:'smooth',block:'start'});
     };
@@ -198,99 +200,6 @@ export function mountLab(host,request,onIdentify){
     <p class="fl-privacy">点击识别或追问时，所选画面和相关问答会发送给第三方 AI 服务处理。请裁去姓名和人脸。整段视频和声音不会上传。</p>
    </section>
  </div>
- <div class="lab-conclusion"><strong>回到最初的猜想</strong><p>把 AI 提出的候选与图鉴对照。记下一条能在画面中核实的证据和一个仍不确定的地方。只凭一张照片不能判断整体水质。</p></div>`;
- const q=s=>host.querySelector(s),input=q('input'),zone=q('.upload-zone'),info=q('.fl-info'),status=q('.lab-request'),log=q('.fl-log'),note=q('.fl-note input'),cloud=q('.fl-ai'),save=q('.fl-save'),clearBtn=q('.fl-clear');
- let frames=[],turns=[],busy=false,revision=0,source='';
- const chosen=()=>frames.filter(f=>!f.omit);
- function update(){
-   cloud.disabled=busy||!chosen().length;
-   cloud.textContent=busy?'正在处理…':turns.length?'继续追问':'开始识别';
-   note.readOnly=busy;
-   note.placeholder=turns.length?'例如，哪些特征还需要补拍？':'例如，中央四个小格是同一个群体吗？';
-   q('.lab-welcome').hidden=!!turns.length;
-   save.hidden=!turns.length;
-   clearBtn.hidden=!frames.length&&!busy;
-   zone.classList.toggle('compact',frames.length>0);
- }
- function forget(){
-   turns=[];log.replaceChildren();note.value='';status.textContent='';
- }
- function clear(){
-   revision++;busy=false;frames=[];input.value='';source='';forget();q('.fl-frames').replaceChildren();
-   info.textContent='请选择显微照片或视频。';update();
- }
- function say(label,content){
-   const p=document.createElement('p'),b=document.createElement('b');
-   b.textContent=label;p.append(b,document.createTextNode(content));log.append(p);log.scrollTop=log.scrollHeight;
- }
- async function preview(src,video,origin){
-   if(turns.length&&!confirm('切换样本会清空当前问答。确定继续吗？')){input.value='';return}
-   clear();source=origin;const version=revision;busy=true;update();info.textContent='正在准备画面…';
-   try{
-    const batch=await framesOf(src,video);if(version!==revision)return;frames=batch;
-    for(const [i,f] of frames.entries()){
-     const pic=new Image(),toggle=document.createElement('button'),caption=document.createElement('span');
-     pic.src=f.url;pic.alt='待辨认画面 '+(i+1);toggle.type='button';toggle.setAttribute('aria-pressed','true');
-     caption.textContent='✓ 已选择 '+(i+1);toggle.append(pic,caption);
-     toggle.onclick=()=>{
-       if(busy)return;
-       if(turns.length&&!confirm("更换所选画面会清空当前问答。确定继续吗？"))return;
-       f.omit=!f.omit;forget();toggle.setAttribute('aria-pressed',String(!f.omit));caption.textContent=(f.omit?'未选择 ':'✓ 已选择 ')+(i+1);
-       info.textContent=chosen().length?'已选择 '+chosen().length+' 帧。画面已改变，将开始新对话。':'请至少选择一帧。';update();
-     };
-     q('.fl-frames').append(toggle);
-    }
-    info.textContent=origin+' · '+(video?'按时间顺序显示 3 帧。点选画面可取消或恢复。':'请确认目标清晰且位于画面中央。单张照片只能判断静态特征。');
-   }catch{if(version===revision)info.textContent='设备无法读取画面。请在相册打开文件，将清晰画面截图后作为照片上传，或换用 MP4 视频。'}
-   finally{if(version===revision){busy=false;update()}}
- }
- async function loadFile(f){
-   if(!f)return;
-   const type=(!f.type||f.type==='application/octet-stream')?({heic:'image/heic',heif:'image/heif',mov:'video/quicktime',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',mp4:'video/mp4',webm:'video/webm'})[f.name.split('.').pop().toLowerCase()]:f.type;
-   if(!f.size||f.size>32*1024*1024||! /^(image\/(png|jpeg|webp|heic|heif)|video\/(mp4|webm|quicktime))$/.test(type)){
-    input.value='';info.textContent=f.size>32*1024*1024?'文件超过 32 MB，请在相册中剪短视频或截取清晰画面。':'文件为空或格式不支持，请换一张照片或一段短视频。';return;
-   }
-   const url=URL.createObjectURL(f);
-   try{await preview(url,type.startsWith('video/'),'本组实拍')}finally{URL.revokeObjectURL(url)}
- }
- input.onchange=()=>loadFile(input.files[0]);
- zone.ondragover=e=>{e.preventDefault();zone.classList.add('over')};
- zone.ondragleave=()=>zone.classList.remove('over');
- zone.ondrop=e=>{e.preventDefault();zone.classList.remove('over');loadFile(e.dataTransfer.files[0])};
- clearBtn.onclick=()=>{if(!turns.length||confirm('清空这份样本及问答记录？'))clear()};host.addEventListener('lab-clear',clear);
- for(const m of FIELD){
-   const button=document.createElement('button');button.type='button';
-   button.textContent=m.name+(m.video?' · 视频':' · 照片');
-   button.onclick=()=>preview(m.video||m.photo,!!m.video,'课堂样本');q('.practice div').append(button);
- }
- q('form').onsubmit=async e=>{
-   e.preventDefault();if(cloud.disabled)return;
-   const question=note.value.trim();
-   if(turns.length&&!question){status.textContent='请输入你想追问的问题。';note.focus();return}
-   const v=revision;busy=true;update();note.blur();status.textContent='生物识别小助手正在查看所选画面，请稍候…';
-   const started=Date.now();
-   const waiting=setInterval(()=>{
-     if(v!==revision){clearInterval(waiting);return}
-     status.textContent='生物识别小助手正在查看画面 · 已等 '+Math.round((Date.now()-started)/1000)+' 秒，请勿重复提交。';
-   },1000);
-   try{
-     const result=await request('/api/water/identify',{method:'POST',body:{frames:chosen().map(f=>f.url.split(',')[1]),question,turns:turns.slice(-2)}});
-     if(v!==revision)return;
-     if(!result.reply)throw Error('没有收到答复，请重试。');
-     const reply=result.reply.replace(/\*\*/g,'');
-     if(question)say('我',question);
-     say('生物识别小助手',reply);turns.push({question,reply});note.value='';status.textContent='可以针对同一画面继续追问。切换画面或刷新前，请先保存记录。';
-     onIdentify();
-     if(matchMedia('(max-width:760px)').matches){
-       log.scrollTop=log.lastElementChild.offsetTop-log.offsetTop;
-       log.scrollIntoView({block:'start',behavior:'smooth'});
-     }
-   }catch(err){if(v===revision)status.textContent=err.message}
-   finally{clearInterval(waiting);if(v===revision){busy=false;update()}}
- };
- save.onclick=()=>{
-   const text=['LabMate · 显微观察记录',source==='课堂样本'?source:document.getElementById('lab-site').textContent,chosen().length+' 帧',log.innerText].join('\n\n');
-   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+text],{type:'text/plain;charset=utf-8'}));a.download='LabMate-显微观察记录.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
- };
- update();
+ <div class="lab-conclusion"><strong>回到最初的猜想</strong><p>把 AI 提出的候选与课堂样本对照。记下一条能在画面中核实的证据和一个仍不确定的地方。只凭一张照片不能判断整体水质。</p></div>`;
+ bindNotebook({host, request, onIdentify, en:false, samples:FIELD, framesOf, mountReferences});
 }

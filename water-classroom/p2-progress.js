@@ -48,7 +48,7 @@ async function riverReply(body,en,ask) {
     const again=previous.some(t=>dilution.test(t));
     // A time scale cannot be inferred from the story alone.
     const fixedRate=/稀释(?:是|总是|一定|肯定|必然|只会|只可能|都会|需要)?(?:慢慢|很慢|很快|很久|瞬间|立刻)|(?:一定|肯定|必然|都会)(?:很快|马上|立刻)被?稀释|dilution (?:always |must |is always |is )(?:slow|fast|instant|immediate|takes)|must (?:quickly|slowly) dilute/i;
-    const safeFlow=usable && !fixedRate.test(answer) && !/必然导致|必然会|肯定会|一定会|certain to harm|will definitely|must be harmed/i.test(answer);
+    const safeFlow=usable && !/补几个字|我猜小鱼会|finish (?:the|this) sentence/i.test(answer) && !fixedRate.test(answer) && !/必然导致|必然会|肯定会|一定会|certain to harm|will definitely|must be harmed/i.test(answer);
     const explains=/(?:浓度|变稀|稀释.{0,6}(?:降低|减少|流速|水量)|冲淡前|水量|流速|接触|停留|暴露|耗氧|消耗.{0,6}氧|恢复|concentration|expos|duration|recover|lower|reduces?|consum\w* oxygen)/i.test(answer);
     const qualifies=/可能|不一定|未必|取决于|要看|如果|也许|不代表|不能保证|不等于|不意味着|may|might|could|depends|not necessarily|can |doesn.t/i.test(answer);
     if (safeFlow && explains && qualifies && (!again || !/先减少|哪类.{0,4}先|which.{0,20}first/i.test(answer))) {
@@ -132,7 +132,7 @@ export function part2Reply(body, en = false, decision = 'local') {
   };
   return {
     ready:true, step_index:2,
-    reply:pick('池塘①里，毒物也会让生物减少。判断水质还要看有哪些生物、各有多少。接着看看图鉴吧。', 'In pond ①, toxins can reduce the count. Check which organisms are present as well as how many. Open the field guide next.')
+    reply:pick('池塘①里，毒物也会让生物减少。判断水质还要看有哪些生物、各有多少。接着看看课堂样本吧。', 'In pond ①, toxins can reduce the count. Check which organisms are present as well as how many. Explore the classroom samples next.')
   };
 }
 

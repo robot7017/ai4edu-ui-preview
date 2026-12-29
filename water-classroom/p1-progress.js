@@ -1,9 +1,9 @@
 // Each clue is an observation idea. Equipment details and counting protocols
 // belong to later activities. Never award a clue for the tutor's words alone.
 const keys = ['physical', 'chemical', 'biological'];
-const physical = /物理|外观|颜色|水色|清[澈亮晰浊]|[混浑]浊|浊度|透明|透光|看得清|泥沙|沙子|杂质|悬浮|漂浮物|沉淀|沉积|颗粒|气味|味道|臭|闻(?!名|新闻)|水温|温度|深浅|肉眼|清水|浑水|清不清|浊不浊|水很脏|[AB]杯?清|混不混|发[黄绿黑]|[很更较太比]清|^[清浑黄绿黑脏]$|\b(?:physical|appearance|clear(?:er|est)?|clarity|murky|mudd(?:y|ier)|dirt|sand|silt|sediment|turbid(?:ity)?|cloud(?:y|ier|iness)|colou?rs?|transparen\w*|smell\w*|odou?r|particles?|temperature|visible|suspended solids?)\b/i;
-const chemical = /化学|成分|酸|碱|试纸|试剂|溶解|溶质|盐|氯|消毒剂|氨氮|氮|磷|含氧|氧气|重金属|有害物|污染物|有毒|毒素|电导|矿物质|\bp\s*h(?![a-z])|\b(?:chemical\w*|acidity|acidic|alkalin\w*|test strips?|litmus|dissolv\w*|solutes?|oxygen|chlorine|ammonia|nitrat\w*|nitrogen|phosph\w*|pollutants?|toxins?|minerals?|salt|salinity|conductivity|tds)\b/i;
-const life = /生物|生命|活[物的体]|细菌|病菌|微[小型]动[物虫]|虫|藻|水草|浮游|物种|菌群|水蚤|小[鱼虾]|鱼类|鱼虾|^鱼$|微小动物|蝌蚪|细胞|小(?:家伙|居民|生灵|动物|生命)|[能会在]动|游[动泳来]|蠕动|\b(?:biolog\w*|living|life|alive|organisms?|micro-?organisms?|microbes?|microbial|bacteria\w*|germs?|alga[el]?|plankton|species|fish|tadpoles?|rotifers?|parameci\w*|diatoms?|scenedesmus|pediastrum|worms?|bugs?|insects?|cells?|creatures?|swim\w*|moving|residents?)\b/i;
+const physical = /泥土|碎屑|眼睛看|冷热|流速|水流|透亮|可见度|透不透|能见度|\b(?:debris|flow rate|visibility)\b|物理|外观|颜色|水色|清[澈亮晰浊]|[混浑]浊|浊度|透明|透光|看得清|泥沙|沙子|杂质|悬浮|漂浮物|沉淀|沉积|颗粒|气味|味道|臭|闻(?!名|新闻)|水温|温度|深浅|肉眼|清水|浑水|清不清|浊不浊|水很脏|[AB]杯?清|混不混|发[黄绿黑]|[很更较太比]清|^[清浑黄绿黑脏]$|\b(?:physical|appearance|clear(?:er|est)?|clarity|murky|mudd(?:y|ier)|dirt|sand|silt|sediment|turbid(?:ity)?|cloud(?:y|ier|iness)|colou?rs?|transparen\w*|smell\w*|odou?r|particles?|temperature|visible|suspended solids?)\b/i;
+const chemical = /杀菌剂|化肥|肥料|农药|杀虫剂|消毒|漂白|毒物|下毒|离子|硬度|\b(?:pesticides?|fertili[sz]ers?|insecticides?|hardness)\b|化学|成分|酸|碱|试纸|试剂|溶解|溶质|盐|氯|消毒剂|氨氮|氮|磷|含氧|氧气|重金属|有害物|污染物|有毒|毒素|电导|矿物质|\bp\s*h(?![a-z])|\b(?:chemical\w*|acidity|acidic|alkalin\w*|test strips?|litmus|dissolv\w*|solutes?|oxygen|chlorine|ammonia|nitrat\w*|nitrogen|phosph\w*|pollutants?|toxins?|minerals?|salt|salinity|conductivity|tds)\b/i;
+const life = /真菌|水绵|浮萍|植物|动物|群落|生态|虾|螺|鱼|\b(?:shrimp|snails?|aquatic plants?|fungi)\b|生物|生命|活[物的体]|细菌|病菌|微[小型]动[物虫]|虫|藻|水草|浮游|物种|菌群|水蚤|小[鱼虾]|鱼类|鱼虾|^鱼$|微小动物|蝌蚪|细胞|小(?:家伙|居民|生灵|动物|生命)|[能会在]动|游[动泳来]|蠕动|\b(?:biolog\w*|living|life|alive|organisms?|micro-?organisms?|microbes?|microbial|bacteria\w*|germs?|alga[el]?|plankton|species|fish|tadpoles?|rotifers?|parameci\w*|diatoms?|scenedesmus|pediastrum|worms?|bugs?|insects?|cells?|creatures?|swim\w*|moving|residents?)\b/i;
 const scope = /显微镜|镜下|显微观察|放大镜|\b(?:microscop\w*|magnifying glass)\b/i;
 const inert = /泥沙|沙子|杂质|石[头子]|颗粒|沉淀|晶体|纤维|塑料|灰尘|\b(?:sand|silt|dirt|sediment|crystals?|dust|plastic|particles?)\b/i;
 const reject = /(?:不想|不需要|不喜欢|没打算|不选|不检测|不考虑|不用|不打算|不要|不必|不能|不去|不靠|不看|不测|不管|忽略|排除|不比较|不观察|不懂|不知道什么|什么是|解释一下|什么意思|是什么东西)|\b(?:ignore|skip|avoid|exclude|never|not using|do not|don['’]t|won['’]t|what is|what are)\b/i;
@@ -34,8 +34,8 @@ export function cluesFor(message, prompt = '', previous = {}) {
     const strip = reagent.test(line);
     const visible = strip ? line.replace(/(?:颜色|变色|发黄|发绿|发黑|colou?rs?)/gi, '') : line;
     if (physical.test(visible) || visibility.test(visible)) found.physical = true;
-    if (strip || chemical.test(line) || contents.test(line)) found.chemical = true;
-    if (life.test(line) || movement.test(line)) found.biological = true;
+    if (strip || /\bDO\b/.test(line) || chemical.test(line) || contents.test(line)) found.chemical = true;
+    if (life.test(line.replace(/杀虫剂|消毒杀菌剂|杀菌剂/g,'')) || movement.test(line)) found.biological = true;
     if (scope.test(line) && !inert.test(text) && !chemical.test(line) &&
         (life.test(context) || (previous.physical && previous.chemical) ||
          /^(?:我想|我会|可以|再|然后|想)?(?:用|拿|通过)?显微镜(?:看|观察|找|检查|对比|比较|$)|\b(?:use|under|with|through) (?:a |the )?microscope\b|^(?:a )?microscope$/i.test(line))) {
@@ -113,8 +113,13 @@ export async function dimensionReply(body, en, ask) {
   // student text for credit, so exclude clarification turns on later requests.
   const remote = await ask({...body, uncovered:known, practice:question?null:practice,
     history:history.filter(t=>t.role!=='user'||!clarification(t.content)).slice(-8)});
-  if (!question && !filler.test(clean(message)) && !reject.test(message) && !/[?？]|什么意思|什么叫|什么是|是什么|什么小居民|what (?:is|are)/i.test(message)) {
-    for (const k of keys) if (remote.uncovered?.[k] === true) known[k] = true;
+  // Accept model suggestions only for a student observation that names a
+  // matching idea. A tutor hint or a high turn count never unlocks a clue.
+  if (!question && !filler.test(clean(message)) && !reject.test(message)) {
+    const evidence = {physical: /透亮|发白|透不透|能见度|悬着|漂着|cloudiness|visibility/i,
+      chemical: /水质检测剂|酸度计|硬度|水垢|含量|盐度|hardness|ion level/i,
+      biological: /有东西在爬|水里有什么在动|小蝌蚪|浮萍|wiggl|ciliat/i};
+    for (const k of keys) if (remote.uncovered?.[k] === true && evidence[k].test(message)) known[k] = true;
   }
   const ready = done(known);
   const reply = (remote.reply?.trim() || '').replace(/,\s*no (?:new|more) questions[.!]?$/i,'.');
@@ -125,7 +130,8 @@ export async function dimensionReply(body, en, ask) {
   // A missing definition can be supplied beside a relevant live
   // follow-up. Keep authored notes visibly distinct from the tutor's words.
   const usefulFollowUp = /[?？]/.test(reply) && !/答对|你已经|已找到|you.ve found|you identified/i.test(reply);
-  const blocked = !reply || premature || recent || hidden || (needsDefinition && !usefulFollowUp);
+  const rush = !ready && /(?:[?？][^?？]*[?？])|(?:答对了|你想到了|你发现了|你已经|correct|you (?:identified|found))/i.test(reply) && (question || /[?？][^?？]*[?？]/.test(reply));
+  const blocked = !reply || premature || recent || hidden || rush || (needsDefinition && !usefulFollowUp);
   const explanation = needsDefinition && !blocked ? term.reply.match(/^[^。.]+[。.]/)?.[0] : '';
   const stuck = filler.test(clean(message)) || /想不出|不知道|不确定|没思路|举个例子|give me an example|no idea/i.test(message);
   const id = next(known);

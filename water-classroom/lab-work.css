@@ -1,0 +1,53 @@
+/* Classroom samples and experiment checklist */
+.sample-intro,.sample-end{font-size:1rem;line-height:1.6;color:var(--muted);margin:0}
+.sample-end{text-align:center;margin:.6rem auto .2rem;color:var(--brand);font-weight:600}
+#sample-options{min-width:0}
+.sample-view strong,.sample-view p,.sample-bar strong,.field-refs small{overflow-wrap:anywhere}
+#sample-options .sample-bar button[aria-expanded=true]{border-color:var(--brand);background:var(--brand-soft);box-shadow:inset 0 0 0 1px var(--brand)}
+#group-help{display:block;flex-basis:100%;line-height:1.55}
+#p4-protocol-card .protocol-sheet-head{align-items:center}
+.protocol-step-item strong{color:var(--brand);font-weight:750}
+#protocol-steps-host .protocol-check-label{display:flex;gap:.65em;align-items:center;min-height:44px;cursor:pointer;overflow-wrap:anywhere}
+#protocol-steps-host .protocol-check-label input{flex:none;accent-color:var(--brand);height:22px;width:22px}
+#protocol-steps-host .protocol-step-item{scroll-margin:95px 0 20px}
+#protocol-steps-host details summary{font-size:.94rem;cursor:pointer;color:var(--brand);padding:.4rem 0}
+#protocol-steps-host .protocol-step-bullets{line-height:1.65;overflow-wrap:anywhere}
+#protocol-steps-host .protocol-step-item[data-checked=true]{background:var(--brand-soft);padding-block:.45rem}
+#protocol-steps-host .protocol-step-item[data-checked=true] .protocol-step-time{display:none}
+#lab-hint:empty{display:none}
+@media screen{#protocol-steps-host .print-step{display:none!important}}
+@media print{#protocol-steps-host details{display:none}#protocol-steps-host .print-step{display:block!important}}
+.lab-sessions,.ref-buttons{display:flex;gap:8px;flex-wrap:wrap;max-width:100%;margin:0 0 14px}
+.lab-sessions[hidden]{display:none}
+.field-lab .lab-sessions button,.field-lab .ref-buttons button,.field-lab .practice button{font-size:.92rem;line-height:1.3;padding:9px 13px;min-height:44px;min-width:0;overflow-wrap:anywhere}
+.field-lab :is(.lab-sessions,.ref-buttons,.practice) button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:white}
+.lab-refs{padding:.35rem 0 .7rem;border-block:1px solid var(--line);margin-top:10px}
+.lab-refs summary{padding:.6rem 0;color:var(--brand);font-weight:650;cursor:pointer}
+.lab-refs .field-refs:empty{display:none}
+.lab-refs .rf-head strong{font-size:1rem}
+.lab-refs .rf-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:10px}
+.lab-refs .rf-grid img{height:165px}
+.lab-refs .rf-grid button{padding:0;border:none;border-radius:0}
+.rf-grid figure small{padding:10px 14px;line-height:1.5}
+.fl-storage{display:block;margin-top:.65rem;color:var(--muted);font-size:.82rem;line-height:1.5}
+.lab-half,.lab-talk,.lab-board,.fl-frames,.sample-view>*{min-width:0}
+@media(max-width:640px){
+  #sample-panel{padding:0 0 10px}
+  .stage-panel .microbe-explorer{gap:8px}
+  #sample-options{padding:.5rem}
+  .sample-view{display:grid;grid-template-columns:minmax(0,1fr);gap:.7rem}
+  .sample-view p{margin:.3em 0;font-size:1rem}
+  .sample-bar strong{font-size:.93rem}
+  .lab-sessions{gap:.38rem}
+  .lab-sessions button{flex:1 1 42%}
+  .protocol-step-top,.protocol-sheet-head{flex-wrap:wrap}
+  #protocol-steps-host .protocol-step-item{padding:12px}
+}
+.protocol-toolbar button{min-height:42px}
+.field-lab .lab-refs{scroll-margin-top:80px}
+.field-lab .fl-storage{overflow-wrap:anywhere}
+@media(max-width:500px){
+  .protocol-toolbar button{font-size:.87rem;padding:.5rem .75rem}
+  .sample-bar button strong{overflow-wrap:anywhere}
+  .lab-refs .ref-buttons button{flex:1 1 42%}
+}

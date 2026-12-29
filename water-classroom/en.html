@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="referrer" content="no-referrer">
-  <script defer src="./class-links.js?build=spots1"></script>
+  <script defer src="./class-links.js?build=lab6"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fafbf8">
   <meta name="robots" content="noindex,nofollow">
@@ -11,11 +11,12 @@
   <link rel="icon" href="./favicon.svg">
   <link rel="stylesheet" href="./water-microscope.css">
   <link rel="stylesheet" href="./water-microscope-guided.css">
-  <script type="module" src="./en-water-microscope-guided.js?build=dialogue4"></script>
+  <script type="module" src="./en-water-microscope-guided.js?build=lab6"></script>
   <link rel="stylesheet" href="./field.css">
   <link rel="stylesheet" href="./studio.css?build=conn1">
   <link rel="stylesheet" href="./language.css?build=gzbi1">
   <link rel="stylesheet" href="./p1-practice.css?build=gzbi4">
+  <link rel="stylesheet" href="./lab-work.css?build=lab6">
   <link rel="stylesheet" href="./speech-input.css?build=voice1">
   <script type="module" src="./speech-input.js?build=voice1"></script>
 </head>
@@ -96,7 +97,7 @@
         <button type="button" class="stage-tab" data-stage="3" data-locked="true">
           <span class="stage-num">3</span>
           <span class="stage-meta">
-            <strong data-short="Guide">Field guide</strong>
+            <strong data-short="Samples">Class samples</strong>
             <small id="tab-sub-3">Unlocks after step 2</small>
           </span>
         </button>
@@ -159,7 +160,7 @@
                 <p id="sample-b-obs" class="obs-caption"></p>
               </article>
             </div>
-            <p id="p1-lens-clue" class="lens-clue-callout" aria-live="polite"></p>
+
           </div>
 
           <div class="subcard" id="p1-vote-card" data-step-focus="true">
@@ -373,7 +374,7 @@
           <button type="button" class="btn-ghost" data-goto-stage="1">Return to Step 1</button>
           <div class="footer-right-cluster">
             <span id="p2-footer-hint" class="muted-small">Complete the scenario Q&amp;A, sandbox exploration, and two critical thinking questions to unlock Step 3.</span>
-            <button type="button" id="p2-next-stage-btn" class="btn-primary" data-goto-stage="3" disabled>Enter Step 3: 4 classroom samples and 8 species field guide</button>
+            <button type="button" id="p2-next-stage-btn" class="btn-primary" data-goto-stage="3" disabled>Step 3 · Classroom samples</button>
           </div>
         </div>
       </section>
@@ -382,81 +383,21 @@
       <section class="stage-panel" data-panel="3" hidden aria-labelledby="p3-heading">
         <div class="panel-header">
           <div class="title-with-rule">
-            <h2 id="p3-heading">Step 3 · Pond life field guide</h2>
+            <h2 id="p3-heading">Step 3 · Classroom samples</h2>
             <span class="golden-rule-pill">Look at features first, then learn names</span>
           </div>
         </div>
 
-        <div class="novice-guide-bar" id="p3-guide-bar" aria-live="polite">
-          <div class="novice-guide-main">
-            <span id="p3-guide-kicker" class="start-here-badge">Start here</span>
-            <p id="p3-guide-text" class="novice-guide-text">Click the species icons below to switch cards and only remember the core “morphological features + water quality clue” (view at least 3 species to unlock Step 4). You can open the deeper reasons and pitfall guide as needed.</p>
-          </div>
-          <span id="microbe-seen-badge" class="seen-pill">Viewed 1 / 8</span>
-        </div>
-
         <div class="microbe-explorer">
-          <div class="field-title"><strong>Classroom sample</strong><span>Open the card to see real photos and high-definition comparison images</span></div>
+          <p class="sample-intro">Open a photo or video and compare it with the reference images.</p>
           <div id="sample-options"></div>
-          <div class="field-title"><strong>Common species field guide</strong><span>8 species · click to view structure labels</span></div>
-          <div id="microbe-grid" class="microbe-thumb-grid" role="listbox" aria-label="Click to switch between 8 common pond species"></div>
-
-          <article class="microbe-detail-card concise-microbe-card" aria-live="polite">
-            <div class="microbe-photo-column">
-              <div class="microbe-photo-frame">
-                <img id="microbe-img" src="./media/microbes/paramecium.webp" alt="" width="640" height="480">
-                <svg id="microbe-overlay-svg" class="microbe-overlay-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
-                <span id="microbe-motion-pill" class="motion-pill"></span>
-              </div>
-              <div class="photo-toolbar">
-                <button type="button" id="toggle-annotations-btn" class="chip-toggle" aria-pressed="true">Hide structure labels</button>
-                <a class="credit-mini-link" href="./en-credits.html" target="_blank" rel="noopener noreferrer">Image source and license ↗</a>
-              </div>
-              <ol id="microbe-annotation-legend" class="annotation-legend compact-legend"></ol>
-            </div>
-
-            <div class="microbe-info-column concise-info-col">
-              <div class="microbe-title-bar">
-                <div>
-                  <h3 id="microbe-title"></h3>
-                  <p id="microbe-tagline" class="microbe-tagline"></p>
-                </div>
-              </div>
-
-              <div class="concise-bullet-box">
-                <h4>Morphology and movement features (remember these 3 points)</h4>
-                <ul id="microbe-features-list" class="crisp-bullets"></ul>
-              </div>
-
-              <div class="concise-bullet-box highlight-aqua">
-                <h4>Water quality testing clue</h4>
-                <ul id="microbe-inspirations-list" class="crisp-bullets"></ul>
-              </div>
-
-              <div class="ondemand-btn-row">
-                <button type="button" id="btn-toggle-why" class="btn-ondemand" aria-expanded="false">Why can it indicate water quality? ▼</button>
-                <button type="button" id="btn-toggle-pitfall" class="btn-ondemand btn-ondemand--amber" aria-expanded="false">Microscope observation pitfall guide ▼</button>
-              </div>
-
-              <div id="drawer-why" class="ondemand-drawer highlight-emerald" hidden>
-                <strong>Deeper biological reasons</strong>
-                <p id="microbe-why-text"></p>
-              </div>
-
-              <div id="drawer-pitfall" class="ondemand-drawer boundary-note" hidden>
-                <strong>Observation and identification pitfall reminders</strong>
-                <p id="microbe-pitfall-text"></p>
-              </div>
-            </div>
-          </article>
+          <p class="sample-end">More pond life awaits your discovery.</p>
         </div>
-        
-
         <div class="stage-footer">
           <button type="button" class="btn-ghost" data-goto-stage="2">Return to Step 2</button>
           <div class="footer-right-cluster">
-            <span id="p3-footer-hint" class="muted-small">Please click the species icons above and view at least 3 common species before choosing a site for sampling.</span>
-            <button type="button" id="p3-next-stage-btn" class="btn-primary" data-goto-stage="4" disabled>Enter Step 4: Swan River site selection and experimental design</button>
+
+            <button type="button" id="p3-next-stage-btn" class="btn-primary" data-goto-stage="4" disabled>Step 4 · Choose a site and plan</button>
           </div>
         </div>
       </section>
@@ -483,7 +424,7 @@
           <div class="identity-fields">
             <div class="form-field compact">
               <label for="group-label-input">Group number (required)</label>
-              <select id="group-label-input" required aria-describedby="spot-sync-help"><option value="">Choose your group</option><option value="1">Group 1</option><option value="2">Group 2</option><option value="3">Group 3</option><option value="4">Group 4</option><option value="5">Group 5</option><option value="6">Group 6</option></select>
+              <select id="group-label-input" required aria-describedby="group-help spot-sync-help"><option value="">Choose your group</option><option value="1">Group 1</option><option value="2">Group 2</option><option value="3">Group 3</option><option value="4">Group 4</option><option value="5">Group 5</option><option value="6">Group 6</option></select>
             </div>
             <div class="form-field compact">
               <label for="holder-name-input">Group code name (optional, no real name needed)</label>
@@ -493,6 +434,7 @@
           <div class="sync-indicator-box">
             <span id="sse-status-pill" class="sync-pill" data-sync="connecting">Connecting to class map…</span>
             <span id="round-label" class="muted-small">Round 1 classroom sampling</span>
+            <span id="group-help" class="muted-small">Group numbers link devices to sites. This browser holds the reservation, regardless of IP.</span>
             <span id="spot-sync-help" class="muted-small" role="status">Use the same group number on all devices in your group. Each group can reserve one site.</span>
           </div>
         </div>
@@ -640,7 +582,7 @@
             </div>
 
             <div class="action-bar">
-              <button type="button" id="p4-lock-verify-btn" class="btn-primary">Confirm question and hypothesis, generate full experiment plan</button>
+              <button type="button" id="p4-lock-verify-btn" class="btn-primary">Confirm and open checklist</button>
               <button type="button" id="export-notes-btn" class="btn-ghost">Export full plan (.md)</button>
             </div>
             <p id="p4-submit-status" class="inline-status" role="status"></p>
@@ -652,38 +594,34 @@
           <div class="protocol-sheet-head">
             <div>
               <div class="heading-with-tag">
-                <h3 id="p4-protocol-title">Your fieldwork plan (can be followed step by step)</h3>
-                <span class="stamp-badge">Plan ready · check off to advance experiment</span>
+                <h3 id="p4-protocol-title">Field checklist</h3>
+                <span class="stamp-badge" id="check-progress" role="status"></span>
               </div>
-              <p class="muted-note">The following plan has been customized automatically based on the Swan River site environment your group claimed, target organisms, and experiment hypothesis. Check off each step after completing it:</p>
             </div>
             <div class="protocol-toolbar">
-              <button type="button" id="protocol-export-md-btn" class="btn-primary">Download experiment plan (.md)</button>
-              <button type="button" id="protocol-print-btn" class="btn-ghost">Print / Save as PDF</button>
+              <button type="button" id="protocol-export-md-btn" class="btn-primary">Save plan (.md)</button>
+              <button type="button" id="protocol-print-btn" class="btn-ghost">Print / PDF</button>
             </div>
           </div>
-
-          <div id="protocol-overview-host" class="protocol-overview-grid"></div>
 
           <ol id="protocol-steps-host" class="protocol-steps-list" aria-label="Step-by-step experiment operation guide"></ol>
         </section>
 
         <div class="stage-footer">
-          <button type="button" class="btn-ghost" data-goto-stage="3">Return to Step 3 to view organism quick notes</button>
-          <div class="to-lab"><span id="lab-hint" class="muted-small">After sampling, please prepare micrographs or videos.</span>
-          <button type="button" class="btn-primary" id="to-lab" data-goto-stage="5">Sampling complete, proceed to Step 5</button></div>
+          <button type="button" class="btn-ghost" data-goto-stage="3">Back to classroom samples</button>
+          <div class="to-lab"><span id="lab-hint" class="muted-small"></span>
+          <button type="button" class="btn-primary" id="to-lab" data-goto-stage="5">Go to Step 5</button></div>
         </div>
       </section>
       <section class="stage-panel" data-panel="5" hidden aria-labelledby="p5-heading">
         <div class="lab-heading">
-          <div><h2 id="p5-heading">Step 5 · Identify your sample with AI</h2>
-          <p>Choose a clear field of view, first describe your findings, then check the AI's proposed evidence.</p></div>
+          <h2 id="p5-heading">Step 5 · Identify your sample with AI</h2>
           <span class="lab-site" id="lab-site"></span>
         </div>
         <section id="field-lab" aria-label="Microscopic observation workstation" class="field-lab"></section>
         <div class="stage-footer">
           <button type="button" class="btn-ghost" data-goto-stage="4">Review sampling and hypothesis</button>
-          <button type="button" class="btn-ghost" data-goto-stage="3">Compare with organism field guide</button>
+          <button type="button" class="btn-ghost" data-goto-stage="3">Compare with classroom samples</button>
         </div>
       </section>
     </section>

@@ -1,11 +1,12 @@
+import {fieldSteps,renderSteps,completed} from './field-steps.js?build=lab6';
 import {createSpotSync} from './spot-sync.js?build=spots1';
-import {dimensionReply, recoverClues} from './p1-progress.js?build=dialogue4';
-import {scenarioReply, recoverScenario, showShortAnswers} from './p2-progress.js?build=dialogue4';
-import {designReply} from './p4-progress.js?build=dialogue3';
+import {dimensionReply, recoverClues} from './p1-progress.js?build=lab6';
+import {scenarioReply, recoverScenario, showShortAnswers} from './p2-progress.js?build=lab6';
+import {designReply} from './p4-progress.js?build=lab6';
 import {renderPractice,checkExampleReply,practiceMessage} from './p1-practice.js?build=gzbi6';
 import {askClassroom} from './en-classroom-request.js?build=dialogue3';
 import {buildPondSandboxSvg,buildStorySvg} from './en-visuals.js?build=gzbi1';
-import {sampleIds, mountSamples, mountLab} from './en-field.js?build=gzbi1';
+import {mountSamples, mountLab} from './en-field.js?build=lab6';
 import {$, node, download, readJSON, writeJSON, storedToken} from './en-experiment-ui.js?build=gzbi1';
 
 import {WATER_TERMS, SAMPLE_INSPECTIONS, POND_SANDBOX_REGIMES} from './en-water-microbes-data.js?build=gzbi1';
@@ -74,11 +75,7 @@ const defaultState = () => ({
       content: "In pond ③, the sample was crowded with organisms. Does a higher count always mean better water quality? Why?"
     }
   ],
-  activeMicrobe: 'paramecium',
-  showAnnotations: true,
-  visitedMicrobes: {paramecium: true},
-  openWhy: false,
-  openPitfall: false,
+  openedSamples: false,
   groupLabel: '',
   holderName: '',
   focusedSpotId: 'spot-2',
@@ -95,6 +92,8 @@ const defaultState = () => ({
   },
   p4History: [],
   siteDrafts: {},
+  designGroup: '',
+  designClaim: '',
   protocolGenerated: false,
   protocolChecks: {}
 });
@@ -137,7 +136,7 @@ function hydrateStudentState(saved) {
   };
   merged.protocolChecks = src.protocolChecks && typeof src.protocolChecks === 'object' ? {...src.protocolChecks} : {};
   merged.designSlots = {...fresh.designSlots, ...(src.designSlots || {})};
-  merged.visitedMicrobes = {...fresh.visitedMicrobes, ...(src.visitedMicrobes || {})};
+  merged.openedSamples=!!(src.openedSamples || src.stage>=3 || Object.keys(src.visitedMicrobes||{}).length>=3);
   if (!Array.isArray(merged.drillQueue) || !merged.drillQueue.length) {
     merged.drillQueue = STARTER_DRILLS.map(q => q.id);
   }
@@ -248,7 +247,9 @@ const SWAN_RIVER_SPOTS = [
 
 const english = document.documentElement.lang.startsWith('en');
 const variant='guided';
-const classKey='labmate.owner.'+variant;
+const lessonRound=new URLSearchParams(location.search).get('round')||'class';
+const roundSuffix=lessonRound==='class'?'':'.'+lessonRound;
+const classKey='labmate.owner.'+variant+roundSuffix;
 const record=readJSON(classKey)||{};
 const cachedSite=record.claim?.id;
 const sync=createSpotSync({
@@ -321,12 +322,12 @@ let swanMap = null;
 let gateNoticeTimer = null;
 
 function isStageUnlocked(stageNum) {
-  if (stageNum === 5) return isStageUnlocked(4) && record.claim?.status==='verified';
+  if (stageNum === 5) return isStageUnlocked(4) && record.claim?.status==='verified' && completed(state);
   if (stageNum <= 1) return true;
   if (stageNum === 2) return !!state.drillCompleted;
   if (stageNum === 3) return !!state.drillCompleted && !!state.p2ReflectDone;
   if (stageNum === 4) {
-    return !!state.drillCompleted && !!state.p2ReflectDone && Object.keys(state.visitedMicrobes).length >= 3;
+    return !!state.drillCompleted && !!state.p2ReflectDone && state.openedSamples;
   }
   return false;
 }
@@ -334,10 +335,10 @@ function isStageUnlocked(stageNum) {
 function showStageGateNotice(targetStage) {
   const box = $('stage-gate-notice');
   const reasons = {
-    5: "First confirm the experiment plan in step 4. After bringing back water samples, you can upload microscope photos or videos.",
+    5: "Finish the checklist in Step 4 first.",
     2: "Vote, suggest three different kinds of evidence, then complete the quiz to unlock Step 2.",
     3: "First finish step 2: complete the sewage scenario Q&A → explore the pond simulation → complete two reflective dialogue lines. Finish to unlock step 3.",
-    4: "First in step 3 click to view at least 3 common aquatic organism feature cards. Then use the clues to choose a site at Swan River and design an experiment."
+    4: "Visit the classroom samples in Step 3 first."
   };
   box.textContent = reasons[targetStage] || "First complete the guided tasks for the current step in order.";
   box.hidden = false;
@@ -353,19 +354,19 @@ function updateStageTabsUI() {
   const s4 = isStageUnlocked(4);
   const lockMap = {1: false, 2: !s2, 3: !s3, 4: !s4, 5: !isStageUnlocked(5)};
   $('to-lab').disabled=lockMap[5];
-  $('lab-hint').textContent=lockMap[5]?"First confirm the experiment plan. After sampling, move on to microscope observation.":"Prepare your group's microscope photo or video.";
+  $('lab-hint').textContent=lockMap[5] && record.claim?.status==='verified' ? "Check off each task first." : '';
   $('tab-sub-5').textContent=lockMap[5]?"Unlock after sampling":state.doneStages?.[5]?"First identification completed":"Upload photo or video";
   const doneMap = {
     1: !!state.drillCompleted,
     2: !!state.p2ReflectDone,
-    3: Object.keys(state.visitedMicrobes).length >= 3 && s3,
+    3: state.openedSamples && s3,
     5: !!state.doneStages?.[5],
     4: record.claim?.status === 'verified'
   };
 
   $('tab-sub-1').textContent = doneMap[1] ? "✓ Three aspects and quiz completed" : "In progress · blind vote reasoning";
   $('tab-sub-2').textContent = lockMap[2] ? "Unlocks after step 1" : doneMap[2] ? "✓ Bioindicator completed" : "Unlocked · Scenario reasoning";
-  $('tab-sub-3').textContent = lockMap[3] ? "Unlocks after step 2" : doneMap[3] ? `✓ Viewed ${Object.keys(state.visitedMicrobes).length}/8 types` : "Unlocked · Feature quick review";
+  $('tab-sub-3').textContent = lockMap[3] ? "After Step 2" : "2 photos · 2 videos";
   $('tab-sub-4').textContent = lockMap[4] ? "Unlocks after step 3" : doneMap[4] ? "✓ Departure plan locked" : "Unlocked · Site claim and guess";
 
   for (const tab of document.querySelectorAll('.stage-tab')) {
@@ -386,6 +387,14 @@ function setStage(stageNum, {scroll = true} = {}) {
   }
   $('stage-gate-notice').hidden = true;
   state.stage = requested;
+  if (requested===3) {
+    state.openedSamples=true;
+    $('p3-next-stage-btn').disabled=false;
+  }
+  if (requested===5) {
+    const c=record.claim;
+    $('field-lab').dispatchEvent(new CustomEvent('lab-context',{detail:[c.round,c.group_label,c.id,c.reservation]}));
+  }
   if (state.stage === 5) $('lab-site').textContent = record.claim ? SWAN_RIVER_SPOTS.find(s=>s.id===record.claim.id)?.code+" · Our group water sample" : "Field water sample";
   if (state.stage !== 3) $('field-clip')?.pause();
   saveLocal();
@@ -454,15 +463,7 @@ function renderLens() {
     progressBadge.textContent = count >= 3 ? "✓ All 3 / 3 dimensions checked" : `Checked ${count} / 3 dimensions`;
   }
 
-  const missingLabels = ['eye', 'swirl', 'close']
-    .filter(k => !state.inspectedLenses[k])
-    .map(k => LENS_BUTTON_LABELS[k]);
-  const clueEl = $('p1-lens-clue');
-  if (clueEl) {
-    clueEl.textContent = missingLabels.length
-      ? 'Still to check — ' + missingLabels.join(' · ')
-      : 'What caught your attention? Cast your first vote below.';
-  }
+
 }
 
 function renderVoteBoard(blindVotes) {
@@ -802,7 +803,7 @@ function renderPart2({scrollTarget = ''} = {}) {
       reflectBadge.dataset.done = 'false';
       $('p2-guide-bar').dataset.complete = 'false';
       $('p2-guide-kicker').textContent = "Current task · 3/3";
-      $('p2-guide-text').textContent = `Discuss both questions to open the field guide. Question ${state.p2ReflectStep} of 2.`;
+      $('p2-guide-text').textContent = `Discuss both questions to open the classroom samples. Question ${state.p2ReflectStep} of 2.`;
       $('p2-step-pill-3').dataset.state = 'active';
       $('p2-footer-hint').textContent = `Sub-step 3 in progress: complete the critical thinking Q&A (${state.p2ReflectStep}/2) to enter step 3.`;
     } else {
@@ -811,7 +812,7 @@ function renderPart2({scrollTarget = ''} = {}) {
       reflectBadge.dataset.done = 'true';
       $('p2-guide-bar').dataset.complete = 'true';
       $('p2-guide-kicker').textContent = "Step 2 completed";
-      $('p2-guide-text').textContent = "You have considered how sampling and water conditions can affect your observations. Next, explore the field guide.";
+      $('p2-guide-text').textContent = "You have considered how sampling and water conditions can affect your observations. Next, explore the classroom samples.";
       $('p2-step-pill-3').dataset.state = 'done';
       $('p2-footer-hint').textContent = "✓ Step 2 fully completed. Click the button to enter step 3!";
     }
@@ -828,101 +829,11 @@ function renderPart2({scrollTarget = ''} = {}) {
   }
 }
 
-/* ==================== PART 3: Concise 8-Organism Flashcards ==================== */
-function renderConciseMicrobes() {
-  const active = CONCISE_MICROBES.find(m => m.id === state.activeMicrobe) || CONCISE_MICROBES[0];
-  state.activeMicrobe = active.id;
-  mountSamples(active.id);
-  state.visitedMicrobes[active.id] = true;
-
-  const grid = $('microbe-grid');
-  grid.replaceChildren();
-  for (const item of CONCISE_MICROBES) {
-    const btn = node('button', 'microbe-thumb-btn');
-    btn.type = 'button';
-    btn.setAttribute('role', 'option');
-    btn.setAttribute('aria-selected', String(item.id === active.id));
-    btn.dataset.visited = state.visitedMicrobes[item.id] ? 'true' : 'false';
-    const img = node('img');
-    img.src = item.photo;
-    img.alt = item.name;
-    img.loading = 'lazy';
-    btn.append(img, node('strong', '', item.name));
-    btn.addEventListener('click', event => {
-      if (event.isTrusted) document.querySelector('.sample-bar [aria-expanded="true"]')?.click();
-      state.activeMicrobe = item.id;
-      state.visitedMicrobes[item.id] = true;
-      state.openWhy = false;
-      state.openPitfall = false;
-      saveLocal();
-      renderConciseMicrobes();
-    });
-    btn.dataset.id = item.id;
-    if (sampleIds[item.id]) btn.dataset.samples = "Real photo";
-    grid.append(btn);
-  }
-
-  const seenCount = Object.keys(state.visitedMicrobes).length;
-  const readyForStage4 = seenCount >= 3;
-
-  $('microbe-img').src = active.photo;
-  $('microbe-img').alt = active.name + "Optical micrograph";
-  $('microbe-motion-pill').textContent = active.motionBadge;
-  $('microbe-title').textContent = `${active.name} (${active.latin})`;
-  $('microbe-tagline').textContent = active.tagline;
-  $('microbe-seen-badge').textContent = `Viewed ${seenCount} / ${CONCISE_MICROBES.length}`;
-
-  if (!readyForStage4) {
-    $('p3-guide-bar').dataset.complete = 'false';
-    $('p3-guide-kicker').textContent = "Current task";
-    $('p3-guide-text').textContent = `Look for a distinctive feature on each card. Open ${3 - seenCount} more to unlock the sampling map.`;
-    $('p3-footer-hint').textContent = `Click to browse ${3 - seenCount} more species to unlock step 4.`;
-  } else {
-    $('p3-guide-bar').dataset.complete = 'true';
-    $('p3-guide-kicker').textContent = "Unlock condition reached";
-    $('p3-guide-text').textContent = `You have explored ${seenCount} of 8 groups. Keep browsing or choose a sampling site at Swan River.`;
-    $('p3-footer-hint').textContent = "✓ You know the common indicator organisms. You can enter step 4 site selection and experiment design!";
-  }
-  $('p3-next-stage-btn').disabled = !readyForStage4;
-  updateStageTabsUI();
-
-  const overlay = $('microbe-overlay-svg');
-  const legend = $('microbe-annotation-legend');
-  overlay.replaceChildren();
-  legend.replaceChildren();
-  $('toggle-annotations-btn').setAttribute('aria-pressed', String(state.showAnnotations));
-  $('toggle-annotations-btn').textContent = state.showAnnotations ? "Hide structure labels" : "Show structure labels";
-  overlay.hidden = !state.showAnnotations;
-  legend.hidden = !state.showAnnotations;
-
-  active.annotations.forEach((anno, idx) => {
-    const num = idx + 1;
-    overlay.append(
-      svgEl('line', {x1: anno.x, y1: anno.y, x2: anno.tx, y2: anno.ty, class: 'anno-line'}),
-      svgEl('circle', {cx: anno.x, cy: anno.y, r: 3.4, class: 'anno-target'}),
-      svgEl('circle', {cx: anno.tx, cy: anno.ty, r: 3.8, class: 'anno-badge-circle'})
-    );
-    const t = svgEl('text', {x: anno.tx, y: anno.ty, class: 'anno-badge-num'});
-    t.textContent = String(num);
-    overlay.append(t);
-
-    const li = node('li');
-    li.append(node('span', 'anno-num-chip', String(num)), node('span', '', anno.label));
-    legend.append(li);
-  });
-
-  $('microbe-features-list').replaceChildren(...active.features.map(f => node('li', '', f)));
-  $('microbe-inspirations-list').replaceChildren(...active.inspirations.map(i => node('li', '', i)));
-
-  $('btn-toggle-why').setAttribute('aria-expanded', String(state.openWhy));
-  $('btn-toggle-why').textContent = state.openWhy ? "Collapse why it can indicate water quality ▲" : "Why can it indicate water quality? ▼";
-  $('drawer-why').hidden = !state.openWhy;
-  $('microbe-why-text').textContent = active.whyDeep;
-
-  $('btn-toggle-pitfall').setAttribute('aria-expanded', String(state.openPitfall));
-  $('btn-toggle-pitfall').textContent = state.openPitfall ? "Collapse microscope pitfall guide ▲" : "Microscope observation pitfall guide ▼";
-  $('drawer-pitfall').hidden = !state.openPitfall;
-  $('microbe-pitfall-text').textContent = active.pitfallTip;
+function renderSamples() {
+  $('sample-options').querySelector('video')?.pause();
+  $('sample-options').replaceChildren();
+  mountSamples();
+  $('p3-next-stage-btn').disabled=!state.openedSamples;
 }
 
 /* ==================== PART 4: Multi-Machine Swan River Map + Guided Design ==================== */
@@ -1001,7 +912,7 @@ function renderPart4DesignProgress() {
 
     $('p4-guide-bar').dataset.complete = 'false';
     $('p4-guide-kicker').textContent = "Final step · 3/3";
-    $('p4-guide-text').textContent = "Observation target, prediction, and cause are all set! Check the group experiment launch task card below, and click confirm question and hypothesis to generate the complete experiment plan.";
+    $('p4-guide-text').textContent = "Check your target, prediction and reason. Confirm to open the checklist.";
     $('p4-step-pill-1').dataset.state = 'done';
     $('p4-step-pill-2').dataset.state = 'done';
     $('p4-step-pill-3').dataset.state = 'active';
@@ -1014,7 +925,7 @@ function renderPart4DesignProgress() {
 
     $('p4-guide-bar').dataset.complete = 'true';
     $('p4-guide-kicker').textContent = "Experiment plan generated";
-    $('p4-guide-text').textContent = `Locked ${myClaim.code} and generated your group's complete experiment execution plan! Follow the 5 steps at the bottom to complete sampling, slide preparation, and microscope verification.`;
+    $('p4-guide-text').textContent = myClaim.code+' · '+"Complete the checklist below in order.";
     $('p4-step-pill-1').dataset.state = 'done';
     $('p4-step-pill-2').dataset.state = 'done';
     $('p4-step-pill-3').dataset.state = 'done';
@@ -1033,19 +944,6 @@ function buildProtocolData() {
   const isLocked = myClaim.status === 'verified' || !!state.protocolGenerated;
   if (!isLocked) return null;
 
-  let matchedMicrobes = CONCISE_MICROBES.filter(m =>
-    targetStr.toLowerCase().includes(m.name.toLowerCase().replace(/s$/, '')) || (m.id === 'green-algae' && /pediastrum|scenedesmus|盘星藻|栅藻/i.test(targetStr))
-  );
-  if (!matchedMicrobes.length) {
-    const fallbackByZone = {
-      sediment: ['paramecium', 'vorticella'],
-      algae: ['diatom', 'vorticella', 'spirogyra'],
-      clear: ['diatom', 'green-algae', 'rotifer']
-    }[myClaim.zone] || ['diatom', 'paramecium'];
-    matchedMicrobes = CONCISE_MICROBES.filter(m => fallbackByZone.includes(m.id));
-  }
-
-  const fastSwimmers = matchedMicrobes.filter(m => ['paramecium', 'euglena', 'rotifer'].includes(m.id));
   const spots = latestSnapshot?.spots || [];
   const compareSpot = spots.find(s => s.id !== myClaim.id && s.zone !== myClaim.zone && s.claimed)
     || spots.find(s => s.id !== myClaim.id && s.zone !== myClaim.zone)
@@ -1058,70 +956,7 @@ function buildProtocolData() {
     ? `${compareSpot.code}「${compareSpot.title.replace("(candidate)", '')}」${compareSpot.claimed ? `(can exchange data with ${compareSpot.holder_display})` : "(cross-habitat control site)"}`
     : "Experimental groups in adjacent flow speed or light zones";
 
-  const microHabitatWhere = matchedMicrobes
-    .map(m => `${m.name} (${m.likelyWhere.replace("Most likely to appear at", '')})`)
-    .join('；');
-
-  const steps = [
-    {
-      key: 'step1_prep',
-      title: "Step 1 · Equipment check, labeling, and group roles",
-      duration: "About 2 minutes",
-      bullets: [
-        `Label containers to avoid mix-ups: prepare 1 clean sampling bottle, attach a ${myClaim.code} · ${groupIdentity} label, and pair it with 2 dedicated Pasteur pipettes. Never mix pipettes from different sampling sites.`,
-        `Set up the microscope station: check the optical microscope (4×, 10×, 40× objectives), 2 clean slides, 2 coverslips, tweezers, and absorbent paper${fastSwimmers.length ? `, and prepare a very small amount of absorbent cotton fibers (used only to slow down the fast-swimming ${fastSwimmers.map(m => m.name).join('、')})` : ''}.`,
-        "Clarify group roles: assign the field water collector, the environment verification recorder, and the microscope slide preparation and focus operator. After returning to the lab, take turns observing and verifying."
-      ]
-    },
-    {
-      key: 'step2_sample',
-      title: `Step 2 · Go to ${myClaim.code}「${spotCleanTitle}」site verification and spot sampling`,
-      duration: "About 6 minutes",
-      bullets: [
-        `Precise location and three environmental checks: arrive at landmark「${myClaim.landmark}」. Do not disturb the water first. Visually verify whether the real site matches your group's expectations (${state.env.turbidity} | ${state.env.light} | ${state.env.algae}) and record any differences.`,
-        `Sampling tips for this site: ${myClaim.sampling_tip}`,
-        `Target the sampling microhabitat of [${targetStr}] : use the dropper close to ${microHabitatWhere} to collect the water sample.`,
-        "Keep organisms alive and avoid sand: leave about 1/3 air space in the sampling bottle to prevent oxygen depletion on the return trip. Never stab the riverbed hard and suck up coarse sand (coarse sand raises the coverslip, making high-power focusing impossible or even crushing the slide)."
-      ]
-    },
-    {
-      key: 'step3_slide',
-      title: "Step 3 · Make a temporary slide (avoid bubbles and slow down fast movers)",
-      duration: "About 3 minutes",
-      bullets: [
-        `Take a high-hit-rate water drop: let the sampling bottle stand for about 30 seconds. Use the dropper close to ${myClaim.zone === 'clear' ? "Surface layer and fine suspended particles" : "Edges of green algal filaments, plant debris, or stone scrapings"} inside the bottle to take 1 drop of water sample and place it in the center of the slide.`,
-        fastSwimmers.length
-          ? `Slow down fast swimmers: before placing the coverslip, use tweezers to gently lay 2–3 very fine cotton fibers into the water drop to trap fast-moving ${fastSwimmers.map(m => m.name).join('、')} in a small grid for easier observation of details.`
-          : "Spread algal clumps: if the water drop contains tangled green algal filaments or debris, gently tease and flatten them with the tip of the tweezers to avoid dark clumps that block light.",
-        "Lower the coverslip at 45°: hold the coverslip with tweezers. Touch one edge to the water drop first, then slowly lower it at a 45° angle to expel air. If too much water overflows, gently absorb it from the side with absorbent paper (do not press the coverslip directly)."
-      ]
-    },
-    {
-      key: 'step4_observe',
-      title: `Step 4 · Graded microscope observation and [${targetStr}] feature verification`,
-      duration: "About 15 minutes · core step",
-      bullets: [
-        "Strictly low power first, high power later: start with the 4× or 10× low-power objective. Adjust the coarse/fine focus knobs to find the focal plane. Slowly scan the whole slide in a zigzag path. When a suspected target is found, always move it to the center of the field of view first, then switch to the 40× high-power objective (never turn the coarse focus knob at this point! Only fine-tune the fine focus and aperture!).",
-        "Rule out false targets in three seconds: ① A round, thick black edge with a bright center is an [air bubble] . ② Small particles jiggling irregularly in place are [Brownian motion debris] . ③ If all particles in the field drift uniformly in the same direction, that is [coverslip water flow] . Look for structural features and self-directed movement first. Do not jump to conclusions!"
-      ],
-      targetCards: matchedMicrobes.map(m => ({
-        name: `${m.name} (${m.latin})`,
-        motion: m.motionBadge,
-        features: m.features.join('；'),
-        pitfall: m.pitfallTip
-      }))
-    },
-    {
-      key: 'step5_verify',
-      title: "Step 5 · Record evidence, test hypotheses, and compare across sites",
-      duration: "About 5 minutes",
-      bullets: [
-        `Collect objective evidence: take at least 2 micrographs of a clear target (for motile organisms, a 5-second video is recommended). Record the abundance level of [${targetStr}]  (large aggregation / scattered few / not found in 2 consecutive slides) and note other organisms present in the field of view.`,
-        `Test your group's starting hypothesis: compare your prediction「${predStr}」and reason「${reasonStr}」. Do the measured evidence support, partially support, or refute the hypothesis?`,
-        `Cross-habitat comparison and second check: compare with ${compareDesc}. If nothing is seen on the first slide, first check whether you only took clear surface water or whether the focus is stuck on the top surface of the coverslip. Take a second slide from the debris edge at the bottom of the bottle to recheck!`
-      ]
-    }
-  ];
+  const steps = fieldSteps(myClaim,groupIdentity,targetStr,english);
 
   return {
     groupIdentity,
@@ -1145,72 +980,13 @@ function renderExperimentProtocol({scrollIntoView = false} = {}) {
   }
   card.hidden = false;
 
-  const overview = $('protocol-overview-host');
-  overview.replaceChildren();
-  const tiles = [
-    ["Lab group and members", plan.groupIdentity, false],
-    ["Sampling site and specific landmark", `${plan.myClaim.code} · ${plan.spotCleanTitle} (${plan.myClaim.landmark})`, false],
-    ["On-site environmental check baseline", `${state.env.turbidity} ｜ ${state.env.light} ｜ ${state.env.algae}`, false],
-    ["Recommended cross-habitat comparison site", plan.compareDesc, false],
-    [
-      "Group inquiry question, prediction, and scientific rationale",
-      ` [Key organism to find] ${plan.targetStr} |  [Predicted phenomenon] ${plan.predStr} |  [Inferred reason] ${plan.reasonStr}`,
-      true
-    ]
-  ];
-  for (const [label, val, wide] of tiles) {
-    const box = node('div', wide ? 'protocol-meta-tile protocol-meta-tile--wide' : 'protocol-meta-tile');
-    box.append(
-      node('span', 'protocol-meta-label', label),
-      node('p', 'protocol-meta-value', val)
-    );
-    overview.append(box);
-  }
-
-  const stepsHost = $('protocol-steps-host');
-  stepsHost.replaceChildren();
-  for (const step of plan.steps) {
-    const checked = !!state.protocolChecks?.[step.key];
-    const li = node('li', 'protocol-step-item');
-    li.dataset.checked = String(checked);
-
-    const top = node('div', 'protocol-step-top');
-    const labelEl = node('label', 'protocol-check-label');
-    const cb = node('input');
-    cb.type = 'checkbox';
-    cb.checked = checked;
-    cb.addEventListener('change', () => {
-      if (!state.protocolChecks) state.protocolChecks = {};
-      state.protocolChecks[step.key] = cb.checked;
-      li.dataset.checked = String(cb.checked);
-      saveLocal();
-    });
-    labelEl.append(cb, node('span', '', step.title));
-    top.append(labelEl, node('span', 'protocol-step-time', step.duration));
-    li.append(top);
-
-    const ul = node('ul', 'protocol-step-bullets');
-    for (const b of step.bullets) {
-      ul.append(node('li', '', b));
-    }
-    li.append(ul);
-
-    if (step.targetCards?.length) {
-      const grid = node('div', 'protocol-target-cards');
-      for (const tc of step.targetCards) {
-        const mini = node('div', 'protocol-target-mini');
-        mini.append(
-          node('strong', '', `Target ID card · ${tc.name} (${tc.motion})`),
-          node('p', '', `Check morphology: ${tc.features}`),
-          node('p', '', `Pitfall warning: ${tc.pitfall}`)
-        );
-        grid.append(mini);
-      }
-      li.append(grid);
-    }
-
-    stepsHost.append(li);
-  }
+  const count=plan.steps.filter(s=>state.protocolChecks[s.key]).length;
+  $('check-progress').textContent=(english?'Completed ':'已完成 ')+count+' / '+plan.steps.length;
+  renderSteps($('protocol-steps-host'),plan,state,english,()=>{
+    saveLocal();
+    renderExperimentProtocol();
+    updateStageTabsUI();
+  });
 
   if (scrollIntoView) {
     card.scrollIntoView({behavior: 'smooth', block: 'start'});
@@ -1297,11 +1073,17 @@ function applySnapshot(snapshot) {
   if (snapshot.synced) {
     const nextId = snapshot.my_claim?.id || '';
     const oldId = state.designSite ?? latestSnapshot?.my_claim?.id ?? cachedSite ?? '';
-    if (oldId !== nextId) {
+    if (oldId && nextId===oldId && state.designClaim && state.designClaim!==snapshot.my_claim.reservation) {
+      // A different reservation of the same physical site is a new experiment.
+      switchDesign('',oldId);
+      switchDesign(nextId,'');
+    } else if (oldId !== nextId) {
       switchDesign(nextId,oldId);
       if(nextId) state.focusedSpotId=nextId;
     }
     state.designSite=nextId;
+    state.designGroup=state.groupLabel;
+    state.designClaim=snapshot.my_claim?.reservation||'';
     if (!snapshot.my_claim || snapshot.my_claim.status !== 'verified') state.protocolGenerated=false;
     if (state.stage===5 && !isStageUnlocked(5)) setStage(4,{scroll:false});
     updateStageTabsUI();
@@ -1338,15 +1120,15 @@ async function refreshState() {
 function mayLeaveSite() {
   if (!document.querySelector('.fl-frames img,.fl-log p')) return true;
   return window.confirm(english
-    ? 'Save your photos and observation notes first. Switching sites clears this preview and its conversation. Continue?'
-    : '换点会清空本次显微画面和识别对话。请先保存照片与问答记录。确认继续吗？');
+    ? 'Switching sites opens a separate workspace. Export any notes you want to keep first. Continue?'
+    : '换点将切换到另一份记录。请先导出需要保留的问答。继续换点吗？');
 }
 
 function switchDesign(nextId,oldId) {
   if (oldId === nextId) return;
   state.siteDrafts ||= {};
-  if (oldId) state.siteDrafts[oldId] = {history: state.p4History, slots: state.designSlots, env: state.env};
-  const draft = state.siteDrafts[nextId];
+  if (oldId) state.siteDrafts[(state.designGroup||state.groupLabel)+'/'+oldId] = {history: state.p4History, slots: state.designSlots, env: state.env};
+  const draft = state.siteDrafts[state.groupLabel+'/'+nextId];
   const fresh = defaultState();
   state.p4History = draft ? [...draft.history] : [];
   state.designSlots = draft ? {...draft.slots} : fresh.designSlots;
@@ -1424,15 +1206,8 @@ function exportGuidedMarkdown() {
     for (const step of plan.steps) {
       const doneMark = state.protocolChecks?.[step.key] ? '[x]' : '[ ]';
       lines.push('', `### ${doneMark} ${step.title} (${step.duration})`);
-      for (const b of step.bullets) {
-        lines.push(`- ${b}`);
-      }
-      if (step.targetCards?.length) {
-        for (const tc of step.targetCards) {
-          lines.push(`  - **${tc.name} (${tc.motion})**`);
-          lines.push(`    - Verify morphology: ${tc.features}`);
-          lines.push(`    - Pitfall reminder: ${tc.pitfall}`);
-        }
+      for (const [i,b] of step.bullets.entries()) {
+        lines.push('- '+(step.bold.includes(i)?'**'+b+'**':b));
       }
     }
   }
@@ -1462,9 +1237,9 @@ async function resetCurrentStudentRecord() {
     renderLens();
     renderPart1();
     renderPart2();
-    renderConciseMicrobes();
+    renderSamples();
     renderChatLog('p4-chat-log', state.p4History);
-    $('field-lab').dispatchEvent(new Event('lab-clear'));
+    $('field-lab').dispatchEvent(new CustomEvent('lab-reset',{detail:lessonRound}));
     setStage(1, {scroll: true});
     applySnapshot(snap);
   } catch (err) {
@@ -1491,7 +1266,7 @@ async function init() {
   if (!me?.profile) return;
 
   studentProfile = me.profile;
-  activeStorageKey = STORAGE_PREFIX + me.profile.id;
+  activeStorageKey = STORAGE_PREFIX + me.profile.id + roundSuffix;
   markExperimentVisited('water-microscope-guided', me.profile.id);
 
   const badge = $('student-badge');
@@ -1797,22 +1572,6 @@ async function init() {
     }
   });
 
-  $('toggle-annotations-btn').addEventListener('click', () => {
-    state.showAnnotations = !state.showAnnotations;
-    saveLocal();
-    renderConciseMicrobes();
-  });
-  $('btn-toggle-why').addEventListener('click', () => {
-    state.openWhy = !state.openWhy;
-    saveLocal();
-    renderConciseMicrobes();
-  });
-  $('btn-toggle-pitfall').addEventListener('click', () => {
-    state.openPitfall = !state.openPitfall;
-    saveLocal();
-    renderConciseMicrobes();
-  });
-
   $('group-label-input').value = state.groupLabel;
   $('holder-name-input').value = state.holderName;
   $('holder-name-input').addEventListener('input', e => { state.holderName = e.target.value; saveLocal(); });
@@ -1976,7 +1735,7 @@ async function init() {
       applySnapshot(snap);
       renderExperimentProtocol({scrollIntoView: true});
 
-      status.textContent = "✓ Questions and hypotheses locked, and the group's exclusive \"Complete experiment execution plan\" has been generated below ↓";
+      status.textContent = "✓ Your checklist is ready.";
     } catch (err) {
       if (err.data?.spots) applySnapshot(err.data);
       if (err.status === 401) $('access-banner').hidden = false;
@@ -2022,7 +1781,7 @@ async function init() {
   syncMissionInputsFromSlots();
   renderPart1();
   renderPart2();
-  renderConciseMicrobes();
+  renderSamples();
   renderChatLog('p4-chat-log', state.p4History);
 
   const validInitialStage = isStageUnlocked(state.stage) ? state.stage : state.stage===5 && isStageUnlocked(4) ? 4 : 1;

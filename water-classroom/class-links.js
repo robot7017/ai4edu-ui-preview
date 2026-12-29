@@ -7,6 +7,10 @@
  for(const link of document.querySelectorAll('a[href^="./"]')){
   const next=new URL(link.href);
   if(next.origin!==root.origin || !['','index.html','water-microscope.html','credits.html','en.html','en-card.html','en-credits.html'].includes(next.pathname.slice(root.pathname.length)))continue;
+  if(here.searchParams.has('v')) {
+    next.searchParams.set('v',here.searchParams.get('v'));
+    link.href=next.href;
+  }
   if(id){
     next.searchParams.set('lesson',id);
     if(here.searchParams.has('round'))next.searchParams.set('round',here.searchParams.get('round'));
@@ -15,7 +19,7 @@
   if(link.classList.contains('language-link'))link.addEventListener('click',e=>{
    const active=document.querySelector('.fl-frames img,.fl-frames button,.fl-log .chat-turn');
    const writing=Array.from(document.querySelectorAll('textarea,input[type=text]')).some(x=>x.value.trim() && document.activeElement===x);
-   if((active||writing) && !confirm(en?'Switching languages will clear the current upload, its chat and unsent text. Save your notes first. Switch now?':'切换语言会清除本次上传的素材、识别对话和未发出的文字。建议先保存记录。仍要切换吗？'))e.preventDefault();
+   if((active||writing) && !confirm(en?'After switching languages, select the same file again to restore its preview. Save any important notes first. Continue?':'切换语言后，实拍预览需要重选原文件。建议先导出重要记录。继续切换吗？'))e.preventDefault();
   });
  }
 })();
