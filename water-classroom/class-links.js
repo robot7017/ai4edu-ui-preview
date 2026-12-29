@@ -7,7 +7,11 @@
  for(const link of document.querySelectorAll('a[href^="./"]')){
   const next=new URL(link.href);
   if(next.origin!==root.origin || !['','index.html','water-microscope.html','credits.html','en.html','en-card.html','en-credits.html'].includes(next.pathname.slice(root.pathname.length)))continue;
-  if(id){next.searchParams.set('lesson',id);link.href=next.href}
+  if(id){
+    next.searchParams.set('lesson',id);
+    if(here.searchParams.has('round'))next.searchParams.set('round',here.searchParams.get('round'));
+    link.href=next.href;
+  }
   if(link.classList.contains('language-link'))link.addEventListener('click',e=>{
    const active=document.querySelector('.fl-frames img,.fl-frames button,.fl-log .chat-turn');
    const writing=Array.from(document.querySelectorAll('textarea,input[type=text]')).some(x=>x.value.trim() && document.activeElement===x);

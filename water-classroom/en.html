@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="referrer" content="no-referrer">
-  <script defer src="./class-links.js?build=gzbi1"></script>
+  <script defer src="./class-links.js?build=spots1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fafbf8">
   <meta name="robots" content="noindex,nofollow">
@@ -11,7 +11,7 @@
   <link rel="icon" href="./favicon.svg">
   <link rel="stylesheet" href="./water-microscope.css">
   <link rel="stylesheet" href="./water-microscope-guided.css">
-  <script type="module" src="./en-water-microscope-guided.js?build=clues2"></script>
+  <script type="module" src="./en-water-microscope-guided.js?build=spots1"></script>
   <link rel="stylesheet" href="./field.css">
   <link rel="stylesheet" href="./studio.css?build=conn1">
   <link rel="stylesheet" href="./language.css?build=gzbi1">
@@ -482,8 +482,8 @@
         <div class="identity-strip subcard">
           <div class="identity-fields">
             <div class="form-field compact">
-              <label for="group-label-input">Local group number / lab bench</label>
-              <input id="group-label-input" type="text" maxlength="24" placeholder="Example: Group 2">
+              <label for="group-label-input">Group number (required)</label>
+              <select id="group-label-input" required aria-describedby="spot-sync-help"><option value="">Choose your group</option><option value="1">Group 1</option><option value="2">Group 2</option><option value="3">Group 3</option><option value="4">Group 4</option><option value="5">Group 5</option><option value="6">Group 6</option></select>
             </div>
             <div class="form-field compact">
               <label for="holder-name-input">Group code name (optional, no real name needed)</label>
@@ -491,8 +491,9 @@
             </div>
           </div>
           <div class="sync-indicator-box">
-            <span id="sse-status-pill" class="sync-pill" data-sync="connecting">Personal sampling map</span>
+            <span id="sse-status-pill" class="sync-pill" data-sync="connecting">Connecting to class map…</span>
             <span id="round-label" class="muted-small">Round 1 classroom sampling</span>
+            <span id="spot-sync-help" class="muted-small" role="status">Use the same group number on all devices in your group. Each group can reserve one site.</span>
           </div>
         </div>
 
@@ -686,7 +687,7 @@
         </div>
       </section>
     </section>
-    <p id="ai-status" role="note">Classroom Q&amp;A and selected microscopic images will be sent to a third-party AI service for processing. Do not submit personal information such as names or faces. Learning progress is saved only in the current browser.</p>
+    <p id="ai-status" role="note">Group numbers and site reservations are shared within this class for up to four hours. Classroom Q&amp;A and selected microscopic images will be sent to a third-party AI service for processing. Do not submit personal information such as names or faces. Learning progress is saved only in the current browser.</p>
   </main>
 
   <dialog id="glossary-dialog" class="modal-dialog" aria-labelledby="glossary-title">

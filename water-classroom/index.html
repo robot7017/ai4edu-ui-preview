@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="referrer" content="no-referrer">
-  <script defer src="./class-links.js?build=gzbi1"></script>
+  <script defer src="./class-links.js?build=spots1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fafbf8">
   <meta name="robots" content="noindex,nofollow">
@@ -11,7 +11,7 @@
   <link rel="icon" href="./favicon.svg">
   <link rel="stylesheet" href="./water-microscope.css">
   <link rel="stylesheet" href="./water-microscope-guided.css">
-  <script type="module" src="./water-microscope-guided.js?build=clues2"></script>
+  <script type="module" src="./water-microscope-guided.js?build=spots1"></script>
   <link rel="stylesheet" href="./field.css">
   <link rel="stylesheet" href="./studio.css?build=conn1">
   <link rel="stylesheet" href="./language.css?build=gzbi1">
@@ -482,8 +482,8 @@
         <div class="identity-strip subcard">
           <div class="identity-fields">
             <div class="form-field compact">
-              <label for="group-label-input">本机小组号 / 实验台</label>
-              <input id="group-label-input" type="text" maxlength="24" placeholder="例如：第2组">
+              <label for="group-label-input">本组组号（必选）</label>
+              <select id="group-label-input" required aria-describedby="spot-sync-help"><option value="">请选择小组</option><option value="1">第 1 组</option><option value="2">第 2 组</option><option value="3">第 3 组</option><option value="4">第 4 组</option><option value="5">第 5 组</option><option value="6">第 6 组</option></select>
             </div>
             <div class="form-field compact">
               <label for="holder-name-input">组内代号（可选，无需实名）</label>
@@ -491,8 +491,9 @@
             </div>
           </div>
           <div class="sync-indicator-box">
-            <span id="sse-status-pill" class="sync-pill" data-sync="connecting">个人采样地图</span>
+            <span id="sse-status-pill" class="sync-pill" data-sync="connecting">正在同步全班选点…</span>
             <span id="round-label" class="muted-small">第 1 轮课堂采样</span>
+            <span id="spot-sync-help" class="muted-small" role="status">同组选同一组号。每组限一个点，每个点限一组。</span>
           </div>
         </div>
 
@@ -686,7 +687,7 @@
         </div>
       </section>
     </section>
-    <p id="ai-status" role="note">课堂问答和选中的显微画面会发送给第三方 AI 服务处理。请勿提交姓名、人脸等个人信息。学习进度仅保存在当前浏览器。</p>
+    <p id="ai-status" role="note">组号和点位在本课堂内共享，单次占用最长 4 小时。课堂问答和选中的显微画面会发送给第三方 AI 服务处理。请勿提交姓名、人脸等个人信息。学习进度仅保存在当前浏览器。</p>
   </main>
 
   <dialog id="glossary-dialog" class="modal-dialog" aria-labelledby="glossary-title">

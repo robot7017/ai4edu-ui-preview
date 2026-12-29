@@ -1,3 +1,4 @@
+import {createSpotSync} from './spot-sync.js?build=spots1';
 import {dimensionReply, recoverClues} from './p1-progress.js?build=clues2';
 import {scenarioReply, recoverScenario, showShortAnswers} from './p2-progress.js?build=clues1';
 import {designReply} from './p4-progress.js?build=clues1';
@@ -249,6 +250,11 @@ const english = document.documentElement.lang.startsWith('en');
 const variant='guided';
 const classKey='labmate.owner.'+variant;
 const record=readJSON(classKey)||{};
+const cachedSite=record.claim?.id;
+const sync=createSpotSync({
+  spots:SWAN_RIVER_SPOTS, state, record, classKey,
+  onUpdate:applySnapshot, notify:setMapToast
+});
 const ensureStudent=async()=>({profile:{id:'personal',name:"Me",group:''}});
 function logoutStudent(){}
 function markExperimentVisited(){}
@@ -263,16 +269,7 @@ async function apiRequest(path,{body={}}={}){
   if (path === '/api/water/coach' || path === '/api/water/identify') {
     return askClassroom(path,body);
   }
-  if(path.endsWith('/progress') && body.reset){record.claim=null;record.vote=null}
-  if(path.endsWith('/vote'))record.vote=body.choice;
-  if(path.endsWith('/claim'))record.claim={id:body.spot_id,status:'locked',holder_name:body.holder_name,group_label:body.group_label};
-  if(path.endsWith('/release'))record.claim=null;
-  if(path.endsWith('/verify')&&record.claim)Object.assign(record.claim,{status:'verified',my_env:body.env,my_hypothesis:body.hypothesis});
-  writeJSON(classKey,record);
-  const spots=SWAN_RIVER_SPOTS.map(s=>s.id===record.claim?.id?{...s,...record.claim,is_mine:true,claimed:true,holder_display:record.claim.group_label||record.claim.holder_name||"Me"}:{...s,claimed:false,status:'free',is_mine:false,holder_display:''});
-  const blind_votes={sample_a:0,sample_b:0,unsure:0,total:0,my_vote:null};
-  if(record.vote){blind_votes[record.vote]=1;blind_votes.total=1;blind_votes.my_vote={choice:record.vote}}
-  return {spots,total_spots:spots.length,claimed_count:+!!record.claim,round_number:1,map_version:1,my_claim:spots.find(s=>s.is_mine)||null,me:{requires_access_code:false,profile_name:"Me"},blind_votes};
+  return sync.request(path,body);
 }
 function renderChatLog(containerId, messages = []) {
   const host = $(containerId);
@@ -1234,17 +1231,20 @@ function renderSpotInspectorAndRoster() {
       node('p', 'muted-small', `Landmark: ${spot.landmark}`),
       node('p', '', spot.map_prediction)
     );
-    if (!spot.claimed) {
-      const btn = node('button', 'btn-primary', `Claim ${spot.code} (locked for this group)`);
+    const ours = latestSnapshot?.my_claim;
+    if (!spot.claimed && ours && !ours.can_manage) {
+      host.append(node('p','muted-small',english ? 'Use the original device to change your site.' : '如需换点，请在原认领设备操作。'));
+    } else if (!spot.claimed) {
+      const btn = node('button', 'btn-primary', ours ? `Move to ${spot.code} and release previous site` : `Claim ${spot.code} for this group`);
       btn.type = 'button';
       btn.addEventListener('click', () => void claimSpot(spot.id));
       host.append(btn);
     } else if (spot.is_mine) {
       host.append(node('p', 'badge-pill', `Claimed by this group · ${spot.holder_display}`));
-      const rel = node('button', 'btn-ghost', spot.status === 'verified' ? "Unlock and reselect site" : "Switch to another observation point");
+      const rel = node('button', 'btn-ghost', "Release our site");
       rel.type = 'button';
       rel.addEventListener('click', () => void releaseSpot(spot.status === 'verified'));
-      host.append(rel);
+      if (spot.can_manage) host.append(rel);
     } else {
       const warn = node('p', 'feedback-box', `Already claimed by ${spot.holder_display}, cannot be chosen again.`);
       warn.dataset.tone = 'warn';
@@ -1293,6 +1293,19 @@ function renderSpotInspectorAndRoster() {
 
 function applySnapshot(snapshot) {
   if (!snapshot || !Array.isArray(snapshot.spots)) return;
+  if (snapshot.synced) {
+    const nextId = snapshot.my_claim?.id || '';
+    const oldId = state.designSite ?? latestSnapshot?.my_claim?.id ?? cachedSite ?? '';
+    if (oldId !== nextId) {
+      switchDesign(nextId,oldId);
+      if(nextId) state.focusedSpotId=nextId;
+    }
+    state.designSite=nextId;
+    if (!snapshot.my_claim || snapshot.my_claim.status !== 'verified') state.protocolGenerated=false;
+    if (state.stage===5 && !isStageUnlocked(5)) setStage(4,{scroll:false});
+    updateStageTabsUI();
+    saveLocal({syncServer:false});
+  }
   latestSnapshot = {...(latestSnapshot || {}), ...snapshot};
   renderVoteBoard(snapshot.blind_votes);
   swanMap?.updateSpots(snapshot.spots, {selectedSpotId: state.focusedSpotId});
@@ -1328,8 +1341,7 @@ function mayLeaveSite() {
     : '换点会清空本次显微画面和识别对话。请先保存照片与问答记录。确认继续吗？');
 }
 
-function switchDesign(nextId) {
-  const oldId = latestSnapshot?.my_claim?.id;
+function switchDesign(nextId,oldId) {
   if (oldId === nextId) return;
   state.siteDrafts ||= {};
   if (oldId) state.siteDrafts[oldId] = {history: state.p4History, slots: state.designSlots, env: state.env};
@@ -1353,8 +1365,8 @@ async function claimSpot(spotId) {
   if (latestSnapshot?.my_claim && !mayLeaveSite()) return;
   state.groupLabel = $('group-label-input').value.trim();
   state.holderName = $('holder-name-input').value.trim();
-  if (!state.groupLabel && !state.holderName) {
-    setMapToast("Please first fill in the \"Device group number\" or \"Group code\" above before claiming a site!", 'warn');
+  if (!state.groupLabel) {
+    setMapToast(english ? 'Choose your group first.' : '请先在地图上方选择本组组号。', 'warn');
     $('group-label-input').focus();
     return;
   }
@@ -1365,17 +1377,7 @@ async function claimSpot(spotId) {
       body: {spot_id: spotId, group_label: state.groupLabel, holder_name: state.holderName}
     });
     state.focusedSpotId = spotId;
-    switchDesign(spotId);
-    const sp = res.spots?.find(s => s.id === spotId);
-    if (sp && state.p4History.filter(m => m.role === 'user').length === 0) {
-      state.p4History = [{
-        role: 'assistant',
-        content: `Locked ${sp.code} \"${sp.title.replace("(candidate)", '')}\" (${sp.zone_label.replace("(Candidate area)", '')})! Considering the environment here, which one or two organisms do you most hope to find under the microscope?`
-      }];
-      saveLocal();
-      renderChatLog('p4-chat-log', state.p4History);
-    }
-    saveLocal();
+    const sp = res.my_claim;
     applySnapshot(res);
     setMapToast(`Claimed ${sp?.code || spotId}! The experiment design dialogue below is now open ↓`, 'ok');
     $('p4-design-section')?.scrollIntoView({behavior: 'smooth', block: 'center'});
@@ -1391,11 +1393,10 @@ async function releaseSpot(reopen = false) {
   if (!mayLeaveSite()) return;
   try {
     const res = await apiRequest('/api/water/spots/release', {method: 'POST', body: {reopen}});
-    switchDesign('');
-    saveLocal();
     applySnapshot(res);
-    setMapToast("Site released, you can claim another available site on the map.", 'info');
+    setMapToast(english ? 'Site released. You can now choose another site.' : '已释放点位，可在地图上重新认领其他空闲点位。','info');
   } catch (err) {
+    if (err.data?.spots) applySnapshot(err.data);
     setMapToast(err.message, 'warn');
   }
 }
@@ -1440,7 +1441,9 @@ function exportGuidedMarkdown() {
 
 async function resetCurrentStudentRecord() {
   if (!studentProfile?.id) return;
-  const ok = window.confirm(`Are you sure you want to clear the current student (${studentProfile.name})'s Q&A records and progress on this page and start over from scratch?\n`);
+  const ok = window.confirm(english
+    ? 'Clear the answers and progress on this device? Your group keeps its site. Release it separately on the map.'
+    : '清空本机问答和学习进度？本组的采样点将保留。如需释放，请在地图上单独操作。');
   if (!ok) return;
   try {
     const snap = await apiRequest('/api/water/progress', {
@@ -1450,7 +1453,8 @@ async function resetCurrentStudentRecord() {
     try { localStorage.removeItem(activeStorageKey); } catch {}
     hydrateStudentState(null);
     state.holderName = studentProfile.name || '';
-    state.groupLabel = studentProfile.group || '';
+    state.groupLabel = snap.my_claim ? $('group-label-input').value : '';
+    state.designSite = snap.my_claim?.id || '';
     $('group-label-input').value = state.groupLabel;
     $('holder-name-input').value = state.holderName;
     syncMissionInputsFromSlots();
@@ -1806,7 +1810,6 @@ async function init() {
 
   $('group-label-input').value = state.groupLabel;
   $('holder-name-input').value = state.holderName;
-  $('group-label-input').addEventListener('input', e => { state.groupLabel = e.target.value; saveLocal(); });
   $('holder-name-input').addEventListener('input', e => { state.holderName = e.target.value; saveLocal(); });
 
   swanMap = createSwanRiverMap($('swan-river-map-host'), {
@@ -1970,6 +1973,7 @@ async function init() {
 
       status.textContent = "✓ Questions and hypotheses locked, and the group's exclusive \"Complete experiment execution plan\" has been generated below ↓";
     } catch (err) {
+      if (err.data?.spots) applySnapshot(err.data);
       if (err.status === 401) $('access-banner').hidden = false;
       status.classList.add('error');
       status.textContent = err.message;
@@ -2016,13 +2020,13 @@ async function init() {
   renderConciseMicrobes();
   renderChatLog('p4-chat-log', state.p4History);
 
-  const validInitialStage = isStageUnlocked(state.stage) ? state.stage : 1;
+  const validInitialStage = isStageUnlocked(state.stage) ? state.stage : state.stage===5 && isStageUnlocked(4) ? 4 : 1;
   state.stage = validInitialStage;
   setStage(validInitialStage, {scroll: false});
 
   if (initialSnap) applySnapshot(initialSnap);
   await refreshState();
-  $('sse-status-pill').textContent="Personal sampling map";
+  void sync.start();
 }
 
 void init();

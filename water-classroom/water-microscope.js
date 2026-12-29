@@ -1,3 +1,4 @@
+import {createSpotSync} from './spot-sync.js?build=spots1';
 import {askClassroom} from './classroom-request.js?build=gzbi1';
 import {buildPondSandboxSvg,buildStorySvg} from './visuals.js?build=gzbi1';
 import {sampleIds, mountSamples, mountLab} from './field.js?build=gzbi1';
@@ -175,6 +176,11 @@ const SWAN_RIVER_SPOTS = [
 const variant='card';
 const classKey='labmate.owner.'+variant;
 const record=readJSON(classKey)||{};
+const sync = createSpotSync({
+  spots: SWAN_RIVER_SPOTS, state, record, classKey,
+  onUpdate: snapshot => applyServerSnapshot(snapshot),
+  notify: (message, tone) => setMapToast(message, tone)
+});
 const ensureStudent=async()=>({profile:{id:'personal',name:'我',group:''}});
 function logoutStudent(){}
 function markExperimentVisited(){}
@@ -183,16 +189,7 @@ async function apiRequest(path,{body={}}={}){
   if(['/api/water/dialogue','/api/water/coach','/api/water/identify'].includes(path)){
     return askClassroom(path,body);
   }
-  if(path.endsWith('/progress') && body.reset){record.claim=null;record.vote=null}
-  if(path.endsWith('/vote'))record.vote=body.choice;
-  if(path.endsWith('/claim'))record.claim={id:body.spot_id,status:'locked',holder_name:body.holder_name,group_label:body.group_label};
-  if(path.endsWith('/release'))record.claim=null;
-  if(path.endsWith('/verify')&&record.claim)Object.assign(record.claim,{status:'verified',my_env:body.env,my_hypothesis:body.hypothesis});
-  writeJSON(classKey,record);
-  const spots=SWAN_RIVER_SPOTS.map(s=>s.id===record.claim?.id?{...s,...record.claim,is_mine:true,claimed:true,holder_display:record.claim.group_label||record.claim.holder_name||'我'}:{...s,claimed:false,status:'free',is_mine:false,holder_display:''});
-  const blind_votes={sample_a:0,sample_b:0,unsure:0,total:0,my_vote:null};
-  if(record.vote){blind_votes[record.vote]=1;blind_votes.total=1;blind_votes.my_vote={choice:record.vote}}
-  return {spots,total_spots:spots.length,claimed_count:+!!record.claim,round_number:1,map_version:1,my_claim:spots.find(s=>s.is_mine)||null,me:{requires_access_code:false,profile_name:'我'},blind_votes};
+  return sync.request(path, body);
 }
 function setupTerms() {
   const dl = $('glossary-list');
@@ -227,7 +224,7 @@ function setStage(stageNum, {scroll = true} = {}) {
   const num = [1, 2, 3, 4, 5].includes(Number(stageNum)) ? Number(stageNum) : 1;
   if (state.stage !== num && state.stage < 5) state.doneStages[state.stage] = true;
   state.stage = num;
-  if (state.stage === 5) $('lab-site').textContent = record.claim ? SWAN_RIVER_SPOTS.find(s=>s.id===record.claim.id)?.code+' · 本组水样' : '现场水样';
+  if (state.stage === 5) showSampleSite();
   if (state.stage !== 3) $('field-clip')?.pause();
   saveLocal();
 
@@ -523,8 +520,14 @@ function renderMicrobesExplorer() {
 
 /* ==================== Part 4: Multi-Machine Swan River Map & Hypothesis ==================== */
 let latestServerSnapshot = null;
-let sseSource = null;
-let pollFallbackTimer = null;
+let clearSiteNotes;
+let syncedSiteId = null;
+let siteRevision = 0;
+
+function showSampleSite() {
+  const site = latestServerSnapshot?.my_claim;
+  $('lab-site').textContent = site ? site.code + " · 本组水样" : "现场水样";
+}
 
 function setMapToast(message = '', tone = 'info') {
   const box = $('map-action-toast');
@@ -553,8 +556,14 @@ function renderSelectedSpotCard() {
     node('p', 'verify-caution', '现场核实提醒：本图为公开资料与地形推测，泥沙、苔藓与清澈分布请到场观察核实！')
   );
 
-  if (!spot.claimed) {
-    const claimBtn = node('button', 'btn-primary', `认领 ${spot.code}（锁定给本组）`);
+  const mine = latestServerSnapshot.my_claim;
+  if (!spot.claimed && mine && !mine.can_manage) {
+    host.append(node('p', 'muted-note', `本组已选 ${mine.code}。仅认领设备可更换点位。`));
+  } else if (!spot.claimed) {
+    const claimBtn = node('button', 'btn-primary', mine
+      ? `改选 ${spot.code}`
+      : `认领 ${spot.code}（锁定给本组）`);
+    if (mine) host.append(node('p', 'muted-note', '换点前请保存记录。改选成功后会清空旧点位的假设和照片。'));
     claimBtn.type = 'button';
     claimBtn.addEventListener('click', () => void claimSpot(spot.id));
     host.append(claimBtn);
@@ -563,6 +572,10 @@ function renderSelectedSpotCard() {
       ? `✅ 本组（${spot.holder_display}）已确认现场记录并锁定假设`
       : `🚩 本组（${spot.holder_display}）当前已认领该点位`;
     host.append(node('p', 'badge-pill', statusText));
+    if (!spot.can_manage) {
+      host.append(node('p', 'muted-note', "你可以在本机记录实验。仅认领设备可释放或更换点位。"));
+      return;
+    }
     const releaseBtn = node('button', 'btn-ghost', spot.status === 'verified' ? '解锁并重新选择点位' : '释放该点位，换一个观察点');
     releaseBtn.type = 'button';
     releaseBtn.addEventListener('click', () => void releaseMySpot(spot.status === 'verified'));
@@ -638,6 +651,8 @@ function renderClassRosterAndCompareOptions() {
 
 function applyServerSnapshot(snapshot, {connectionLabel = ''} = {}) {
   if (!snapshot || !Array.isArray(snapshot.spots)) return;
+  const previous = syncedSiteId;
+  const current = snapshot.my_claim?.id;
   const myHolderId = latestServerSnapshot?.me?.holder_id || studentProfile?.id || clientId;
   latestServerSnapshot = {
     ...(latestServerSnapshot || {}),
@@ -645,9 +660,17 @@ function applyServerSnapshot(snapshot, {connectionLabel = ''} = {}) {
     me: snapshot.me || latestServerSnapshot?.me || {holder_id: myHolderId}
   };
 
-  if (snapshot.my_claim && !state.doneStages[4]) {
-    state.focusedSpotId = snapshot.my_claim.id;
+  // Only a confirmed change of this group's claim invalidates the sample.
+  // Offline snapshots and other groups' updates must leave the draft intact.
+  if (snapshot.synced) {
+    syncedSiteId = current;
+    if (previous && previous !== current) {
+      siteRevision++;
+      clearSiteNotes();
+    }
+    if (current && current !== previous) state.focusedSpotId = current;
   }
+  if (state.stage === 5) showSampleSite();
 
   renderVoteBoard(snapshot.blind_votes);
   swanMap?.updateSpots(snapshot.spots, {
@@ -667,23 +690,18 @@ async function refreshWaterState() {
         state.holderName = snap.me.profile_name;
         $('holder-name-input').value = state.holderName;
       }
-      if (snap.me.profile_group && !state.groupLabel) {
-        state.groupLabel = snap.me.profile_group;
-        $('group-label-input').value = state.groupLabel;
-      }
     }
     applyServerSnapshot(snap);
   } catch (error) {
-    $('sse-status-pill').dataset.sync = 'polling';
-    $('sse-status-pill').textContent = '离线本机预览（连接校内服务后自动同步）';
+    setMapToast(error.message, 'warn');
   }
 }
 
 async function claimSpot(spotId) {
   state.groupLabel = $('group-label-input').value.trim();
   state.holderName = $('holder-name-input').value.trim();
-  if (!state.groupLabel && !state.holderName) {
-    setMapToast('请先在地图上方填写「本机小组号」或「组内代号」，便于辨认本组记录！', 'warn');
+  if (!/^[1-6]$/.test(state.groupLabel)) {
+    setMapToast("请先在地图上方选择本组组号。", 'warn');
     $('group-label-input').focus();
     return;
   }
@@ -702,28 +720,22 @@ async function claimSpot(spotId) {
     const claimed = result.spots?.find(s => s.id === spotId);
     setMapToast(`已成功为本组锁定 ${claimed?.code || spotId}「${claimed?.title || ''}」！`, 'ok');
   } catch (error) {
-    if (error.status === 401) {
-      $('access-banner').hidden = false;
-      $('access-code-input').focus();
-    }
     if (error.data?.spots) applyServerSnapshot(error.data);
     setMapToast(error.message, 'warn');
   }
 }
 
 async function releaseMySpot(reopen = false) {
+  if (!latestServerSnapshot?.my_claim?.can_manage) return;
   try {
     const result = await apiRequest('/api/water/spots/release', {
       method: 'POST',
       body: {reopen}
     });
     applyServerSnapshot(result);
-    delete state.doneStages[5];
-    $('field-lab').dispatchEvent(new Event('lab-clear'));
-    $('tab-sub-5').textContent='采样后 · 上传与追问';
-    saveLocal();
     setMapToast('已释放原采样点位，现在可以在地图上重新挑选空闲候选点位。', 'info');
   } catch (error) {
+    if (error.data?.spots) applyServerSnapshot(error.data);
     setMapToast(error.message, 'warn');
   }
 }
@@ -925,9 +937,7 @@ async function init() {
   renderQuestionCards('p3-quiz-host', PART3_QUIZ, 'p3Answers');
 
   // Part 4 wiring: Animated Swan River Map + Sync + Hypothesis
-  $('group-label-input').value = state.groupLabel;
   $('holder-name-input').value = state.holderName;
-  $('group-label-input').addEventListener('input', e => { state.groupLabel = e.target.value; saveLocal(); });
   $('holder-name-input').addEventListener('input', e => { state.holderName = e.target.value; saveLocal(); });
 
   swanMap = createSwanRiverMap($('swan-river-map-host'), {
@@ -1007,8 +1017,33 @@ async function init() {
     });
   };
   refreshPhotos();
+  clearSiteNotes = () => {
+    const fresh = defaultLocalState();
+    state.hypothesis = fresh.hypothesis;
+    state.env = fresh.env;
+    state.p4CoachReply = '';
+    state.photos = [];
+    for (const [id, key] of envBindings) $(id).value = state.env[key];
+    for (const [id, key] of hypBindings) $(id).value = state.hypothesis[key];
+    $('p4-coach-reply').hidden = true;
+    $('p4-coach-reply').replaceChildren();
+    $('p4-submit-status').textContent = '';
+    $('field-photo-error').textContent = '';
+    $('field-photo-input').value = '';
+    refreshPhotos();
+    for (const stage of [4, 5]) {
+      delete state.doneStages[stage];
+      document.querySelector(`.stage-tab[data-stage="${stage}"]`).dataset.done = 'false';
+    }
+    $('field-lab').dispatchEvent(new Event('lab-clear'));
+    $('tab-sub-5').textContent='采样后 · 上传与追问';
+    saveLocal({syncServer: false});
+  };
+
   $('field-photo-input').addEventListener('change', async event => {
+    const revision = siteRevision;
     const result = await addPhotoFiles(state.photos, event.target.files);
+    if (revision !== siteRevision) return;
     state.photos = result.photos;
     $('field-photo-error').textContent = result.errors.join(' ');
     event.target.value = '';
@@ -1024,6 +1059,7 @@ async function init() {
 
   $('p4-ask-coach-btn').addEventListener('click', async () => {
     const btn = $('p4-ask-coach-btn');
+    const revision = siteRevision;
     btn.disabled = true;
     btn.textContent = 'Dr. Pipette 正在审阅逻辑…';
     try {
@@ -1040,12 +1076,14 @@ async function init() {
           reasoning: state.hypothesis.reasoning
         }
       });
+      if (revision !== siteRevision) return;
       state.p4CoachReply = res.reply;
       saveLocal();
       const bubble = $('p4-coach-reply');
       bubble.replaceChildren(node('strong', '', 'Dr. Pipette 假设教练（引导思考，不代写答案）'), node('p', '', res.reply));
       bubble.hidden = false;
     } catch (err) {
+      if (revision !== siteRevision) return;
       if (err.status === 401) $('access-banner').hidden = false;
       $('p4-submit-status').textContent = err.message;
     } finally {
@@ -1057,54 +1095,30 @@ async function init() {
   $('p4-lock-verify-btn').addEventListener('click', async () => {
     const status = $('p4-submit-status');
     status.classList.remove('error');
-    status.textContent = '正在同步本组现场记录与假设…';
+    const site = latestServerSnapshot?.my_claim;
+    if (!site?.is_mine || !/^[1-6]$/.test($('group-label-input').value)) {
+      status.classList.add('error');
+      status.textContent = "请先选择组号并确认本组已认领采样点。";
+      return;
+    }
+    const revision = siteRevision;
+    status.textContent = "正在核对本组点位…";
     try {
       const snap = await apiRequest('/api/water/spots/verify', {
         method: 'POST',
-        body: {env: state.env, hypothesis: state.hypothesis}
+        body: {spot_id: site.id, env: {...state.env}, hypothesis: {...state.hypothesis}}
       });
+      if (revision !== siteRevision) return;
+      applyServerSnapshot(snap);
+      if (snap.my_claim?.id !== site.id || snap.my_claim.status !== 'verified') return;
       state.doneStages[4] = true;
       saveLocal();
-      applyServerSnapshot(snap);
       status.textContent = '✅ 已锁定本组假设。';
     } catch (err) {
-      if (err.status === 401) $('access-banner').hidden = false;
+      if (revision !== siteRevision) return;
+      if (err.data?.spots) applyServerSnapshot(err.data);
       status.classList.add('error');
       status.textContent = err.message;
-    }
-  });
-
-  // Teacher spot management
-  $('teacher-unlock-one-btn').addEventListener('click', async () => {
-    const code = $('teacher-code-input').value.trim();
-    const spotId = $('teacher-unlock-select').value;
-    const msg = $('teacher-manage-status');
-    try {
-      const snap = await apiRequest('/api/water/teacher/reset', {
-        method: 'POST',
-        teacherToken: code,
-        body: {action: 'unlock_spot', spot_id: spotId}
-      });
-      applyServerSnapshot(snap);
-      msg.textContent = `已释放 ${spotId}。`;
-    } catch (err) {
-      msg.textContent = err.message;
-    }
-  });
-
-  $('teacher-reset-all-btn').addEventListener('click', async () => {
-    const code = $('teacher-code-input').value.trim();
-    const msg = $('teacher-manage-status');
-    try {
-      const snap = await apiRequest('/api/water/teacher/reset', {
-        method: 'POST',
-        teacherToken: code,
-        body: {action: 'reset_classroom'}
-      });
-      applyServerSnapshot(snap);
-      msg.textContent = `已开启第 ${snap.round_number} 轮新班级课堂，所有点位已恢复空闲。`;
-    } catch (err) {
-      msg.textContent = err.message;
     }
   });
 
@@ -1124,7 +1138,7 @@ async function init() {
   setStage(state.stage, {scroll: false});
   if(location.pathname==='/observe') $('workbench').scrollIntoView({block:'start'});
   await refreshWaterState();
-  $('sse-status-pill').textContent='个人采样地图';
+  void sync.start();
 }
 
 void init();
