@@ -1,4 +1,4 @@
-import {dimensionReply, recoverClues} from './p1-progress.js?build=clues1';
+import {dimensionReply, recoverClues} from './p1-progress.js?build=clues2';
 import {scenarioReply, recoverScenario, showShortAnswers} from './p2-progress.js?build=clues1';
 import {designReply} from './p4-progress.js?build=clues1';
 import {renderPractice,checkExampleReply,practiceMessage} from './p1-practice.js?build=gzbi6';

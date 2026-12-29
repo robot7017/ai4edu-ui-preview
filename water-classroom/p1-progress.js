@@ -2,7 +2,7 @@
 // belong to later activities. Never award a clue for the tutor's words alone.
 const keys = ['physical', 'chemical', 'biological'];
 const physical = /物理|外观|颜色|水色|清[澈亮晰浊]|[混浑]浊|浊度|透明|透光|看得清|泥沙|沙子|杂质|悬浮|漂浮物|沉淀|沉积|颗粒|气味|味道|臭|闻(?!名|新闻)|水温|温度|深浅|肉眼|清水|浑水|清不清|浊不浊|水很脏|[AB]杯?清|混不混|发[黄绿黑]|[很更较太比]清|^[清浑黄绿黑脏]$|\b(?:physical|appearance|clear(?:er|est)?|clarity|murky|mudd(?:y|ier)|dirt|sand|silt|sediment|turbid(?:ity)?|cloud(?:y|ier|iness)|colou?rs?|transparen\w*|smell\w*|odou?r|particles?|temperature|visible|suspended solids?)\b/i;
-const chemical = /化学|成分|酸|碱|试纸|试剂|溶解|溶质|盐|氯|消毒剂|氨氮|氮|磷|含氧|氧气|重金属|有害物|污染物|有毒|毒素|电导|矿物质|[pP]\s*[hH](?![a-zA-Z])|\b(?:chemical\w*|acidity|acidic|alkalin\w*|test strips?|litmus|dissolv\w*|solutes?|oxygen|chlorine|ammonia|nitrat\w*|nitrogen|phosph\w*|pollutants?|toxins?|minerals?|salt|salinity|conductivity|tds)\b/i;
+const chemical = /化学|成分|酸|碱|试纸|试剂|溶解|溶质|盐|氯|消毒剂|氨氮|氮|磷|含氧|氧气|重金属|有害物|污染物|有毒|毒素|电导|矿物质|\bp\s*h(?![a-z])|\b(?:chemical\w*|acidity|acidic|alkalin\w*|test strips?|litmus|dissolv\w*|solutes?|oxygen|chlorine|ammonia|nitrat\w*|nitrogen|phosph\w*|pollutants?|toxins?|minerals?|salt|salinity|conductivity|tds)\b/i;
 const life = /生物|生命|活[物的体]|细菌|病菌|微[小型]动[物虫]|虫|藻|水草|浮游|物种|菌群|水蚤|小[鱼虾]|鱼类|鱼虾|^鱼$|微小动物|蝌蚪|细胞|小(?:家伙|居民|生灵|动物|生命)|[能会在]动|游[动泳来]|蠕动|\b(?:biolog\w*|living|life|alive|organisms?|micro-?organisms?|microbes?|microbial|bacteria\w*|germs?|alga[el]?|plankton|species|fish|tadpoles?|rotifers?|parameci\w*|diatoms?|worms?|bugs?|insects?|cells?|creatures?|swim\w*|moving|residents?)\b/i;
 const scope = /显微镜|镜下|显微观察|放大镜|\b(?:microscop\w*|magnifying glass)\b/i;
 const inert = /泥沙|沙子|杂质|石[头子]|颗粒|沉淀|晶体|纤维|塑料|灰尘|\b(?:sand|silt|dirt|sediment|crystals?|dust|plastic|particles?)\b/i;
@@ -11,6 +11,13 @@ const filler = /^(?:嗯+|哦+|好[的吧]?|知道了|明白了|是的|好的|对
 const clean = s => String(s || '').normalize('NFKC').trim().replace(/[。!?.~\s]+$/g,'').trim();
 const done = known => keys.every(k=>known[k]);
 const next = known => keys.find(k=>!known[k]);
+
+// Allow an everyday description of an observation without requiring its
+// technical name. The colour of a test strip is evidence about composition.
+const visibility = /(?:读|看|辨认|分辨|透过|隔着).{0,18}(?:杯底|水底|黑线|字迹|文字|字|图案|图画|刻度)|(?:杯底|水底|黑线|字迹|文字|图案).{0,10}(?:看清|看不|模糊|清楚|容易读)|看不清|能看清|模糊|刺鼻|鼻子|鼻闻|气泡|漂着|飘着|有沙|沉下去|\b(?:read|see|make out|look at)\b.{0,42}\b(?:through|letters?|paper|words?|lines?|bottom|print)\b|\b(?:blurred|blurry|hazy|opaque|stinks?|sniff)\b/i;
+const reagent = /试纸|石蕊|指示剂|试剂|(?:小?纸条|纸片).{0,10}(?:变色|蘸|浸)|\b(?:test strips?|litmus|indicator paper|reagents?)\b/i;
+const contents = /溶在|溶了|溶进去|水里含|含有什么|有害的?东西|消毒水|漂白剂|金属离子|氧含量|导电|\b(?:acids?|bases?|contaminants?|bleach|metals?|ions?|minerals?)\b/i;
+const movement = /游来游去|在游|有东西动|动来动去|长出.{0,5}(?:绿|毛)|小黑点.{0,5}动|\b(?:wiggl\w*|squirm\w*|wriggl\w*|tiny animals?)\b/i;
 
 // Only a student action or comparison can complete the preceding question.
 // "Look under a microscope" in the life discussion counts. Looking at sand
@@ -21,11 +28,14 @@ export function cluesFor(message, prompt = '', previous = {}) {
   if (!text || filler.test(text)) return found;
   const context = String(prompt).split(/[。!！?？]/).filter(s=>s.trim()).slice(-2).join(' ');
   for (const raw of text.split(/[,，。;；!?]|但是|而是|\bbut\b/i)) {
-    const line = raw.trim();
+    // A question about visibility or a failed attempt to read is an observation.
+    const line = raw.trim().replace(/能不能/g,'能').replace(/不能(看|读)清/g,'$1不清');
     if (!line || reject.test(line) || filler.test(line)) continue;
-    if (physical.test(line)) found.physical = true;
-    if (chemical.test(line)) found.chemical = true;
-    if (life.test(line)) found.biological = true;
+    const strip = reagent.test(line);
+    const visible = strip ? line.replace(/(?:颜色|变色|发黄|发绿|发黑|colou?rs?)/gi, '') : line;
+    if (physical.test(visible) || visibility.test(visible)) found.physical = true;
+    if (strip || chemical.test(line) || contents.test(line)) found.chemical = true;
+    if (life.test(line) || movement.test(line)) found.biological = true;
     if (scope.test(line) && !inert.test(text) && !chemical.test(line) &&
         (life.test(context) || (previous.physical && previous.chemical) ||
          /^(?:我想|我会|可以|再|然后|想)?(?:用|拿|通过)?显微镜(?:看|观察|找|检查|对比|比较|$)|\b(?:use|under|with|through) (?:a |the )?microscope\b|^(?:a )?microscope$/i.test(line))) {
