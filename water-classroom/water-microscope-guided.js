@@ -1,9 +1,9 @@
 import {createSpotSync} from './spot-sync.js?build=spots1';
-import {dimensionReply, recoverClues} from './p1-progress.js?build=clues2';
-import {scenarioReply, recoverScenario, showShortAnswers} from './p2-progress.js?build=clues1';
-import {designReply} from './p4-progress.js?build=clues1';
+import {dimensionReply, recoverClues} from './p1-progress.js?build=dialogue3';
+import {scenarioReply, recoverScenario, showShortAnswers} from './p2-progress.js?build=dialogue3';
+import {designReply} from './p4-progress.js?build=dialogue3';
 import {renderPractice,checkExampleReply,practiceMessage} from './p1-practice.js?build=gzbi6';
-import {askClassroom} from './classroom-request.js?build=gzbi1';
+import {askClassroom} from './classroom-request.js?build=dialogue3';
 import {buildPondSandboxSvg,buildStorySvg} from './visuals.js?build=gzbi1';
 import {sampleIds, mountSamples, mountLab} from './field.js?build=gzbi1';
 import {$, node, download, readJSON, writeJSON, storedToken} from './experiment-ui.js?build=gzbi1';
@@ -59,7 +59,7 @@ const defaultState = () => ({
   p2IntroHistory: [
     {
       role: 'assistant',
-      content: '想象一个场景：假如昨晚有人往小河偷倒了一桶有机污水，哪怕今天早上污水已经被冲走了——你觉得水里原本住着的生物会发生什么变化？我们怎么找到证据？'
+      content: '假设昨晚一股有机污水流进小河，今早水又清了。对原来生活在这里的鱼和小虫，你有什么猜想？'
     }
   ],
   p2SandboxUnlocked: false,
@@ -261,7 +261,10 @@ function markExperimentVisited(){}
 
 async function apiRequest(path,{body={}}={}){
   if (path === '/api/water/dialogue') {
-    const ask = () => askClassroom(path, body);
+    const ask = (turn = body) => askClassroom(path, turn).catch(error => {
+      if (!error.tutorUnavailable) throw error;
+      return {failure:error};
+    });
     if (body.mode === 'part1_dimensions') return dimensionReply(body, english, ask);
     if (body.mode === 'part2_intro' || body.mode === 'part2_reflection') return scenarioReply(body, english, ask);
     return ask();
@@ -276,12 +279,12 @@ function renderChatLog(containerId, messages = []) {
   host.replaceChildren();
   for (const msg of messages) {
     // Keep prior notes intact but hide premature rubric lists from older versions.
-    if (containerId === 'p1-chat-log' && !state.p1DialogueReady && msg.role === 'assistant' &&
+    if (containerId === 'p1-chat-log' && !state.p1DialogueReady && msg.role === 'assistant' && !msg.dialogue &&
         /物理.{0,16}化学|化学.{0,16}生物|physical.{0,24}chemical|chemical.{0,24}biological/i.test(msg.content)) continue;
     const isTutor = msg.role === 'assistant';
     const row = node('div', `chat-turn ${isTutor ? 'chat-turn--tutor' : 'chat-turn--student'}`);
     row.append(
-      node('span', 'chat-speaker', isTutor ? (msg.provider === '连接提示' ? '连接提示' : 'Dr. Pipette') : (studentProfile?.name || '我')),
+      node('span', 'chat-speaker', isTutor ? (msg.note ? (english ? 'Field note' : '课堂提示') : msg.provider === '连接提示' ? '连接提示' : 'Dr. Pipette') : (studentProfile?.name || '我')),
       node('p', 'chat-text', msg.content)
     );
     host.append(row);
@@ -456,10 +459,9 @@ function renderLens() {
     .map(k => LENS_BUTTON_LABELS[k]);
   const clueEl = $('p1-lens-clue');
   if (clueEl) {
-    const nextNudge = missingLabels.length
-      ? `（继续点击上方还未检查的：${missingLabels.join('、')}）`
-      : '（3 个检查维度已全部看完，请投出你的第一直觉吧！）';
-    clueEl.textContent = `当前维度发现：${spec.prompt} ${nextNudge}`;
+    clueEl.textContent = missingLabels.length
+      ? '还可以观察「' + missingLabels.join('」「') + '」。'
+      : '哪处差别最影响你的判断？请先投一票。';
   }
 }
 
@@ -502,8 +504,7 @@ function renderPart1({newlyDerived = [], scrollTarget = ''} = {}) {
   // Render 3 dynamic angle discovery chips (strictly unlit and unnamed until derived!)
   const slotHost = $('p1-discovery-slots');
   slotHost.replaceChildren();
-  const labels = allThree ? litList : ['physical','chemical','biological'].flatMap((key,i)=>state.uncovered[key]?['✓ '+['外观与状态', '水中成分', '水里的生命'][i]]:[]);
-  for (const label of labels) {
+  for (const label of litList) {
     const chip = node('span', 'slot-chip', label);
     chip.dataset.lit = 'true';
     slotHost.append(chip);
@@ -514,14 +515,14 @@ function renderPart1({newlyDerived = [], scrollTarget = ''} = {}) {
     slotHost.append(chip);
   }
   $('p1-discovery-count').textContent = allThree
-    ? '已找到全部 3 条线索'
-    : `已找到 ${litCount} / 3 条线索`;
+    ? '已推导出 3 / 3 个角度'
+    : `已推导出 ${litCount} / 3 个角度`;
 
   const toast = $('p1-unlock-toast');
   toast.hidden = !newlyDerived.length;
   toast.textContent = allThree
     ? '三种判断依据都找到了。试试下方的归类小测吧。'
-    : '你找到了新的线索。';
+    : '刚才的回答提供了' + newlyDerived.join('、') + '的证据。';
 
   // Strict step-by-step visibility gating in Part 1
   const voteCard = $('p1-vote-card');
@@ -1645,11 +1646,12 @@ async function init() {
         };
       }
       const allThreeNow = state.uncovered.physical && state.uncovered.chemical && state.uncovered.biological;
-      const feedback=checkExampleReply(res.reply, res.practice, state.p1Practice, state.uncovered);
+      const feedback = res.note ? res.reply : checkExampleReply(res.reply, res.practice, state.p1Practice, state.uncovered);
       state.p1Practice = allThreeNow ? null : res.practice || null;
       const justFinishedDialogue = !state.p1DialogueReady && allThreeNow && !!res.ready;
       if (allThreeNow && res.ready) state.p1DialogueReady = true;
-      if(feedback) state.p1History.push({role:'assistant', content:feedback, provider:'Dr. Pipette'});
+      if (res.explanation) state.p1History.push({role:'assistant',content:res.explanation,note:true,dialogue:true});
+      if(feedback) state.p1History.push({role:'assistant', content:feedback, note:!!res.note, dialogue:true, provider:'Dr. Pipette'});
       saveLocal();
       renderPart1({
         newlyDerived,
@@ -1658,7 +1660,7 @@ async function init() {
       if (justFinishedDialogue || state.p1Practice) {
         input.blur();
         requestAnimationFrame(()=>{
-          const target = justFinishedDialogue ? $('p1-drill-section') : $('p1-support');
+          const target = justFinishedDialogue ? $('p1-chat-done-banner') : $('p1-support');
           target?.scrollIntoView({behavior:'smooth',block:'center'});
         });
       } else if (!pick) input.focus();
@@ -1703,12 +1705,15 @@ async function init() {
         body: {mode: 'part2_intro', history: prevHist, message: msg}
       });
       if (conversation !== state.p2IntroHistory) return;
-      state.p2NeedsHint = !res.ready;
+      state.p2NeedsHint = !!res.needsHint;
       const justUnlocked = !state.p2SandboxUnlocked && !!res.ready;
       if (res.ready) state.p2SandboxUnlocked = true;
-      state.p2IntroHistory.push({role:'assistant', content:res.reply, provider:'Dr. Pipette'});
+      const turns = [{role:'assistant',content:res.reply,note:!!res.note,provider:'Dr. Pipette'}];
+      if (res.explanation) turns.splice(res.after ? 1 : 0, 0, {role:'assistant',content:res.explanation,note:true});
+      state.p2IntroHistory.push(...turns);
       saveLocal();
-      renderPart2({scrollTarget: justUnlocked ? 'sandbox' : ''});
+      renderPart2();
+      if (justUnlocked) $('p2-intro-log').lastElementChild?.scrollIntoView({behavior:'smooth',block:'center'});
       if (!state.p2SandboxUnlocked) $('p2-intro-input')?.focus();
     } catch (err) {
       if (conversation !== state.p2IntroHistory) return;

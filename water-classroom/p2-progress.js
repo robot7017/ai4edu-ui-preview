@@ -5,17 +5,85 @@ function normalize(value) {
 }
 
 const unsure = /^(?:嗯+|哦+|好的?|知道了|不知道|不清楚|没想好|不懂|不会答|不确定|随便|不知道怎么说|提示|ok(?:ay)?|h+m+|idk|i (?:don't know|am not sure)|not sure|help|hint)$/;
-const life = /生物|物种|种类|种群|多样性|群落|鱼|藻|虫|细菌|浮游|小虾|\b(?:organisms?|species|fish|algae|bacteria|microbes?|diversity|plankton|animals?|plants?)\b/;
-const change = /变[多少]|增加|减少|降低|下降|死|消失|逃走|游走|离开|活下来|存活|缺氧|繁殖|受影响|变化|改变|\b(?:die[sd]?|dying|dead|disappear|fewer|less|more|decline|increase|decrease|survive|change|grow|multiply|leave|swim away)\b/;
-const compare = /比较|对比|对照|比一比|观察|数一数|检测|记录|显微镜|上下游|排污前后|\b(?:compare|count|check|observe|track|microscope|upstream|downstream|before and after)\b/;
+// A question about what happened must be answered before asking for
+// evidence. Keep questions in the conversation, out of the progress check.
+function inquiry(value) {
+  const text=normalize(value);
+  if (/^(?:我们可以|我想|我会|可以试试|要不要|能不能|不如|可不可以|could we |can we |what if we )(?:观察|数|比较|对比|采样|测|取|compare|measure|count|sample|observe)/i.test(text)) return false;
+  return /[?？]\s*$|[吗么]\s*[呀啊呢。！]*$/.test(value.trim()) ||
+    /为什么|是不是|难道|什么意思|啥意思|会有什[么麼]影响|怎么(做|知道|看|找|测|比较)|^(?:如果.+呢|那.+呢|到底|请问|什么|怎么|为啥)|^(?:what|how|why|who|when|where|can|could|is|are|isn't|aren't|does|doesn't|won't|wouldn't|would|but won't|but wouldn't|but isn't|but doesn't)\b/.test(text);
+}
 
-function introAnswer(text, previous) {
-  // A short prediction can refer directly to the organisms in the opening question.
-  if (/^(?:我猜|我觉得|它们|他们|有些|数量|种类|可能|会|都|有的|一些|就)*(?:死(?:亡|掉|了|光)?|中毒|被毒死|逃走|游走|消失|缺氧|活不下去|[变更]?[多少]|增加|减少|下降|繁殖)(?:一[点些]|了|吧|的)?$/.test(text)) return true;
-  if (/^(?:(?:some|they|many|there) )*(?:(?:may|might|could|will|would|be) )*(?:die|die off|swim away|disappear|leave|increase|decrease|fewer|more|less|survive)$/.test(text)) return true;
-  if (life.test(text) && (change.test(text) || compare.test(text) || /耐污|敏感种|pollution.tolerant/.test(text))) return true;
-  if (compare.test(text) && /水样|前后|上游|下游|数量|采样|显微镜观察|sample|before and after|upstream|downstream/.test(text)) return true;
-  return life.test(previous) && /^(?:会变化|会改变|会受影响|数量|种类|用显微镜|和上游比|change|their numbers|upstream|under a microscope)$/.test(text);
+const dilution = /稀释|冲[走掉淡散]|流[走掉]|冲刷|水流很快|被带走|dilut|wash(?:ed|es|ing)? (?:[\w-]+ ){0,4}(?:away|out)|flush|flow(?:ed|s)? (?:away|out)|swept away/i;
+const outcome = /变[多少]|减少|增[多加]|降低|下降|死|消失|逃走|游走|离开|存活|缺氧|繁殖|受不了|少了|多了|少一些|多一些|活不|不变|没.{0,5}(?:影响|变化|差别)|(?:变化|影响|差别).{0,4}(?:小|不大|很少|不明显)|差不多|一样多|\b(?:die[sd]?|dying|dead|disappear|fewer|less|more|decline|increase|decrease|survive|grow|multiply|leave|swim away|unchanged|no effect|little impact|little effect|(?:no|little) change|the same)\b/i;
+const evidence = /上游|下游|排污前|排污后|前后|对照|对比|比较|比一比|采样|数数|数一数|计数|数一下|显微镜|观察|记录|检测|测.{0,5}(?:氧|浓度)|(?:数|看|查).{0,6}(?:鱼|虫|种类|数量|多少)|\b(?:compare|count|check|observe|monitor|sample|measure|track|microscope|upstream|downstream|before and after|control site)\b/i;
+function ideas(value) {
+  const text=normalize(value);
+  if (unsure.test(text) || inquiry(value) || /不清楚|不知道|不懂|没想好|no idea|don't know/.test(text)) return {};
+  return {prediction:outcome.test(text),test:evidence.test(text)};
+}
+
+async function riverReply(body,en,ask) {
+  const {history,message}=body;
+  const pick=(zh,english)=>en?english:zh;
+  const previous=history.filter(t=>t.role==='user').map(t=>t.content);
+  const current=ideas(message);
+  const past=previous.map(ideas);
+  const predicted=current.prediction || past.some(t=>t.prediction);
+  const compared=current.test || past.some(t=>t.test);
+  const ready=!!((current.prediction || current.test) && predicted && compared);
+  const needsHint=unsure.test(normalize(message));
+  const remote=await ask({...body,history:history.slice(-8)});
+  const answer=remote.reply?.trim() || '';
+  const repeated=history.slice(-4).some(t=>t.role==='assistant' && t.content===answer);
+  const notice=remote.failure ? pick('AI 暂未回复。','The AI did not respond. ') : '';
+  const note=reply=>({reply:notice+reply,note:true,ready,needsHint});
+  const advancing=/沙盘|模拟器|simulation|sandbox|下一步|next step/i.test(answer);
+  const usable=answer && !repeated && !(!ready && (advancing||remote.ready));
+
+  // Do not imply that a pulse must leave a detectable effect. A quick
+  // dilution is a valid counter-hypothesis, even on a follow-up turn.
+  const asksFlow=dilution.test(message) && (inquiry(message)||!current.prediction && !current.test);
+  if (asksFlow) {
+    const again=previous.some(t=>dilution.test(t));
+    const explains=/(?:浓度|变稀|稀释.{0,6}(?:降低|减少|流速|水量)|冲淡前|水量|流速|接触|停留|暴露|耗氧|消耗.{0,6}氧|恢复|concentration|expos|duration|recover|lower|reduces?|consum\w* oxygen)/i.test(answer);
+    const qualifies=/可能|不一定|未必|取决于|要看|如果|也许|不代表|不能保证|不等于|不意味着|may|might|could|depends|not necessarily|can |doesn.t/i.test(answer);
+    if (usable && explains && qualifies && (!again || !/先减少|哪类.{0,4}先|which.{0,20}first/i.test(answer))) {
+      return {reply:answer,ready:false,needsHint:false};
+    }
+    if (usable && /[?？]/.test(answer) && /冲淡|稀释|流走|接触|dilut|wash|expos/i.test(answer) &&
+        !/肯定|必定|一定会|会先受影响|will definitely|must be|一定有|always/i.test(answer)) {
+      const explanation=again
+        ? pick('稀释得快，影响可能很小。还要看冲淡前接触了多久。','Rapid dilution may mean little impact. Exposure time before dilution also matters.')
+        : pick('水流可以降低浓度。影响有多大，还要看鱼先前接触了多久。','Flow can reduce the concentration. The effect also depends on how long the fish were exposed.');
+      return {ready:false,explanation,reply:answer};
+    }
+    if (again) return note(pick(
+      '确实可能很快就稀释了，影响也可能很小。假如有些小鱼先前已经游走，水一变清，它们就会立刻回来吗？',
+      'Yes, rapid dilution could mean very little impact. If some fish had already moved away, would they return as soon as the water cleared?'));
+    return note(pick(
+      '水流能把污水冲淡。鱼在这之前可能已经接触过污水，影响大小要看浓度和接触时间。你会去哪两处看看鱼有没有变少？',
+      'Flow can dilute the wastewater. Fish may already have been exposed. The effect depends on concentration and time. Where could you compare fish counts?'));
+  }
+  if (ready) {
+    if (usable && remote.ready && !/[?？]/.test(answer)) return {reply:answer,ready};
+    return note(pick('你有了猜想，也提出了检验办法。用水里生物的变化了解环境，叫生物指示。接下来去沙盘看看，这种判断有哪些局限。','You have a prediction and a way to check it. Using changes in living things to assess the environment is called bioindication. Explore its limits in the pond simulation.'));
+  }
+  if (current.prediction && !compared && (!usable || !evidence.test(answer))) {
+    const lead=usable && answer.match(/^[^。.!?？]+[。.!]/)?.[0];
+    if (lead && /可能|未必|可以|might|could|may|plausible|possible/i.test(lead)) {
+      return {ready:false,reply:lead,explanation:pick('找一段没流入污水的河道作参照。你会在两处记录什么？','Use an upstream stretch as a reference. What would you record at both sites?'),after:true};
+    }
+    return note(pick(
+    '要检验这个猜想，可以找一段没流入污水的河道作参照。你会在两处记录什么？',
+    'Use a stretch of the river above the discharge as a reference. What would you record at both sites to check your prediction?'));
+  }
+  if (usable) return {reply:answer,ready:false,needsHint};
+  if (current.test && !predicted) return note(pick('有了比较的办法。你预计两处的鱼和小虫会有什么差别？','You have a way to compare sites. How might the fish or insects differ?'));
+  if (remote.failure && !needsHint) throw remote.failure;
+  return note(pick(
+    '设想一只小虫在水变清前就离开了。第二天回到同一处，你觉得会看到什么？',
+    'Imagine an insect leaving before the water clears. What might you find at the same spot the next morning?'));
 }
 
 // Both yes and no are genuine attempts. Respond to a misconception with a
@@ -39,26 +107,18 @@ function explicitComparison(text, fewer) {
 }
 
 export function part2Reply(body, en = false, decision = 'local') {
-  if (body?.mode !== 'part2_intro' && body?.mode !== 'part2_reflection') return null;
+  if (body?.mode !== 'part2_reflection') return null;
   const text = normalize(body.message);
   const history = Array.isArray(body.history) ? body.history : [];
   const last = role => normalize([...history].reverse().find(turn => turn?.role === role)?.content);
   const pick = (zh, english) => en ? english : zh;
-  const intro = body.mode === 'part2_intro';
   const second = Number(body.step_index) === 2;
   if (!text || unsure.test(text) || decision === 'hint') {
-    const hint = intro
-      ? pick('想想河里的鱼或小虫。它们可能有什么变化？', 'What might happen to the fish or tiny animals in the river?')
-      : second
+    const hint = second
         ? pick('想想池塘①。只看到很少的生物，能确定水干净吗？', 'Think of pond ①. Do very few organisms prove the water is clean?')
         : pick('看看池塘③。生物数量多，就能确定水质好吗？', 'Look at pond ③. Does a high count prove the water is healthy?');
     const repeat = last('assistant') === normalize(hint);
-    if (intro) return {ready:false, reply:repeat ? pick('补几个字就好。“我猜小鱼会……”', 'Try finishing “I think the fish might…”') : hint};
     return {ready:false, step_index:second ? 2 : 1, reply:repeat ? pick('先说说你觉得能不能。', 'Start with a yes or no.') : hint};
-  }
-  if (intro) {
-    if (decision !== 'advance' && !introAnswer(text, last('user'))) return null;
-    return {ready:true, reply:pick('水里的生物发生变化，能为我们提供水质线索。这叫生物指示。去沙盘看看吧。', 'Changes in river life can give clues about water quality. These organisms are bioindicators. Compare the ponds in the simulation.')};
   }
   const answered = explicitComparison(text, second);
   const both = !second && answered && explicitComparison(text, true);
@@ -76,11 +136,11 @@ export function part2Reply(body, en = false, decision = 'local') {
 // A failed or vague model follow-up must not turn the two reflections into a
 // separate discussion of sampling gear. Offer a small, explicit choice instead.
 export async function scenarioReply(body, en, ask) {
+  if (body.mode === 'part2_intro') return riverReply(body,en,ask);
   const local = part2Reply(body,en);
   if (local) return local;
   const remote = await ask();
-  const intro = body.mode === 'part2_intro';
-  const advance = remote.ready || (!intro && body.step_index === 1 && remote.step_index === 2);
+  const advance = remote.ready || (body.step_index === 1 && remote.step_index === 2);
   return part2Reply(body,en,advance ? 'advance' : 'hint');
 }
 
@@ -91,7 +151,7 @@ export function showShortAnswers(form, visible, en) {
   if (!visible || form.hidden) return;
   const intro = form.id === 'p2-intro-form';
   const choices = intro
-    ? (en ? ['There may be fewer', 'There may be more'] : ['可能变少', '可能变多'])
+    ? (en ? ['There may be fewer', 'There may be more', 'There may be little change'] : ['可能变少', '可能变多', '可能没什么变化'])
     : (en ? ['Yes', 'Not necessarily'] : ['能', '不一定']);
   const box = document.createElement('div');
   box.className = 'action-bar';
@@ -129,7 +189,6 @@ export function recoverScenario(state,en) {
     }
     return false;
   };
-  if (!state.p2SandboxUnlocked) state.p2SandboxUnlocked=replay(state.p2IntroHistory,'part2_intro');
   if (state.p2SandboxExplored && !state.p2ReflectDone && replay(state.p2ReflectHistory,'part2_reflection')) {
     state.p2ReflectDone = true;
     state.p2ReflectStep = 2;

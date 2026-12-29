@@ -11,7 +11,7 @@
   <link rel="icon" href="./favicon.svg">
   <link rel="stylesheet" href="./water-microscope.css">
   <link rel="stylesheet" href="./water-microscope-guided.css">
-  <script type="module" src="./en-water-microscope-guided.js?build=spots1"></script>
+  <script type="module" src="./en-water-microscope-guided.js?build=dialogue3"></script>
   <link rel="stylesheet" href="./field.css">
   <link rel="stylesheet" href="./studio.css?build=conn1">
   <link rel="stylesheet" href="./language.css?build=gzbi1">
@@ -216,7 +216,7 @@
                 <h3 id="p1-chat-heading">2 · What evidence would you collect?</h3>
                 <span id="p1-chat-step-tag" class="focus-step-tag">Current step</span>
               </div>
-              <p class="muted-note">Start with one difference you noticed. A single word is fine. Try an example if you get stuck.</p>
+              <p class="muted-note">Start with your reason for voting. Each new kind of evidence lights up a badge. Ask a question or try an example at any time.</p>
             </div>
             <div class="discovery-cluster">
               <span id="p1-discovery-count" class="discovery-count-label">Derived 0 / 3 aspects</span>
@@ -238,8 +238,8 @@
           </form>
 
           <div id="p1-chat-done-banner" class="step-complete-banner" hidden>
-            <strong>You have derived all three testing aspects: Physical, Chemical and Biological!</strong>
-            <span>Please continue with the just-unlocked Step 3 mini step: Feature sorting quiz below ↓</span>
+            <strong>You found physical, chemical and biological evidence.</strong>
+            <span>Try sorting the observations in the quiz below.</span>
           </div>
         </section>
 
@@ -291,7 +291,7 @@
           </div>
           <div id="p2-intro-log" class="guided-chat-log" aria-live="polite"></div>
           <form id="p2-intro-form" class="guided-chat-form-stack">
-            <label class="chat-input-label" for="p2-intro-input">Your prediction (after sewage is dumped into the river, what in the water will change? How do we find evidence?):</label>
+            <label class="chat-input-label" for="p2-intro-input">Your question or prediction</label>
             <div class="guided-chat-input-row">
               <input id="p2-intro-input" type="text" maxlength="260" placeholder="Write one sentence of your idea, press Enter or click send..." autocomplete="off">
               <button type="submit" id="p2-intro-send" class="btn-primary">Send answer</button>

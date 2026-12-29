@@ -1,9 +1,9 @@
 import {createSpotSync} from './spot-sync.js?build=spots1';
-import {dimensionReply, recoverClues} from './p1-progress.js?build=clues2';
-import {scenarioReply, recoverScenario, showShortAnswers} from './p2-progress.js?build=clues1';
-import {designReply} from './p4-progress.js?build=clues1';
+import {dimensionReply, recoverClues} from './p1-progress.js?build=dialogue3';
+import {scenarioReply, recoverScenario, showShortAnswers} from './p2-progress.js?build=dialogue3';
+import {designReply} from './p4-progress.js?build=dialogue3';
 import {renderPractice,checkExampleReply,practiceMessage} from './p1-practice.js?build=gzbi6';
-import {askClassroom} from './en-classroom-request.js?build=gzbi1';
+import {askClassroom} from './en-classroom-request.js?build=dialogue3';
 import {buildPondSandboxSvg,buildStorySvg} from './en-visuals.js?build=gzbi1';
 import {sampleIds, mountSamples, mountLab} from './en-field.js?build=gzbi1';
 import {$, node, download, readJSON, writeJSON, storedToken} from './en-experiment-ui.js?build=gzbi1';
@@ -59,7 +59,7 @@ const defaultState = () => ({
   p2IntroHistory: [
     {
       role: 'assistant',
-      content: "Wastewater flowed into the river last night. By morning, it had washed away. How might the organisms in the river have changed? What evidence could we look for?"
+      content: "A pulse of organic wastewater entered a river last night. This morning the water looks clear again. What might have happened to the fish and insects living there?"
     }
   ],
   p2SandboxUnlocked: false,
@@ -261,7 +261,10 @@ function markExperimentVisited(){}
 
 async function apiRequest(path,{body={}}={}){
   if (path === '/api/water/dialogue') {
-    const ask = () => askClassroom(path, body);
+    const ask = (turn = body) => askClassroom(path, turn).catch(error => {
+      if (!error.tutorUnavailable) throw error;
+      return {failure:error};
+    });
     if (body.mode === 'part1_dimensions') return dimensionReply(body, english, ask);
     if (body.mode === 'part2_intro' || body.mode === 'part2_reflection') return scenarioReply(body, english, ask);
     return ask();
@@ -276,12 +279,12 @@ function renderChatLog(containerId, messages = []) {
   host.replaceChildren();
   for (const msg of messages) {
     // Keep prior notes intact but hide premature rubric lists from older versions.
-    if (containerId === 'p1-chat-log' && !state.p1DialogueReady && msg.role === 'assistant' &&
+    if (containerId === 'p1-chat-log' && !state.p1DialogueReady && msg.role === 'assistant' && !msg.dialogue &&
         /物理.{0,16}化学|化学.{0,16}生物|physical.{0,24}chemical|chemical.{0,24}biological/i.test(msg.content)) continue;
     const isTutor = msg.role === 'assistant';
     const row = node('div', `chat-turn ${isTutor ? 'chat-turn--tutor' : 'chat-turn--student'}`);
     row.append(
-      node('span', 'chat-speaker', isTutor ? (msg.provider === "Connection tip" ? "Connection tip" : 'Dr. Pipette') : (studentProfile?.name || "Me")),
+      node('span', 'chat-speaker', isTutor ? (msg.note ? (english ? 'Field note' : '课堂提示') : msg.provider === "Connection tip" ? "Connection tip" : 'Dr. Pipette') : (studentProfile?.name || "Me")),
       node('p', 'chat-text', msg.content)
     );
     host.append(row);
@@ -456,10 +459,9 @@ function renderLens() {
     .map(k => LENS_BUTTON_LABELS[k]);
   const clueEl = $('p1-lens-clue');
   if (clueEl) {
-    const nextNudge = missingLabels.length
-      ? `(Keep clicking the unchecked items above: ${missingLabels.join('、')})`
-      : "(All 3 check dimensions reviewed. Cast your first intuition.)";
-    clueEl.textContent = `Current dimension finding: ${spec.prompt} ${nextNudge}`;
+    clueEl.textContent = missingLabels.length
+      ? 'Still to check — ' + missingLabels.join(' · ')
+      : 'What caught your attention? Cast your first vote below.';
   }
 }
 
@@ -502,8 +504,7 @@ function renderPart1({newlyDerived = [], scrollTarget = ''} = {}) {
   // Render 3 dynamic angle discovery chips (strictly unlit and unnamed until derived!)
   const slotHost = $('p1-discovery-slots');
   slotHost.replaceChildren();
-  const labels = allThree ? litList : ['physical','chemical','biological'].flatMap((key,i)=>state.uncovered[key]?['✓ '+['Appearance', 'What is dissolved', 'Life in the water'][i]]:[]);
-  for (const label of labels) {
+  for (const label of litList) {
     const chip = node('span', 'slot-chip', label);
     chip.dataset.lit = 'true';
     slotHost.append(chip);
@@ -514,8 +515,8 @@ function renderPart1({newlyDerived = [], scrollTarget = ''} = {}) {
     slotHost.append(chip);
   }
   $('p1-discovery-count').textContent = allThree
-    ? "All 3 clues found"
-    : `Clues found · ${litCount} / 3`;
+    ? "3 / 3 perspectives found"
+    : `Perspectives found · ${litCount} / 3`;
 
   const toast = $('p1-unlock-toast');
   toast.hidden = !newlyDerived.length;
@@ -1645,11 +1646,12 @@ async function init() {
         };
       }
       const allThreeNow = state.uncovered.physical && state.uncovered.chemical && state.uncovered.biological;
-      const feedback=checkExampleReply(res.reply, res.practice, state.p1Practice, state.uncovered);
+      const feedback = res.note ? res.reply : checkExampleReply(res.reply, res.practice, state.p1Practice, state.uncovered);
       state.p1Practice = allThreeNow ? null : res.practice || null;
       const justFinishedDialogue = !state.p1DialogueReady && allThreeNow && !!res.ready;
       if (allThreeNow && res.ready) state.p1DialogueReady = true;
-      if(feedback) state.p1History.push({role:'assistant', content:feedback, provider:'Dr. Pipette'});
+      if (res.explanation) state.p1History.push({role:'assistant',content:res.explanation,note:true,dialogue:true});
+      if(feedback) state.p1History.push({role:'assistant', content:feedback, note:!!res.note, dialogue:true, provider:'Dr. Pipette'});
       saveLocal();
       renderPart1({
         newlyDerived,
@@ -1658,7 +1660,7 @@ async function init() {
       if (justFinishedDialogue || state.p1Practice) {
         input.blur();
         requestAnimationFrame(()=>{
-          const target = justFinishedDialogue ? $('p1-drill-section') : $('p1-support');
+          const target = justFinishedDialogue ? $('p1-chat-done-banner') : $('p1-support');
           target?.scrollIntoView({behavior:'smooth',block:'center'});
         });
       } else if (!pick) input.focus();
@@ -1703,12 +1705,15 @@ async function init() {
         body: {mode: 'part2_intro', history: prevHist, message: msg}
       });
       if (conversation !== state.p2IntroHistory) return;
-      state.p2NeedsHint = !res.ready;
+      state.p2NeedsHint = !!res.needsHint;
       const justUnlocked = !state.p2SandboxUnlocked && !!res.ready;
       if (res.ready) state.p2SandboxUnlocked = true;
-      state.p2IntroHistory.push({role:'assistant', content:res.reply, provider:'Dr. Pipette'});
+      const turns = [{role:'assistant',content:res.reply,note:!!res.note,provider:'Dr. Pipette'}];
+      if (res.explanation) turns.splice(res.after ? 1 : 0, 0, {role:'assistant',content:res.explanation,note:true});
+      state.p2IntroHistory.push(...turns);
       saveLocal();
-      renderPart2({scrollTarget: justUnlocked ? 'sandbox' : ''});
+      renderPart2();
+      if (justUnlocked) $('p2-intro-log').lastElementChild?.scrollIntoView({behavior:'smooth',block:'center'});
       if (!state.p2SandboxUnlocked) $('p2-intro-input')?.focus();
     } catch (err) {
       if (conversation !== state.p2IntroHistory) return;
