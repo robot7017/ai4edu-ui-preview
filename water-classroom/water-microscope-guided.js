@@ -1,3 +1,4 @@
+import {renderPractice} from './p1-practice.js?build=gzbi4';
 import {askClassroom} from './classroom-request.js?build=gzbi1';
 import {buildPondSandboxSvg,buildStorySvg} from './visuals.js?build=gzbi1';
 import {sampleIds, mountSamples, mountLab} from './field.js?build=gzbi1';
@@ -44,6 +45,7 @@ const defaultState = () => ({
   hasVoted: false,
   voteChoice: '',
   p1History: [],
+  p1Practice: null,
   uncovered: {physical: false, chemical: false, biological: false},
   p1DialogueReady: false,
   drillQueue: STARTER_DRILLS.map(q => q.id),
@@ -119,6 +121,7 @@ function hydrateStudentState(saved) {
     merged.p1DialogueReady = false;
     merged.drillCompleted = false;
     merged.p1History = [];
+    merged.p1Practice = null;
   }
   merged.env = {...fresh.env, ...(src.env || {})};
   merged.inspectedLenses = {
@@ -482,20 +485,20 @@ function renderPart1({newlyDerived = [], scrollTarget = ''} = {}) {
   // Render 3 dynamic angle discovery chips (strictly unlit and unnamed until derived!)
   const slotHost = $('p1-discovery-slots');
   slotHost.replaceChildren();
-  const labels = allThree ? litList : litList.map((_,i)=>`✓ 线索 ${i+1}`);
+  const labels = allThree ? litList : ['physical','chemical','biological'].flatMap((key,i)=>state.uncovered[key]?['✓ '+['外观与状态', '水中成分', '水里的生命'][i]]:[]);
   for (const label of labels) {
     const chip = node('span', 'slot-chip', label);
     chip.dataset.lit = 'true';
     slotHost.append(chip);
   }
   for (let i = litCount; i < 3; i++) {
-    const chip = node('span', 'slot-chip', '○ 待从问答推导');
+    const chip = node('span', 'slot-chip', '○ 待发现');
     chip.dataset.lit = 'false';
     slotHost.append(chip);
   }
   $('p1-discovery-count').textContent = allThree
-    ? '已推导出 3 / 3 个角度（全部找齐）'
-    : `已推导出 ${litCount} / 3 个角度`;
+    ? '已找到全部 3 条线索'
+    : `已找到 ${litCount} / 3 条线索`;
 
   const toast = $('p1-unlock-toast');
   toast.hidden = !newlyDerived.length;
@@ -547,11 +550,11 @@ function renderPart1({newlyDerived = [], scrollTarget = ''} = {}) {
 
     $('p1-guide-bar').dataset.complete = 'false';
     $('p1-guide-kicker').textContent = '当前任务 · 2/3';
-    $('p1-guide-text').textContent = `在下方对话框回答 Dr. Pipette 的追问，一步步推导出 3 个水质检测角度（目前已推导 ${litCount}/3），集齐后开启归类小测。`;
+    $('p1-guide-text').textContent = `你会用哪三种不同的证据比较两杯水？已经找到 ${litCount} 条，可以继续写想法，也可以做一道对比例题。`;
     $('p1-step-pill-1').dataset.state = 'done';
     $('p1-step-pill-2').dataset.state = 'active';
     $('p1-step-pill-3').dataset.state = 'locked';
-    $('p1-footer-hint').textContent = `第 2 小步进行中：还差 ${3 - litCount} 个检测角度待从问答中推导得出。`;
+    $('p1-footer-hint').textContent = `再找 ${3 - litCount} 条线索就能做小测。卡住时可以点「看个例子」。`;
   } else {
     // Sub-step 3 active (or all of Stage 1 done): All 3 angles derived -> Quiz NOW unlocks!
     setFocusState(voteCard, 'done');
@@ -593,6 +596,7 @@ function renderPart1({newlyDerived = [], scrollTarget = ''} = {}) {
     }
   }
 
+  renderPractice(state,saveLocal);
   $('p1-next-stage-btn').disabled = !state.drillCompleted;
   updateStageTabsUI();
 
@@ -1484,7 +1488,7 @@ async function init() {
     if (!state.p1History.length) {
       state.p1History = [{
         role: 'assistant',
-        content: `你刚投了「${VOTE_LABELS[myChoice] || '你的直觉'}」——能用一句话说说为什么吗？你刚才主要看的是水样的什么特征？`
+        content: `你刚投了「${VOTE_LABELS[myChoice] || '你的直觉'}」。刚才两杯水的哪个差别让你这么选？`
       }];
     }
   }
@@ -1541,7 +1545,7 @@ async function init() {
         if (state.p1History.filter(m => m.role === 'user').length === 0) {
           state.p1History = [{
             role: 'assistant',
-            content: `你刚投了「${VOTE_LABELS[choice] || '你的直觉'}」——能跟我说说为什么吗？你刚才主要看的是水样的什么特征？`
+            content: `你刚投了「${VOTE_LABELS[choice] || '你的直觉'}」。刚才两杯水的哪个差别让你这么选？`
           }];
         }
         saveLocal();
@@ -1555,14 +1559,16 @@ async function init() {
 
   $('p1-chat-form').addEventListener('submit', async e => {
     e.preventDefault();
-    if (!state.hasVoted) return;
+    if (!state.hasVoted || state.p1DialogueReady || $('p1-chat-send').disabled) return;
     const input = $('p1-chat-input');
-    const msg = input.value.trim();
+    const pick = e.currentTarget.dataset.practiceChoice;
+    const msg = pick || input.value.trim();
     if (!msg) return;
-    input.value = '';
+    if(!pick) input.value = '';
     const sendBtn = $('p1-chat-send');
     if (sendBtn.disabled) return;
     sendBtn.disabled = true;
+    $('p1-support').disabled = true;
     const sendLabel = sendBtn.textContent;
     sendBtn.textContent = '正在思考…';
     const started=Date.now();
@@ -1578,6 +1584,8 @@ async function init() {
         method: 'POST',
         body: {
           mode: 'part1_dimensions',
+          practice: state.p1Practice || null,
+          exampleCard: true,
           history: prevHist,
           uncovered: prevUncovered,
           message: msg
@@ -1595,22 +1603,31 @@ async function init() {
         };
       }
       const allThreeNow = state.uncovered.physical && state.uncovered.chemical && state.uncovered.biological;
+      state.p1Practice = allThreeNow ? null : res.practice || null;
       const justFinishedDialogue = !state.p1DialogueReady && allThreeNow && !!res.ready;
       if (allThreeNow && res.ready) state.p1DialogueReady = true;
       state.p1History.push({role:'assistant', content:res.reply, provider:'Dr. Pipette'});
       saveLocal();
       renderPart1({
         newlyDerived,
-        scrollTarget: justFinishedDialogue ? 'drill' : ''
+        scrollTarget: ''
       });
-      if (!state.p1DialogueReady) $('p1-chat-input')?.focus();
+      if (justFinishedDialogue || state.p1Practice) {
+        input.blur();
+        requestAnimationFrame(()=>{
+          const target = justFinishedDialogue ? $('p1-chat-log').lastElementChild : $('p1-support');
+          target?.scrollIntoView({behavior:'smooth',block:'center'});
+        });
+      } else if (!pick) input.focus();
+      else $('p1-chat-log').lastElementChild?.scrollIntoView({behavior:'smooth',block:'nearest'});
     } catch (err) {
       if (err.status === 401) $('access-banner').hidden = false;
-      input.value = msg;
+      if(!pick) input.value = msg;
       state.p1History = [...prevHist, {role:'assistant',provider:'连接提示',content:err.message}];
       renderChatLog('p1-chat-log', state.p1History);
     } finally {
       sendBtn.disabled = false;
+      $('p1-support').disabled = false;
       clearInterval(waiting);
       sendBtn.textContent = sendLabel;
       input.readOnly = false;

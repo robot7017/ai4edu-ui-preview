@@ -11,10 +11,11 @@
   <link rel="icon" href="./favicon.svg">
   <link rel="stylesheet" href="./water-microscope.css">
   <link rel="stylesheet" href="./water-microscope-guided.css">
-  <script type="module" src="./water-microscope-guided.js?build=gzbi3"></script>
+  <script type="module" src="./water-microscope-guided.js?build=gzbi4"></script>
   <link rel="stylesheet" href="./field.css">
   <link rel="stylesheet" href="./studio.css?build=conn1">
   <link rel="stylesheet" href="./language.css?build=gzbi1">
+  <link rel="stylesheet" href="./p1-practice.css?build=gzbi4">
 </head>
 <body>
   <a class="skip-link" href="#workbench">跳到实验工作台</a>
@@ -210,10 +211,10 @@
           <div class="subcard-head">
             <div>
               <div class="heading-with-tag">
-                <h3 id="p1-chat-heading">第 2 小步：和 Dr. Pipette 问答推导检测水质的三个角度</h3>
+                <h3 id="p1-chat-heading">第 2 小步 · 你会怎样比较两杯水？</h3>
                 <span id="p1-chat-step-tag" class="focus-step-tag">当前步骤</span>
               </div>
-              <p class="muted-note">先说出你刚才盲投的理由，再顺着导师提问往下想——每推导出一个角度，就会自动点亮一枚勋章（集齐 3 个后开启巩固小测）：</p>
+              <p class="muted-note">先说你投票时注意到的一个差别。一个词也可以，卡住时点「看个例子」。</p>
             </div>
             <div class="discovery-cluster">
               <span id="p1-discovery-count" class="discovery-count-label">已推导出 0 / 3 个角度</span>
@@ -226,9 +227,10 @@
           <div id="p1-chat-log" class="guided-chat-log" aria-live="polite"></div>
 
           <form id="p1-chat-form" class="guided-chat-form-stack">
-            <label class="chat-input-label" for="p1-chat-input">你的回答（用一句话说出你的真实想法即可）：</label>
+            <fieldset id="p1-support" aria-label="对比例题"></fieldset>
+            <label class="chat-input-label" for="p1-chat-input">你的想法</label>
             <div class="guided-chat-input-row">
-              <input id="p1-chat-input" type="text" maxlength="260" placeholder="我注意到两杯水……" autocomplete="off">
+              <input id="p1-chat-input" type="text" maxlength="260" placeholder="写下你的想法，或说「不知道」" autocomplete="off">
               <button type="submit" id="p1-chat-send" class="btn-primary">发送回答</button>
             </div>
           </form>

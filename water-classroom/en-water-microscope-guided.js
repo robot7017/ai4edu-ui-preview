@@ -1,3 +1,4 @@
+import {renderPractice} from './p1-practice.js?build=gzbi4';
 import {askClassroom} from './en-classroom-request.js?build=gzbi1';
 import {buildPondSandboxSvg,buildStorySvg} from './en-visuals.js?build=gzbi1';
 import {sampleIds, mountSamples, mountLab} from './en-field.js?build=gzbi1';
@@ -59,6 +60,7 @@ const defaultState = () => ({
   hasVoted: false,
   voteChoice: '',
   p1History: [],
+  p1Practice: null,
   uncovered: {physical: false, chemical: false, biological: false},
   p1DialogueReady: false,
   drillQueue: STARTER_DRILLS.map(q => q.id),
@@ -134,6 +136,7 @@ function hydrateStudentState(saved) {
     merged.p1DialogueReady = false;
     merged.drillCompleted = false;
     merged.p1History = [];
+    merged.p1Practice = null;
   }
   merged.env = {...fresh.env, ...(src.env || {})};
   merged.inspectedLenses = {
@@ -497,7 +500,7 @@ function renderPart1({newlyDerived = [], scrollTarget = ''} = {}) {
   // Render 3 dynamic angle discovery chips (strictly unlit and unnamed until derived!)
   const slotHost = $('p1-discovery-slots');
   slotHost.replaceChildren();
-  const labels = allThree ? litList : litList.map((_,i)=>`✓ Clue ${i+1}`);
+  const labels = allThree ? litList : ['physical','chemical','biological'].flatMap((key,i)=>state.uncovered[key]?['✓ '+['Appearance', 'What is dissolved', 'Life in the water'][i]]:[]);
   for (const label of labels) {
     const chip = node('span', 'slot-chip', label);
     chip.dataset.lit = 'true';
@@ -509,8 +512,8 @@ function renderPart1({newlyDerived = [], scrollTarget = ''} = {}) {
     slotHost.append(chip);
   }
   $('p1-discovery-count').textContent = allThree
-    ? "Derived 3 / 3 aspects (all found)"
-    : `Derived ${litCount} / 3 aspects`;
+    ? "All 3 clues found"
+    : `Clues found · ${litCount} / 3`;
 
   const toast = $('p1-unlock-toast');
   toast.hidden = !newlyDerived.length;
@@ -608,6 +611,7 @@ function renderPart1({newlyDerived = [], scrollTarget = ''} = {}) {
     }
   }
 
+  renderPractice(state,saveLocal);
   $('p1-next-stage-btn').disabled = !state.drillCompleted;
   updateStageTabsUI();
 
@@ -1499,7 +1503,7 @@ async function init() {
     if (!state.p1History.length) {
       state.p1History = [{
         role: 'assistant',
-        content: `You just voted \"${VOTE_LABELS[myChoice] || "Your intuition"}\" — can you say why in one sentence? What feature of the water sample were you mainly looking at?`
+        content: `You just voted \"${VOTE_LABELS[myChoice] || "Your intuition"}\". What difference between the two samples led you to that choice?`
       }];
     }
   }
@@ -1570,14 +1574,16 @@ async function init() {
 
   $('p1-chat-form').addEventListener('submit', async e => {
     e.preventDefault();
-    if (!state.hasVoted) return;
+    if (!state.hasVoted || state.p1DialogueReady || $('p1-chat-send').disabled) return;
     const input = $('p1-chat-input');
-    const msg = input.value.trim();
+    const pick = e.currentTarget.dataset.practiceChoice;
+    const msg = pick || input.value.trim();
     if (!msg) return;
-    input.value = '';
+    if(!pick) input.value = '';
     const sendBtn = $('p1-chat-send');
     if (sendBtn.disabled) return;
     sendBtn.disabled = true;
+    $('p1-support').disabled = true;
     const sendLabel = sendBtn.textContent;
     sendBtn.textContent = "Thinking…";
     const started=Date.now();
@@ -1593,6 +1599,8 @@ async function init() {
         method: 'POST',
         body: {
           mode: 'part1_dimensions',
+          practice: state.p1Practice || null,
+          exampleCard: true,
           history: prevHist,
           uncovered: suggestedChecks(prevUncovered, msg),
           message: msg
@@ -1610,22 +1618,31 @@ async function init() {
         };
       }
       const allThreeNow = state.uncovered.physical && state.uncovered.chemical && state.uncovered.biological;
+      state.p1Practice = allThreeNow ? null : res.practice || null;
       const justFinishedDialogue = !state.p1DialogueReady && allThreeNow && !!res.ready;
       if (allThreeNow && res.ready) state.p1DialogueReady = true;
       state.p1History.push({role:'assistant', content:res.reply, provider:'Dr. Pipette'});
       saveLocal();
       renderPart1({
         newlyDerived,
-        scrollTarget: justFinishedDialogue ? 'drill' : ''
+        scrollTarget: ''
       });
-      if (!state.p1DialogueReady) $('p1-chat-input')?.focus();
+      if (justFinishedDialogue || state.p1Practice) {
+        input.blur();
+        requestAnimationFrame(()=>{
+          const target = justFinishedDialogue ? $('p1-chat-log').lastElementChild : $('p1-support');
+          target?.scrollIntoView({behavior:'smooth',block:'center'});
+        });
+      } else if (!pick) input.focus();
+      else $('p1-chat-log').lastElementChild?.scrollIntoView({behavior:'smooth',block:'nearest'});
     } catch (err) {
       if (err.status === 401) $('access-banner').hidden = false;
-      input.value = msg;
+      if(!pick) input.value = msg;
       state.p1History = [...prevHist, {role:'assistant',provider:"Connection tip",content:err.message}];
       renderChatLog('p1-chat-log', state.p1History);
     } finally {
       sendBtn.disabled = false;
+      $('p1-support').disabled = false;
       clearInterval(waiting);
       sendBtn.textContent = sendLabel;
       input.readOnly = false;

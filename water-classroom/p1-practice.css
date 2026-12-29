@@ -1,0 +1,21 @@
+#p1-support{min-width:0;min-inline-size:0;border:0;margin:0;padding:0;line-height:1.55;font-size:15px;color:#263f36}
+#p1-support button{appearance:none;min-height:44px;cursor:pointer;font:inherit;font-weight:650;white-space:normal;color:#295443;letter-spacing:normal;border:0;background:transparent;box-shadow:none;margin:0;padding:6px 12px;border-radius:8px;touch-action:manipulation}
+#p1-support button:disabled{opacity:.6;cursor:wait}
+#p1-support button:focus-visible{outline:3px solid #a96e30;outline-offset:1px}
+#p1-support .example-open{padding:4px 13px;background:#edf3ec;border:1px solid #c9d7ca;font-size:14px}
+#p1-support .example-card{padding:0 16px 14px;margin:4px 0 8px;background:#f6f6ef;border:1px solid #d5dccf;border-radius:12px}
+#p1-support .example-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#p1-support .example-note{font-size:13px;font-weight:700;color:#6e552e}
+#p1-support .example-question{display:block;font-size:16px;line-height:1.45;outline:none}
+#p1-support .example-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+#p1-support .example-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:9px 5px;background:#fff;border-radius:8px;border:1px solid #d9e0d5;text-align:center;overflow-wrap:anywhere}
+#p1-support .example-id{color:#34614b;font-weight:750}
+#p1-support .example-line{width:62%;height:4px;border-radius:2px;background:#191c1d;display:block;margin:9px auto}
+#p1-support .line-B{filter:blur(2px);opacity:.55}
+#p1-support .example-clue{margin-top:10px;line-height:1.55;font-size:15px}
+#p1-support .example-toggle{text-decoration:underline;text-underline-offset:3px;font-size:14px;padding:0 5px}
+#p1-support .example-pick{border:1px solid #47705c;background:#fff;min-height:46px}
+#p1-support .example-pick:active,#p1-support .example-open:active{background:#dbe8db}
+#p1-chat-form{grid-template-columns:minmax(0,1fr)}
+#p1-chat-input{min-width:0}
+@media(max-width:540px){#p1-support .example-card{padding:0 10px 10px}#p1-support .example-pair{gap:6px}#p1-support .example-cell{font-size:14px}#p1-chat-input{font-size:16px}}

@@ -11,10 +11,11 @@
   <link rel="icon" href="./favicon.svg">
   <link rel="stylesheet" href="./water-microscope.css">
   <link rel="stylesheet" href="./water-microscope-guided.css">
-  <script type="module" src="./en-water-microscope-guided.js?build=gzbi3"></script>
+  <script type="module" src="./en-water-microscope-guided.js?build=gzbi4"></script>
   <link rel="stylesheet" href="./field.css">
   <link rel="stylesheet" href="./studio.css?build=conn1">
   <link rel="stylesheet" href="./language.css?build=gzbi1">
+  <link rel="stylesheet" href="./p1-practice.css?build=gzbi4">
 </head>
 <body>
   <a class="skip-link" href="#workbench">Jump to lab bench</a>
@@ -213,7 +214,7 @@
                 <h3 id="p1-chat-heading">2 · What evidence would you collect?</h3>
                 <span id="p1-chat-step-tag" class="focus-step-tag">Current step</span>
               </div>
-              <p class="muted-note">First say why you made your blind vote, then follow the mentor's questions. Each aspect you derive lights up a badge automatically. Collect all 3 to unlock the review quiz:</p>
+              <p class="muted-note">Start with one difference you noticed. A single word is fine. Try an example if you get stuck.</p>
             </div>
             <div class="discovery-cluster">
               <span id="p1-discovery-count" class="discovery-count-label">Derived 0 / 3 aspects</span>
@@ -226,9 +227,10 @@
           <div id="p1-chat-log" class="guided-chat-log" aria-live="polite"></div>
 
           <form id="p1-chat-form" class="guided-chat-form-stack">
-            <label class="chat-input-label" for="p1-chat-input">Your answer (one sentence with your real thoughts is enough):</label>
+            <fieldset id="p1-support" aria-label="Optional practice"></fieldset>
+            <label class="chat-input-label" for="p1-chat-input">Your idea</label>
             <div class="guided-chat-input-row">
-              <input id="p1-chat-input" type="text" maxlength="260" placeholder="I noticed that the two samples…" autocomplete="off">
+              <input id="p1-chat-input" type="text" maxlength="260" placeholder="Type an idea or say “I’m not sure”" autocomplete="off">
               <button type="submit" id="p1-chat-send" class="btn-primary">Send answer</button>
             </div>
           </form>
