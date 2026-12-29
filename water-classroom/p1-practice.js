@@ -76,3 +76,23 @@ export function renderPractice(state,save) {
     b.dataset.choice=id;
   }
 }
+
+// Keep an invented count from being mistaken for a record on the card.
+// Keep all other sentences as written. The separate card carries the hint.
+export function checkExampleReply(reply,question,previous,known) {
+  const task=previous?.id ? previous : question;
+  if(!task?.id || typeof reply!=='string')return reply;
+  const open=!!question?.id && !known?.[task.id];
+  const sentences=reply.match(/[^。！？.!?]+[。！？.!?]*\s*/gu)||[];
+  return sentences.filter(sentence=>{
+    const line=sentence.normalize('NFKC');
+    if(task.id==='biological'){
+      const counts=line.match(/(?:\d+|[零一二两三四五六七八九十百]+|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b)(?=\s*(?:只|个轮虫|个草履虫|条轮虫|条草履虫|rotifers?|paramecia|animals?|individuals?|organisms?))/giu)||[];
+      if(counts.some(n=>!/^(?:4|8|四|八|four|eight)$/i.test(n)))return false;
+      if(/溶质|酸碱|黑线|\b(?:pH|solutes?|black line)\b/i.test(line))return false;
+      if(open && task.level<3 && /(?:[AB]\s*杯|杯\s*[AB]|(?:cup|sample) [AB]\b)/i.test(line))return false;
+    }
+    if(task.id==='physical' && /水浅时|水越浅|水越干净|shallower water|cleaner water/i.test(line))return false;
+    return true;
+  }).join('').trim();
+}

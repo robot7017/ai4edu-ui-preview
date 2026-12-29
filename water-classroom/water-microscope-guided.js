@@ -1,4 +1,4 @@
-import {renderPractice} from './p1-practice.js?build=gzbi4';
+import {renderPractice,checkExampleReply} from './p1-practice.js?build=gzbi5';
 import {askClassroom} from './classroom-request.js?build=gzbi1';
 import {buildPondSandboxSvg,buildStorySvg} from './visuals.js?build=gzbi1';
 import {sampleIds, mountSamples, mountLab} from './field.js?build=gzbi1';
@@ -1603,10 +1603,11 @@ async function init() {
         };
       }
       const allThreeNow = state.uncovered.physical && state.uncovered.chemical && state.uncovered.biological;
+      const feedback=checkExampleReply(res.reply, res.practice, state.p1Practice, state.uncovered);
       state.p1Practice = allThreeNow ? null : res.practice || null;
       const justFinishedDialogue = !state.p1DialogueReady && allThreeNow && !!res.ready;
       if (allThreeNow && res.ready) state.p1DialogueReady = true;
-      state.p1History.push({role:'assistant', content:res.reply, provider:'Dr. Pipette'});
+      if(feedback) state.p1History.push({role:'assistant', content:feedback, provider:'Dr. Pipette'});
       saveLocal();
       renderPart1({
         newlyDerived,
