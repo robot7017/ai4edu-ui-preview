@@ -1,3 +1,6 @@
+import {dimensionReply, recoverClues} from './p1-progress.js?build=clues1';
+import {scenarioReply, recoverScenario, showShortAnswers} from './p2-progress.js?build=clues1';
+import {designReply} from './p4-progress.js?build=clues1';
 import {renderPractice,checkExampleReply,practiceMessage} from './p1-practice.js?build=gzbi6';
 import {askClassroom} from './en-classroom-request.js?build=gzbi1';
 import {buildPondSandboxSvg,buildStorySvg} from './en-visuals.js?build=gzbi1';
@@ -6,7 +9,7 @@ import {$, node, download, readJSON, writeJSON, storedToken} from './en-experime
 
 import {WATER_TERMS, SAMPLE_INSPECTIONS, POND_SANDBOX_REGIMES} from './en-water-microbes-data.js?build=gzbi1';
 import {DIMENSION_LABELS, STARTER_DRILLS, REMEDIATION_DRILLS, CONCISE_MICROBES} from './en-water-guided-data.js?build=gzbi1';
-import {createSwanRiverMap} from './en-water-river-map.js?build=gzbi1';
+import {createSwanRiverMap} from './en-water-river-map.js?build=clues1';
 
 const LEGACY_STORAGE_KEY = 'labmate.water_microscope_guided.v1';
 const STORAGE_PREFIX = 'labmate.water_microscope_guided.v2.student.';
@@ -37,21 +40,6 @@ const VOTE_LABELS = {
   unsure: "Clarity alone cannot tell us."
 };
 
-// Supplement the shared server rubric with unambiguous English observations.
-// Never infer a measurement from negation, a question, or a tutor's suggestion.
-// The assistant still responds to the student's own original text.
-function suggestedChecks(previous, answer) {
-  const known = {...previous};
-  for(const sentence of answer.split(/[.;]/)) {
-    if (/[?]/.test(sentence) || /\b(?:no|not|never|none|neither|without|ignore|skip|except|exclude|avoid|omit|cannot|hardly|rather than|instead of|\w+n['’]t)\b/i.test(sentence)) continue;
-    if (!/\b(?:compare|record|check|measure|assess|test|look at|observe|monitor|count|use|examine|collect)\b/i.test(sentence)) continue;
-    if (/\b(?:clarity|cloudiness|transparency|turbidity|water colou?r|temperature|odou?r)\b/i.test(sentence)) known.physical = true;
-    if (/\b(?:dissolved oxygen|pH|nitrates?|phosphates?)\b/i.test(sentence)) known.chemical = true;
-    if (/\b(?:rotifers?|diatoms?|algae|algal|microbes?|plankton|organisms?|microorganisms?)\s+(?:counts?|density|diversity|abundance|numbers?)\b|\b(?:count|number of|abundance of|density of|diversity of)\s+(?:the )?(?:rotifers?|diatoms?|algae|microbes?|plankton|organisms?|microorganisms?)\b/i.test(sentence)) known.biological = true;
-  }
-  return known;
-}
-
 const defaultState = () => ({
   stage: 1,
   doneStages: {},
@@ -74,6 +62,7 @@ const defaultState = () => ({
     }
   ],
   p2SandboxUnlocked: false,
+  p2NeedsHint: false,
   p2SandboxExplored: false,
   regime: 'balanced',
   p2ReflectStep: 1,
@@ -104,6 +93,7 @@ const defaultState = () => ({
     reasoning: ''
   },
   p4History: [],
+  siteDrafts: {},
   protocolGenerated: false,
   protocolChecks: {}
 });
@@ -161,6 +151,14 @@ function hydrateStudentState(saved) {
   // Localize lesson prompts without changing students' answers or tutor replies.
   for(const key of ['p2IntroHistory','p2ReflectHistory']){
     if(merged[key]?.[0]?.role==='assistant' && fresh[key]?.[0]) merged[key][0]={...fresh[key][0]};
+  }
+  recoverClues(merged, english);
+  recoverScenario(merged, english);
+  // Existing sessions may still have extra mandatory reviews from the old quiz.
+  merged.drillQueue = STARTER_DRILLS.map(q => q.id);
+  if (merged.drillIndex >= merged.drillQueue.length && merged.p1DialogueReady) {
+    merged.drillCompleted = true;
+    merged.drillIndex = merged.drillQueue.length - 1;
   }
   Object.assign(state, merged);
 }
@@ -247,6 +245,7 @@ const SWAN_RIVER_SPOTS = [
   }
 ];
 
+const english = document.documentElement.lang.startsWith('en');
 const variant='guided';
 const classKey='labmate.owner.'+variant;
 const record=readJSON(classKey)||{};
@@ -255,7 +254,13 @@ function logoutStudent(){}
 function markExperimentVisited(){}
 
 async function apiRequest(path,{body={}}={}){
-  if(['/api/water/dialogue','/api/water/coach','/api/water/identify'].includes(path)){
+  if (path === '/api/water/dialogue') {
+    const ask = () => askClassroom(path, body);
+    if (body.mode === 'part1_dimensions') return dimensionReply(body, english, ask);
+    if (body.mode === 'part2_intro' || body.mode === 'part2_reflection') return scenarioReply(body, english, ask);
+    return ask();
+  }
+  if (path === '/api/water/coach' || path === '/api/water/identify') {
     return askClassroom(path,body);
   }
   if(path.endsWith('/progress') && body.reset){record.claim=null;record.vote=null}
@@ -623,22 +628,6 @@ function renderPart1({newlyDerived = [], scrollTarget = ''} = {}) {
   }
 }
 
-function enqueueRemediationForMistake(targetDim, pickedDim) {
-  const candidates = [
-    ...(REMEDIATION_DRILLS[targetDim] || []),
-    ...(REMEDIATION_DRILLS[pickedDim] || [])
-  ];
-  let added = 0;
-  for (const item of candidates) {
-    if (added >= 2) break;
-    if (!state.drillQueue.includes(item.id)) {
-      state.drillQueue.push(item.id);
-      added++;
-    }
-  }
-  return added;
-}
-
 function renderActiveDrill() {
   const host = $('drill-active-box');
   host.replaceChildren();
@@ -651,8 +640,8 @@ function renderActiveDrill() {
     const doneBox = node('div', 'drill-explain-box');
     doneBox.dataset.kind = 'correct';
     doneBox.append(
-      node('strong', '', "✓ Physical, chemical and biological check aspects all mastered solidly."),
-      node('p', '', "You can now accurately distinguish surface physical state, dissolved chemical components in water and underwater living organism communities. Click below to enter step 2: learn about bioindicators →.")
+      node('strong', '', "✓ Three questions complete."),
+      node('p', '', "Continue to Step 2 to learn about bioindicators.")
     );
     const replayBtn = node('button', 'btn-ghost', "Practice the sorting questions again");
     replayBtn.type = 'button';
@@ -692,11 +681,7 @@ function renderActiveDrill() {
     }
     btn.addEventListener('click', () => {
       const correct = dimKey === q.answer;
-      let addedCount = 0;
-      if (!correct) {
-        addedCount = enqueueRemediationForMistake(q.answer, dimKey);
-      }
-      state.drillAttempts[q.id] = {picked: dimKey, correct, addedCount};
+      state.drillAttempts[q.id] = {picked: dimKey, correct};
       saveLocal();
       renderActiveDrill();
     });
@@ -716,8 +701,12 @@ function renderActiveDrill() {
         node('p', '', specificWhy),
         node('p', '', `Correct reasoning: ${q.correctExplain}`)
       );
-      if (attempt.addedCount > 0) {
-        exp.append(node('strong', '', `We have automatically added ${attempt.addedCount} similar practice questions to help you master this confusing point!`));
+      const extra = REMEDIATION_DRILLS[q.answer]?.[0];
+      if (extra) {
+        const review = node('details', 'review-example');
+        review.append(node('summary', '', english ? 'Optional example' : '再看一道例题（可选）'),
+          node('p', '', extra.stem), node('p', '', extra.correctExplain));
+        exp.append(review);
       }
     }
     const isLast = state.drillIndex >= state.drillQueue.length - 1;
@@ -758,6 +747,8 @@ function renderPart2({scrollTarget = ''} = {}) {
 
   renderChatLog('p2-reflect-log', state.p2ReflectHistory);
   $('p2-reflect-form').hidden = !!state.p2ReflectDone;
+  showShortAnswers($('p2-intro-form'), state.p2NeedsHint && !state.p2SandboxUnlocked, english);
+  showShortAnswers($('p2-reflect-form'), state.p2NeedsHint && state.p2SandboxExplored, english);
 
   if (!state.p2SandboxUnlocked) {
     setFocusState(introCard, 'focus');
@@ -999,7 +990,7 @@ function renderPart4DesignProgress() {
 
     $('p4-guide-bar').dataset.complete = 'false';
     $('p4-guide-kicker').textContent = "Current task · 2/3";
-    $('p4-guide-text').textContent = `Claimed ${myClaim.code}! Please talk with Dr. Pipette below to determine what organism you hope to observe, predicted result, and cause.`;
+    $('p4-guide-text').textContent = myClaim.code + ' · ' + designReply({slots:state.designSlots},null,english).reply;
     $('p4-step-pill-1').dataset.state = 'done';
     $('p4-step-pill-2').dataset.state = 'active';
     $('p4-step-pill-3').dataset.state = 'locked';
@@ -1330,7 +1321,36 @@ async function refreshState() {
   }
 }
 
+function mayLeaveSite() {
+  if (!document.querySelector('.fl-frames img,.fl-log p')) return true;
+  return window.confirm(english
+    ? 'Save your photos and observation notes first. Switching sites clears this preview and its conversation. Continue?'
+    : '换点会清空本次显微画面和识别对话。请先保存照片与问答记录。确认继续吗？');
+}
+
+function switchDesign(nextId) {
+  const oldId = latestSnapshot?.my_claim?.id;
+  if (oldId === nextId) return;
+  state.siteDrafts ||= {};
+  if (oldId) state.siteDrafts[oldId] = {history: state.p4History, slots: state.designSlots, env: state.env};
+  const draft = state.siteDrafts[nextId];
+  const fresh = defaultState();
+  state.p4History = draft ? [...draft.history] : [];
+  state.designSlots = draft ? {...draft.slots} : fresh.designSlots;
+  state.env = draft ? {...draft.env} : fresh.env;
+  for (const key of ['turbidity','light','algae']) $('env-'+key+'-select').value = state.env[key];
+  state.protocolGenerated = false;
+  state.protocolChecks = {};
+  if (state.doneStages) delete state.doneStages[5];
+  $('p4-chat-input').value = '';
+  $('p4-submit-status').textContent = '';
+  $('field-lab').dispatchEvent(new Event('lab-clear'));
+  renderChatLog('p4-chat-log', state.p4History);
+  syncMissionInputsFromSlots();
+}
+
 async function claimSpot(spotId) {
+  if (latestSnapshot?.my_claim && !mayLeaveSite()) return;
   state.groupLabel = $('group-label-input').value.trim();
   state.holderName = $('holder-name-input').value.trim();
   if (!state.groupLabel && !state.holderName) {
@@ -1345,6 +1365,7 @@ async function claimSpot(spotId) {
       body: {spot_id: spotId, group_label: state.groupLabel, holder_name: state.holderName}
     });
     state.focusedSpotId = spotId;
+    switchDesign(spotId);
     const sp = res.spots?.find(s => s.id === spotId);
     if (sp && state.p4History.filter(m => m.role === 'user').length === 0) {
       state.p4History = [{
@@ -1354,6 +1375,7 @@ async function claimSpot(spotId) {
       saveLocal();
       renderChatLog('p4-chat-log', state.p4History);
     }
+    saveLocal();
     applySnapshot(res);
     setMapToast(`Claimed ${sp?.code || spotId}! The experiment design dialogue below is now open ↓`, 'ok');
     $('p4-design-section')?.scrollIntoView({behavior: 'smooth', block: 'center'});
@@ -1366,11 +1388,10 @@ async function claimSpot(spotId) {
 }
 
 async function releaseSpot(reopen = false) {
+  if (!mayLeaveSite()) return;
   try {
     const res = await apiRequest('/api/water/spots/release', {method: 'POST', body: {reopen}});
-    state.protocolGenerated = false;
-    if(state.doneStages) delete state.doneStages[5];
-    $('field-lab').dispatchEvent(new Event('lab-clear'));
+    switchDesign('');
     saveLocal();
     applySnapshot(res);
     setMapToast("Site released, you can claim another available site on the map.", 'info');
@@ -1589,7 +1610,8 @@ async function init() {
     const started=Date.now();
     const waiting=setInterval(()=>{sendBtn.textContent="Thinking · "+Math.round((Date.now()-started)/1000)+" seconds"},1000);
     input.readOnly = true;
-    const prevHist = [...state.p1History];
+    const conversation = state.p1History;
+    const prevHist = [...conversation];
     const prevUncovered = {...state.uncovered};
     state.p1History.push({role: 'user', content: msg});
     renderChatLog('p1-chat-log', state.p1History);
@@ -1602,10 +1624,11 @@ async function init() {
           practice: state.p1Practice || null,
           exampleCard: true,
           history: prevHist,
-          uncovered: suggestedChecks(prevUncovered, msg),
+          uncovered: prevUncovered,
           message: msg
         }
       });
+      if (conversation !== state.p1History) return;
       const newlyDerived = [];
       if (res.uncovered) {
         if (!prevUncovered.physical && res.uncovered.physical) newlyDerived.push("Physical");
@@ -1637,6 +1660,7 @@ async function init() {
       } else if (!pick) input.focus();
       else $('p1-chat-log').lastElementChild?.scrollIntoView({behavior:'smooth',block:'nearest'});
     } catch (err) {
+      if (conversation !== state.p1History) return;
       if (err.status === 401) $('access-banner').hidden = false;
       if(!pick) input.value = msg;
       state.p1History = [...prevHist, {role:'assistant',provider:"Connection tip",content:err.message}];
@@ -1664,7 +1688,8 @@ async function init() {
     const started=Date.now();
     const waiting=setInterval(()=>{sendBtn.textContent="Thinking · "+Math.round((Date.now()-started)/1000)+" seconds"},1000);
     input.readOnly = true;
-    const prevHist = [...state.p2IntroHistory];
+    const conversation = state.p2IntroHistory;
+    const prevHist = [...conversation];
     state.p2IntroHistory.push({role: 'user', content: msg});
     renderChatLog('p2-intro-log', state.p2IntroHistory);
 
@@ -1673,6 +1698,8 @@ async function init() {
         method: 'POST',
         body: {mode: 'part2_intro', history: prevHist, message: msg}
       });
+      if (conversation !== state.p2IntroHistory) return;
+      state.p2NeedsHint = !res.ready;
       const justUnlocked = !state.p2SandboxUnlocked && !!res.ready;
       if (res.ready) state.p2SandboxUnlocked = true;
       state.p2IntroHistory.push({role:'assistant', content:res.reply, provider:'Dr. Pipette'});
@@ -1680,6 +1707,7 @@ async function init() {
       renderPart2({scrollTarget: justUnlocked ? 'sandbox' : ''});
       if (!state.p2SandboxUnlocked) $('p2-intro-input')?.focus();
     } catch (err) {
+      if (conversation !== state.p2IntroHistory) return;
       if (err.status === 401) $('access-banner').hidden = false;
       state.p2IntroHistory = prevHist;
       input.value = msg;
@@ -1723,7 +1751,8 @@ async function init() {
     const started=Date.now();
     const waiting=setInterval(()=>{sendBtn.textContent="Thinking · "+Math.round((Date.now()-started)/1000)+" seconds"},1000);
     input.readOnly = true;
-    const prevHist = [...state.p2ReflectHistory];
+    const conversation = state.p2ReflectHistory;
+    const prevHist = [...conversation];
     state.p2ReflectHistory.push({role: 'user', content: msg});
     renderChatLog('p2-reflect-log', state.p2ReflectHistory);
 
@@ -1737,6 +1766,8 @@ async function init() {
           message: msg
         }
       });
+      if (conversation !== state.p2ReflectHistory) return;
+      state.p2NeedsHint = !res.ready && res.step_index === state.p2ReflectStep;
       if (res.step_index) state.p2ReflectStep = res.step_index;
       if (res.ready) state.p2ReflectDone = true;
       state.p2ReflectHistory.push({role:'assistant', content:res.reply, provider:'Dr. Pipette'});
@@ -1744,6 +1775,7 @@ async function init() {
       renderPart2();
       if (!state.p2ReflectDone) $('p2-reflect-input')?.focus();
     } catch (err) {
+      if (conversation !== state.p2ReflectHistory) return;
       if (err.status === 401) $('access-banner').hidden = false;
       input.value = msg;
       state.p2ReflectHistory = [...prevHist,{role:'assistant',provider:"Connection tip",content:err.message}];
@@ -1849,6 +1881,7 @@ async function init() {
   ]) {
     $(id).addEventListener('input', e => {
       state.designSlots[key] = e.target.value;
+      $('p4-submit-status').textContent = '';
       saveLocal();
       renderPart4DesignProgress();
     });
@@ -1860,6 +1893,7 @@ async function init() {
     const msg = input.value.trim();
     if (!msg) return;
     input.value = '';
+    $('p4-submit-status').textContent = '';
     const sendBtn = $('p4-chat-send');
     if (sendBtn.disabled) return;
     sendBtn.disabled = true;
@@ -1868,36 +1902,30 @@ async function init() {
     const started=Date.now();
     const waiting=setInterval(()=>{sendBtn.textContent="Thinking · "+Math.round((Date.now()-started)/1000)+" seconds"},1000);
     input.readOnly = true;
-    const prevHist = [...state.p4History];
+    const conversation = state.p4History;
+    const prevHist = [...conversation];
     state.p4History.push({role: 'user', content: msg});
     renderChatLog('p4-chat-log', state.p4History);
 
     try {
       const spotId = latestSnapshot?.my_claim?.id || state.focusedSpotId;
-      const res = await apiRequest('/api/water/dialogue', {
-        method: 'POST',
-        body: {
-          mode: 'part4_design',
-          spot_id: spotId,
-          env: state.env,
-          slots: state.designSlots,
-          history: prevHist,
-          message: msg
-        }
-      });
-      if (res.slots) {
-        state.designSlots = {
-          target_organisms: res.slots.target_organisms || state.designSlots.target_organisms,
-          prediction: res.slots.prediction || state.designSlots.prediction,
-          reasoning: res.slots.reasoning || state.designSlots.reasoning
-        };
-        syncMissionInputsFromSlots();
+      const sent = {...state.designSlots};
+      const body = {mode:'part4_design', spot_id:spotId, env:state.env, slots:sent, history:prevHist, message:msg};
+      let res = designReply(body, null, english);
+      if (!res.ready && !Object.keys(sent).some(k => res.slots[k] !== sent[k])) {
+        const remote = await apiRequest('/api/water/dialogue', {method:'POST', body});
+        if (conversation !== state.p4History) return;
+        const edited = Object.keys(sent).filter(k => state.designSlots[k] !== sent[k]);
+        res = designReply({...body, slots:state.designSlots, edited}, remote, english);
       }
+      state.designSlots = res.slots;
+      syncMissionInputsFromSlots();
       state.p4History.push({role:'assistant', content:res.reply, provider:'Dr. Pipette'});
       saveLocal();
       renderChatLog('p4-chat-log', state.p4History);
       renderPart4DesignProgress();
     } catch (err) {
+      if (conversation !== state.p4History) return;
       if (err.status === 401) $('access-banner').hidden = false;
       input.value = msg;
       state.p4History = [...prevHist, {role:'assistant',provider:"Connection tip",content:err.message}];
@@ -1918,7 +1946,7 @@ async function init() {
     const reason = $('slot-reasoning-input').value.trim();
     if (!target || !pred || !reason) {
       status.classList.add('error');
-      status.textContent = "Please first communicate with the mentor (or fill in the three columns above) to determine: ① what organisms to observe, ② predicted phenomena, ③ inferred reasons!";
+      status.textContent = designReply({slots:{target_organisms:target,prediction:pred,reasoning:reason}},null,english).reply;
       return;
     }
     state.designSlots = {target_organisms: target, prediction: pred, reasoning: reason};

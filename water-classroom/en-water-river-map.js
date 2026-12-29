@@ -320,7 +320,7 @@ export function createSwanRiverMap(container, {onSelectSpot = () => {}} = {}) {
 
     // 4. Spot-claim splash / lock shockwave ripples
     splashes = splashes.filter(splash => {
-      const age = (timestamp - splash.born) / 950;
+      const age = Math.max(0, timestamp - splash.born) / 950;
       if (age >= 1) return false;
       const sx = (splash.x / 100) * CANVAS_W;
       const sy = (splash.y / 100) * CANVAS_H;
@@ -344,7 +344,7 @@ export function createSwanRiverMap(container, {onSelectSpot = () => {}} = {}) {
     if (running) return;
     running = true;
     if (reducedMotion()) {
-      drawFrame(1000);
+      drawFrame(performance.now());
       return;
     }
     rafId = window.requestAnimationFrame(drawFrame);
