@@ -33,8 +33,23 @@ let progressSyncTimer = null;
 const VOTE_LABELS = {
   sample_a: "Sample A (clearer) is cleaner.",
   sample_b: "Sample B (cloudier) has better ecology.",
-  unsure: "Naked eye clarity alone is not enough"
+  unsure: "Clarity alone cannot tell us."
 };
+
+// Supplement the shared server rubric with unambiguous English observations.
+// Never infer a measurement from negation, a question, or a tutor's suggestion.
+// The assistant still responds to the student's own original text.
+function suggestedChecks(previous, answer) {
+  const known = {...previous};
+  for(const sentence of answer.split(/[.;]/)) {
+    if (/[?]/.test(sentence) || /\b(?:no|not|never|none|neither|without|ignore|skip|except|exclude|avoid|omit|cannot|hardly|rather than|instead of|\w+n['’]t)\b/i.test(sentence)) continue;
+    if (!/\b(?:compare|record|check|measure|assess|test|look at|observe|monitor|count|use|examine|collect)\b/i.test(sentence)) continue;
+    if (/\b(?:clarity|cloudiness|transparency|turbidity|water colou?r|temperature|odou?r)\b/i.test(sentence)) known.physical = true;
+    if (/\b(?:dissolved oxygen|pH|nitrates?|phosphates?)\b/i.test(sentence)) known.chemical = true;
+    if (/\b(?:rotifers?|diatoms?|algae|algal|microbes?|plankton|organisms?|microorganisms?)\s+(?:counts?|density|diversity|abundance|numbers?)\b|\b(?:count|number of|abundance of|density of|diversity of)\s+(?:the )?(?:rotifers?|diatoms?|algae|microbes?|plankton|organisms?|microorganisms?)\b/i.test(sentence)) known.biological = true;
+  }
+  return known;
+}
 
 const defaultState = () => ({
   stage: 1,
@@ -64,7 +79,7 @@ const defaultState = () => ({
   p2ReflectHistory: [
     {
       role: 'assistant',
-      content: "Think about the sandbox scenario ③ you just interacted with: if a drop of water under the microscope is densely packed with organisms, does it necessarily mean the water quality is better? Why?"
+      content: "In pond ③, the sample was crowded with organisms. Does a higher count always mean better water quality? Why?"
     }
   ],
   activeMicrobe: 'paramecium',
@@ -310,7 +325,7 @@ function showStageGateNotice(targetStage) {
   const reasons = {
     5: "First confirm the experiment plan in step 4. After bringing back water samples, you can upload microscope photos or videos.",
     2: "First finish current step 1: cast your first intuition → derive the three aspects physical, chemical and biological in Q&A → complete the feature sorting quiz. Finish to unlock step 2.",
-    3: "First finish step 2: complete the sewage scenario Q&A → move the pond sand table → complete two reflective dialogue lines. Finish to unlock step 3.",
+    3: "First finish step 2: complete the sewage scenario Q&A → explore the pond simulation → complete two reflective dialogue lines. Finish to unlock step 3.",
     4: "First in step 3 click to view at least 3 common aquatic organism feature cards. Then use the clues to choose a site at Swan River and design an experiment."
   };
   box.textContent = reasons[targetStage] || "First complete the guided tasks for the current step in order.";
@@ -463,9 +478,9 @@ function renderVoteBoard(blindVotes) {
 
 function renderPart1({newlyDerived = [], scrollTarget = ''} = {}) {
   const litList = [];
-  if (state.uncovered.physical) litList.push("✓ Physical aspect");
-  if (state.uncovered.chemical) litList.push("✓ Chemical aspect");
-  if (state.uncovered.biological) litList.push("✓ Biological aspect");
+  if (state.uncovered.physical) litList.push("✓ Physical");
+  if (state.uncovered.chemical) litList.push("✓ Chemical");
+  if (state.uncovered.biological) litList.push("✓ Biological");
 
   const litCount = litList.length;
   const allThree = litCount === 3;
@@ -485,7 +500,7 @@ function renderPart1({newlyDerived = [], scrollTarget = ''} = {}) {
     slotHost.append(chip);
   }
   for (let i = litCount; i < 3; i++) {
-    const chip = node('span', 'slot-chip', "○ To derive from Q&A");
+    const chip = node('span', 'slot-chip', "○ Still to find");
     chip.dataset.lit = 'false';
     slotHost.append(chip);
   }
@@ -524,12 +539,12 @@ function renderPart1({newlyDerived = [], scrollTarget = ''} = {}) {
     $('p1-guide-bar').dataset.complete = 'false';
     $('p1-guide-kicker').textContent = "Start here · 1/3";
     $('p1-guide-text').textContent = checkedDims < 3
-      ? `Switch between the three observation aspects, compare the two cups of water, then cast your first vote.`
-      : "Observation completed. Choose the answer you lean toward, then discuss with your mentor.";
+      ? `Check clarity, swirl each sample and read the odor notes. Then vote.`
+      : "Make a prediction and explain which observation led you to it.";
     $('p1-step-pill-1').dataset.state = 'active';
     $('p1-step-pill-2').dataset.state = 'locked';
     $('p1-step-pill-3').dataset.state = 'locked';
-    $('p1-footer-hint').textContent = `Small step 1 in progress: first check 3 observation dimensions (${checkedDims}/3), then cast your first intuition.`;
+    $('p1-footer-hint').textContent = `Observations complete: ${checkedDims}/3. Check all three before voting.`;
   } else if (!state.p1DialogueReady) {
     // Sub-step 2 active: Vote done, Dialogue visible, Downstream Quiz STRICTLY HIDDEN
     setFocusState(voteCard, 'done');
@@ -548,11 +563,11 @@ function renderPart1({newlyDerived = [], scrollTarget = ''} = {}) {
 
     $('p1-guide-bar').dataset.complete = 'false';
     $('p1-guide-kicker').textContent = "Current task · 2/3";
-    $('p1-guide-text').textContent = `Answer Dr. Pipette's follow-up in the chat box below. Derive the 3 water quality check aspects step by step (currently ${litCount}/3 derived). When all are collected, the sorting quiz opens.`;
+    $('p1-guide-text').textContent = `What would you measure to compare the two samples? Suggest three different kinds of evidence. You have found ${litCount} of 3.`;
     $('p1-step-pill-1').dataset.state = 'done';
     $('p1-step-pill-2').dataset.state = 'active';
     $('p1-step-pill-3').dataset.state = 'locked';
-    $('p1-footer-hint').textContent = `Small step 2 in progress: ${3 - litCount} check aspects still to derive from Q&A.`;
+    $('p1-footer-hint').textContent = `Evidence categories left: ${3 - litCount}.`;
   } else {
     // Sub-step 3 active (or all of Stage 1 done): All 3 angles derived -> Quiz NOW unlocks!
     setFocusState(voteCard, 'done');
@@ -579,16 +594,16 @@ function renderPart1({newlyDerived = [], scrollTarget = ''} = {}) {
       drillTag.dataset.done = 'false';
       $('p1-guide-bar').dataset.complete = 'false';
       $('p1-guide-kicker').textContent = "Current task · 3/3";
-      $('p1-guide-text').textContent = "All three check aspects derived. Complete the feature sorting quiz that just appeared below. After you confirm it, step 2 unlocks.";
+      $('p1-guide-text').textContent = "You found all three categories. Take the quiz below to unlock Step 2.";
       $('p1-step-pill-3').dataset.state = 'active';
-      $('p1-footer-hint').textContent = "Small step 3 in progress: complete the feature sorting quiz above to enter step 2.";
+      $('p1-footer-hint').textContent = "Finish the quiz to unlock Step 2.";
     } else {
       setFocusState(drillCard, 'done');
       drillTag.textContent = "✓ Quiz passed";
       drillTag.dataset.done = 'true';
       $('p1-guide-bar').dataset.complete = 'true';
       $('p1-guide-kicker').textContent = "Step 1 completed";
-      $('p1-guide-text').textContent = "Physical, chemical and biological check aspects all derived and reinforced. Click the button below to enter step 2.";
+      $('p1-guide-text').textContent = "You classified physical, chemical and biological evidence. Next, see what organisms can tell us.";
       $('p1-step-pill-3').dataset.state = 'done';
       $('p1-footer-hint').textContent = "✓ Step 1 fully completed. You can enter step 2 to learn about bioindicators.";
     }
@@ -750,7 +765,7 @@ function renderPart2({scrollTarget = ''} = {}) {
 
     $('p2-guide-bar').dataset.complete = 'false';
     $('p2-guide-kicker').textContent = "Start here · 1/3";
-    $('p2-guide-text').textContent = "First answer the sewage scenario question below and work with the mentor to derive what bioindication means, then open the interactive pond sandbox.";
+    $('p2-guide-text').textContent = "What traces might wastewater leave behind? Share a prediction and a way to check it.";
     $('p2-step-pill-1').dataset.state = 'active';
     $('p2-step-pill-2').dataset.state = 'locked';
     $('p2-step-pill-3').dataset.state = 'locked';
@@ -769,7 +784,7 @@ function renderPart2({scrollTarget = ''} = {}) {
 
     $('p2-guide-bar').dataset.complete = 'false';
     $('p2-guide-kicker').textContent = "Current task · 2/3";
-    $('p2-guide-text').textContent = "Click the three pond environment buttons on the sandbox below (toxic discharge, naturally clean, eutrophic still water), observe changes in the biological community, then open the critical thinking dialogue.";
+    $('p2-guide-text').textContent = "Switch between the three ponds. How do the organisms change in each one?";
     $('p2-step-pill-1').dataset.state = 'done';
     $('p2-step-pill-2').dataset.state = 'active';
     $('p2-step-pill-3').dataset.state = 'locked';
@@ -795,7 +810,7 @@ function renderPart2({scrollTarget = ''} = {}) {
       reflectBadge.dataset.done = 'false';
       $('p2-guide-bar').dataset.complete = 'false';
       $('p2-guide-kicker').textContent = "Current task · 3/3";
-      $('p2-guide-text').textContent = `Complete the two short critical thinking dialogues below (current question ${state.p2ReflectStep}/2). After that, unlock the 8 common aquatic organism flashcards.`;
+      $('p2-guide-text').textContent = `Discuss both questions to open the field guide. Question ${state.p2ReflectStep} of 2.`;
       $('p2-step-pill-3').dataset.state = 'active';
       $('p2-footer-hint').textContent = `Sub-step 3 in progress: complete the critical thinking Q&A (${state.p2ReflectStep}/2) to enter step 3.`;
     } else {
@@ -804,7 +819,7 @@ function renderPart2({scrollTarget = ''} = {}) {
       reflectBadge.dataset.done = 'true';
       $('p2-guide-bar').dataset.complete = 'true';
       $('p2-guide-kicker').textContent = "Step 2 completed";
-      $('p2-guide-text').textContent = "You have fully grasped the principle of bioindication and its observation limits! Click below to enter step 3 and learn common organisms.";
+      $('p2-guide-text').textContent = "You have considered how sampling and water conditions can affect your observations. Next, explore the field guide.";
       $('p2-step-pill-3').dataset.state = 'done';
       $('p2-footer-hint').textContent = "✓ Step 2 fully completed. Click the button to enter step 3!";
     }
@@ -868,12 +883,12 @@ function renderConciseMicrobes() {
   if (!readyForStage4) {
     $('p3-guide-bar').dataset.complete = 'false';
     $('p3-guide-kicker').textContent = "Current task";
-    $('p3-guide-text').textContent = `Click the different organism avatars below to browse core morphology features and water quality implications. Browse ${3 - seenCount} more species to unlock step 4 sampling site selection.`;
+    $('p3-guide-text').textContent = `Look for a distinctive feature on each card. Open ${3 - seenCount} more to unlock the sampling map.`;
     $('p3-footer-hint').textContent = `Click to browse ${3 - seenCount} more species to unlock step 4.`;
   } else {
     $('p3-guide-bar').dataset.complete = 'true';
     $('p3-guide-kicker').textContent = "Unlock condition reached";
-    $('p3-guide-text').textContent = `You have viewed ${seenCount} / 8 common aquatic organisms! You can continue viewing the remaining organism cards, or click below to go to Swan River and design a site selection experiment.`;
+    $('p3-guide-text').textContent = `You have explored ${seenCount} of 8 groups. Keep browsing or choose a sampling site at Swan River.`;
     $('p3-footer-hint').textContent = "✓ You know the common indicator organisms. You can enter step 4 site selection and experiment design!";
   }
   $('p3-next-stage-btn').disabled = !readyForStage4;
@@ -1580,15 +1595,15 @@ async function init() {
         body: {
           mode: 'part1_dimensions',
           history: prevHist,
-          uncovered: prevUncovered,
+          uncovered: suggestedChecks(prevUncovered, msg),
           message: msg
         }
       });
       const newlyDerived = [];
       if (res.uncovered) {
-        if (!prevUncovered.physical && res.uncovered.physical) newlyDerived.push("Physical aspect");
-        if (!prevUncovered.chemical && res.uncovered.chemical) newlyDerived.push("Chemical aspect");
-        if (!prevUncovered.biological && res.uncovered.biological) newlyDerived.push("Biological aspect");
+        if (!prevUncovered.physical && res.uncovered.physical) newlyDerived.push("Physical");
+        if (!prevUncovered.chemical && res.uncovered.chemical) newlyDerived.push("Chemical");
+        if (!prevUncovered.biological && res.uncovered.biological) newlyDerived.push("Biological");
         state.uncovered = {
           physical: !!res.uncovered.physical,
           chemical: !!res.uncovered.chemical,

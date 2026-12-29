@@ -117,7 +117,7 @@
       <!-- ==================== PART 1 (0–10 min) ==================== -->
       <section class="stage-panel" data-panel="1" aria-labelledby="p1-heading">
         <div class="panel-header">
-          <h2 id="p1-heading">Step 1 · Ask a question: how do we test water quality?</h2>
+          <h2 id="p1-heading">Step 1 · How can we test water quality?</h2>
           <p class="panel-lead">Two water samples are on the table. Don't rush to find the standard answer — first switch observation actions to examine the two cups of water and cast your first intuition.</p>
         </div>
 
@@ -151,7 +151,7 @@
 
           <!-- Right: Multi-Machine Blind Intuition Vote -->
           <div class="subcard">
-            <h3>② First instinct blind vote</h3>
+            <h3>② Make a prediction</h3>
             <p class="muted-note">There is no standard answer here—based only on your first visual impression, which cup of water do you think has a healthier, 'cleaner' ecological condition?</p>
             <div class="vote-choices" role="group" aria-label="First instinct vote on two cups of water">
               <button type="button" class="vote-btn" data-vote="sample_a">A looks cleaner</button>
@@ -196,7 +196,7 @@
 
         <!-- Two Flip Detective Clues -->
         <div class="section-block">
-          <h3>③ Open two reversal clue cards: clear to the naked eye ≠ water quality is definitely better?</h3>
+          <h3>③ Open both clues. Can clear water be misleading?</h3>
           <p class="muted-note">Think of a counterexample in your mind first, then click the card to flip it and verify your reasoning.</p>
           <div id="clue-cards-host" class="clue-grid"></div>
         </div>
@@ -205,7 +205,7 @@
         <div class="section-block subcard">
           <div class="subcard-head">
             <div>
-              <h3>④ Assemble the 'Water Quality 3D Detective Toolbox'</h3>
+              <h3>④ Sort the water quality indicators</h3>
               <p class="muted-note">Scientific water quality assessment usually starts from <b>Physical / Chemical / Biological</b> three aspects. Click the clues below to sort them into the corresponding testing dimension:</p>
             </div>
             <span id="puzzle-progress" class="badge-pill">Sorted 0 / 6</span>
@@ -216,7 +216,7 @@
 
         <!-- Initial Conjecture + Socratic AI Nudge -->
         <div class="section-block subcard accent-border">
-          <h3>⑤ Write down your group's initial hypothesis (Dr. Pipette only inspires, no spoilers)</h3>
+          <h3>⑤ Explain your prediction</h3>
           <div class="form-field">
             <label for="p1-conjecture-input">What is your initial hypothesis about 'whether clear water is necessarily cleaner' and what samples A and B will look like under the microscope?</label>
             <textarea id="p1-conjecture-input" rows="3" maxlength="500" placeholder="For example: I guess sample A, being clear, will show almost no organisms, but I cannot rule out dissolved chemicals; sample B, being cloudy, may contain more algae or small detritus-eating creatures…"></textarea>
@@ -262,7 +262,7 @@
 
         <!-- Interactive Pond Regime Sandbox -->
         <div class="section-block subcard">
-          <h3>Adjust the 'Pond Environment Sandbox' by hand: see how the resident list shuffles when the environment changes</h3>
+          <h3>Compare the organisms in three pond environments</h3>
           <p class="muted-note">Switch between the three water environment conditions below and observe changes in water clarity, number of species, and number of individuals of a single species (notice <button type="button" class="term" data-term="do">dissolved oxygen</button> and <button type="button" class="term" data-term="eutrophication">eutrophication</button>）：</p>
 
           <div class="regime-tabs" role="group" aria-label="Switch pond environment scenario">
@@ -297,7 +297,7 @@
 
         <!-- Two Socratic Concept Checks -->
         <div class="section-block">
-          <h3>Two quick critical thinking challenges (think clearly before entering the bio field guide)</h3>
+          <h3>Two questions to consider before opening the field guide</h3>
           <div id="p2-checks-host" class="checks-stack"></div>
         </div>
 
@@ -311,7 +311,7 @@
       <section class="stage-panel" data-panel="3" hidden aria-labelledby="p3-heading">
         <div class="panel-header">
           <div class="title-with-rule">
-            <h2 id="p3-heading">Step 3 · Classroom samples and pond species field guide</h2>
+            <h2 id="p3-heading">Step 3 · Pond life field guide</h2>
             <span class="golden-rule-pill">First learn to see features, then try to name them</span>
           </div>
           <p class="panel-lead">Each card uses a real optical microscope photo. Click a bio card to open<b>'Structural overlay annotation layer'</b>, and view<b>what it suggests for water quality testing and the biological principle behind it (why)</b>。</p>
@@ -374,7 +374,7 @@
 
         <!-- 3-Question Feature Recognition Mini-Challenge -->
         <div class="section-block subcard">
-          <h3>30-second feature discrimination quick challenge (test 'see features, think mechanism')</h3>
+          <h3>30-second identification challenge</h3>
           <p class="muted-note">When you see green filaments, how do you distinguish eukaryotic Spirogyra from <button type="button" class="term" data-term="prokaryote">prokaryotic cyanobacteria</button>? Why <button type="button" class="term" data-term="self_purification">Biological self-purification</button> Like watching Vorticella? Try answering the 3 questions below:</p>
           <div id="p3-quiz-host" class="checks-stack"></div>
         </div>
@@ -589,7 +589,7 @@
       </section>
       <section class="stage-panel" data-panel="5" hidden aria-labelledby="p5-heading">
         <div class="lab-heading">
-          <div><h2 id="p5-heading">Step 5 · Microscopic observation and AI identification</h2>
+          <div><h2 id="p5-heading">Step 5 · Identify your sample with AI</h2>
           <p>Choose a clear field of view, first describe your findings, then check the AI's proposed evidence.</p></div>
           <span class="lab-site" id="lab-site"></span>
         </div>
@@ -606,7 +606,7 @@
   <!-- Glossary Modal -->
   <dialog id="glossary-dialog" class="modal-dialog" aria-labelledby="glossary-title">
     <div class="modal-head">
-      <h2 id="glossary-title">Water quality and micro-ecology core terms</h2>
+      <h2 id="glossary-title">Water quality glossary</h2>
       <button type="button" id="glossary-close-btn" class="icon-close" aria-label="Close glossary">×</button>
     </div>
     <dl id="glossary-list" class="glossary-dl"></dl>
