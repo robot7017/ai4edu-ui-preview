@@ -255,6 +255,9 @@ function renderChatLog(containerId, messages = []) {
   const host = $(containerId);
   host.replaceChildren();
   for (const msg of messages) {
+    // Keep prior notes intact but hide premature rubric lists from older versions.
+    if (containerId === 'p1-chat-log' && !state.p1DialogueReady && msg.role === 'assistant' &&
+        /物理.{0,16}化学|化学.{0,16}生物|physical.{0,24}chemical|chemical.{0,24}biological/i.test(msg.content)) continue;
     const isTutor = msg.role === 'assistant';
     const row = node('div', `chat-turn ${isTutor ? 'chat-turn--tutor' : 'chat-turn--student'}`);
     row.append(
@@ -309,7 +312,7 @@ function showStageGateNotice(targetStage) {
   const box = $('stage-gate-notice');
   const reasons = {
     5: '请先在第 4 步确认实验方案，带回水样后就能上传显微照片或视频。',
-    2: '请先完成当前「第 1 步」：投出第一直觉 → 在问答中推导出物理、化学、生物三个角度 → 完成特征归类小测，完成后立即解锁第 2 步！',
+    2: '请先完成当前「第 1 步」：投出第一直觉 → 在问答中提出三种不同的判断依据 → 完成特征归类小测，完成后立即解锁第 2 步！',
     3: '请先完成「第 2 步」：完成污水情景问答 → 拨动池塘沙盘 → 完成两句思辨对话，完成后立即解锁第 3 步！',
     4: '请先在「第 3 步」点击查看至少 3 种常见水生生物的特征卡，带着线索再去天鹅小河选点设计实验！'
   };
@@ -479,7 +482,8 @@ function renderPart1({newlyDerived = [], scrollTarget = ''} = {}) {
   // Render 3 dynamic angle discovery chips (strictly unlit and unnamed until derived!)
   const slotHost = $('p1-discovery-slots');
   slotHost.replaceChildren();
-  for (const label of litList) {
+  const labels = allThree ? litList : litList.map((_,i)=>`✓ 线索 ${i+1}`);
+  for (const label of labels) {
     const chip = node('span', 'slot-chip', label);
     chip.dataset.lit = 'true';
     slotHost.append(chip);
@@ -494,15 +498,10 @@ function renderPart1({newlyDerived = [], scrollTarget = ''} = {}) {
     : `已推导出 ${litCount} / 3 个角度`;
 
   const toast = $('p1-unlock-toast');
-  if (newlyDerived.length && !allThree) {
-    toast.textContent = `刚刚从你的回答中推导出：【${newlyDerived.join('、')}】！继续回答 Dr. Pipette 的追问，找出剩下 ${3 - litCount} 个检测角度。`;
-    toast.hidden = false;
-  } else if (newlyDerived.length && allThree) {
-    toast.textContent = `成功集齐最后一个【${newlyDerived.join('、')}】！三个水质检测角度已全部由你推导得出。`;
-    toast.hidden = false;
-  } else if (!litCount) {
-    toast.hidden = true;
-  }
+  toast.hidden = !newlyDerived.length;
+  toast.textContent = allThree
+    ? '三种判断依据都找到了。试试下方的归类小测吧。'
+    : '你找到了新的线索。';
 
   // Strict step-by-step visibility gating in Part 1
   const voteCard = $('p1-vote-card');

@@ -270,6 +270,9 @@ function renderChatLog(containerId, messages = []) {
   const host = $(containerId);
   host.replaceChildren();
   for (const msg of messages) {
+    // Keep prior notes intact but hide premature rubric lists from older versions.
+    if (containerId === 'p1-chat-log' && !state.p1DialogueReady && msg.role === 'assistant' &&
+        /物理.{0,16}化学|化学.{0,16}生物|physical.{0,24}chemical|chemical.{0,24}biological/i.test(msg.content)) continue;
     const isTutor = msg.role === 'assistant';
     const row = node('div', `chat-turn ${isTutor ? 'chat-turn--tutor' : 'chat-turn--student'}`);
     row.append(
@@ -324,7 +327,7 @@ function showStageGateNotice(targetStage) {
   const box = $('stage-gate-notice');
   const reasons = {
     5: "First confirm the experiment plan in step 4. After bringing back water samples, you can upload microscope photos or videos.",
-    2: "First finish current step 1: cast your first intuition → derive the three aspects physical, chemical and biological in Q&A → complete the feature sorting quiz. Finish to unlock step 2.",
+    2: "Vote, suggest three different kinds of evidence, then complete the quiz to unlock Step 2.",
     3: "First finish step 2: complete the sewage scenario Q&A → explore the pond simulation → complete two reflective dialogue lines. Finish to unlock step 3.",
     4: "First in step 3 click to view at least 3 common aquatic organism feature cards. Then use the clues to choose a site at Swan River and design an experiment."
   };
@@ -494,7 +497,8 @@ function renderPart1({newlyDerived = [], scrollTarget = ''} = {}) {
   // Render 3 dynamic angle discovery chips (strictly unlit and unnamed until derived!)
   const slotHost = $('p1-discovery-slots');
   slotHost.replaceChildren();
-  for (const label of litList) {
+  const labels = allThree ? litList : litList.map((_,i)=>`✓ Clue ${i+1}`);
+  for (const label of labels) {
     const chip = node('span', 'slot-chip', label);
     chip.dataset.lit = 'true';
     slotHost.append(chip);
@@ -509,15 +513,10 @@ function renderPart1({newlyDerived = [], scrollTarget = ''} = {}) {
     : `Derived ${litCount} / 3 aspects`;
 
   const toast = $('p1-unlock-toast');
-  if (newlyDerived.length && !allThree) {
-    toast.textContent = `Just derived from your answer: [${newlyDerived.join('、')}]. Continue answering Dr. Pipette's follow-up to find the remaining ${3 - litCount} check aspects.`;
-    toast.hidden = false;
-  } else if (newlyDerived.length && allThree) {
-    toast.textContent = `Successfully collected the last [${newlyDerived.join('、')}]. All three water quality check aspects have been derived by you.`;
-    toast.hidden = false;
-  } else if (!litCount) {
-    toast.hidden = true;
-  }
+  toast.hidden = !newlyDerived.length;
+  toast.textContent = allThree
+    ? "All three kinds of evidence are here. Try the quiz below."
+    : `New evidence recorded.`;
 
   // Strict step-by-step visibility gating in Part 1
   const voteCard = $('p1-vote-card');
