@@ -20,6 +20,28 @@ const examples = {
       'There are 8 in each cup. When counting kinds, count each name only once.','Ignore the numbers. A has rotifers. B has rotifers and paramecia.','A has 1 kind. B has 2 kinds. Which number is larger?']
   }
 };
+
+// Only interpret short cup choices while an actual comparison card is open.
+// Longer observations, including students' reasons, still go to the tutor intact.
+export function practiceMessage(message) {
+  const card=document.querySelector('#p1-support .example-card');
+  if (!card) return message;
+  const en=document.documentElement.lang.startsWith('en');
+  const text=message.normalize('NFKC').trim().replace(/[。.!！,，\s]+$/u,'');
+  if (/^(?:嗯+|嗯嗯好|好[的啊吧]?|我?(?:知道了|明白了|懂了|了解了)|ok(?:ay)?|got it|i understand|yes)$/i.test(text)) {
+    const action=card.querySelector('.example-action');
+    action.textContent=en
+      ? 'Choose A or B below to answer. You can also describe the difference in your own words.'
+      : '还差你的选择。请点下方「选 A」或「选 B」，也可以说说两杯有什么不同。';
+    action.focus({preventScroll:true});
+    card.scrollIntoView({block:'center',behavior:'smooth'});
+    return '';
+  }
+  const choice=text.match(/^(?:(?:我)?选(?:择)?|答案是|I (?:choose|pick)|I think it(?:’s|'s| is))?\s*(?:cup\s*)?([ab])\s*杯?$/i);
+  if (!choice) return message;
+  return en ? 'Cup '+choice[1].toUpperCase() : choice[1].toUpperCase()+'杯';
+}
+
 export function renderPractice(state,save) {
   const root=document.getElementById('p1-support');
   root.replaceChildren();
@@ -27,6 +49,10 @@ export function renderPractice(state,save) {
   if(!state.hasVoted||state.p1DialogueReady||!next)return;
   const en=document.documentElement.lang.startsWith('en');
   const input=document.getElementById('p1-chat-input');
+  const open=state.p1Practice?.id===next;
+  input.placeholder=open
+    ? (en?'Choose a cup or describe the difference':'选一杯，或说说你发现的差别')
+    : (en?'Type an idea or say “I’m not sure”':'写下你的想法，或说「不知道」');
   const put=(parent,tag,cls,content)=>{
     const el=document.createElement(tag); el.className=cls;
     if(content)el.textContent=content;
@@ -63,6 +89,11 @@ export function renderPractice(state,save) {
   const note=put(card,'div','example-clue',text[2+level]);
   note.setAttribute('role','status');
   if(level<3)btn(note,'example-toggle',en?'Another hint':'再给点提示',()=>show(level+1));
+  const action=put(card,'p','example-action example-note',en
+    ? 'Choose A or B below, or explain your observation.'
+    : '请点「选 A」或「选 B」作答，也可以用自己的话回答。');
+  action.tabIndex=-1;
+  action.setAttribute('role','status');
   const choices=put(card,'div','example-pair');
   for(const id of ['A','B']){
     const b=btn(choices,'example-pick',en?'Choose '+id:'选 '+id,()=>{

@@ -1,4 +1,4 @@
-import {renderPractice,checkExampleReply} from './p1-practice.js?build=gzbi5';
+import {renderPractice,checkExampleReply,practiceMessage} from './p1-practice.js?build=gzbi6';
 import {askClassroom} from './en-classroom-request.js?build=gzbi1';
 import {buildPondSandboxSvg,buildStorySvg} from './en-visuals.js?build=gzbi1';
 import {sampleIds, mountSamples, mountLab} from './en-field.js?build=gzbi1';
@@ -1577,9 +1577,9 @@ async function init() {
     if (!state.hasVoted || state.p1DialogueReady || $('p1-chat-send').disabled) return;
     const input = $('p1-chat-input');
     const pick = e.currentTarget.dataset.practiceChoice;
-    const msg = pick || input.value.trim();
-    if (!msg) return;
+    const msg = pick || practiceMessage(input.value.trim());
     if(!pick) input.value = '';
+    if (!msg) return;
     const sendBtn = $('p1-chat-send');
     if (sendBtn.disabled) return;
     sendBtn.disabled = true;
@@ -1631,7 +1631,7 @@ async function init() {
       if (justFinishedDialogue || state.p1Practice) {
         input.blur();
         requestAnimationFrame(()=>{
-          const target = justFinishedDialogue ? $('p1-chat-log').lastElementChild : $('p1-support');
+          const target = justFinishedDialogue ? $('p1-drill-section') : $('p1-support');
           target?.scrollIntoView({behavior:'smooth',block:'center'});
         });
       } else if (!pick) input.focus();
