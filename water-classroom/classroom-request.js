@@ -12,19 +12,84 @@ function visitId(){
  return id;
 }
 const visit=mirror?visitId():'';
-export async function askClassroom(path,body){
+const net=typeof document==='undefined'?null:document.querySelector('#classroom-link');
+const label=net?.querySelector('[role="status"]');
+const testButton=net?.querySelector('button');
+const advice=net?.querySelector('p');
+let generation=0;
+function show(state,message,help=''){
+ if(!net)return;
+ net.dataset.state=state;
+ label.textContent=message;
+ advice.hidden=!help;
+ advice.textContent=help;
+ testButton.disabled=state==='checking';
+ testButton.textContent=testButton.disabled?'检测中…':'检查连接';
+}
+
+const notConnected=mirror
+ ? '课件可以打开，但这台设备没能连上课堂服务器。若页面显示访问被拦截，请使用老师提供的课堂备用入口。'
+ : '无法连接课堂服务器。请确认网络可用，或向老师索取本节课的备用入口。';
+
+function connectionFailure(detail){
+ return Object.assign(new Error(detail),{connectivity:true});
+}
+
+async function send(path,body,timeout){
  const controller=new AbortController();
- const timer=setTimeout(()=>controller.abort(),74000);
+ const timer=setTimeout(()=>controller.abort(),timeout);
  try{
-  const headers={'Content-Type':'application/json','X-LabMate-Course':'water'};
-  if(mirror)headers['X-Classroom-Visit']=visit;
-  const response=await fetch(host+path,{method:'POST',credentials:'same-origin',headers,body:JSON.stringify(body),signal:controller.signal});
+  // The mirror uses a simple POST. The worker still enforces the exact origin,
+  // course marker and per-visit quota. Never resend an AI request automatically.
+  const headers=mirror?{'Content-Type':'text/plain;charset=UTF-8'}:
+    {'Content-Type':'application/json','X-LabMate-Course':'water'};
+  const payload=mirror?{...body,course:'water',visit}:body;
+  const response=await fetch(host+path,{method:'POST',credentials:mirror?'omit':'same-origin',
+    redirect:'error',headers,body:JSON.stringify(payload),signal:controller.signal});
+  if(response.status===403)throw connectionFailure('课堂服务器拒绝了这次访问。请使用老师提供的课堂备用入口。');
   const data=await response.json().catch(()=>null);
-  if(!response.ok||!data?.reply)throw new Error(data?.error||'未收到完整回答，请再试一次。');
+  if(!data)throw connectionFailure('课堂服务器没有返回可用的数据。请检查连接，或向老师索取备用入口。');
+  if(!response.ok)throw new Error(data.error||'暂时未收到答复，请稍后重试。');
   return data;
  }catch(err){
-  if(controller.signal.aborted)throw new Error('等待超时，已保留本次输入。请再发送一次。');
-  if(err instanceof TypeError)throw new Error('暂时连不上课堂 AI，已保留本次输入。请切换网络后重试。');
+  if(controller.signal.aborted)throw connectionFailure('等待课堂服务器响应超时，请检查连接。');
+  if(err instanceof TypeError)throw connectionFailure(navigator.onLine===false?'当前设备已离线，请恢复网络后重试。':notConnected);
   throw err;
  }finally{clearTimeout(timer)}
+}
+async function checkConnection(){
+ const current=++generation;
+ show('checking','正在检查课堂连接');
+ try{
+  const data=await send('/api/water/dialogue',{connection_check:true},10000);
+  if(current!==generation)return;
+  if(data.connection!=='ok')throw connectionFailure(notConnected);
+  show('ok','课堂服务器已连接');
+ }catch(err){
+  if(current===generation)show('error','课堂连接未就绪',err.message+' 检查连接不会发送你的答案或照片。');
+ }
+}
+if(net){
+ testButton.addEventListener('click',checkConnection);
+ window.addEventListener('online',()=>{if(net.dataset.state==='error')checkConnection()});
+ void checkConnection();
+}
+export async function askClassroom(path,body){
+ const payload=Array.isArray(body.history)?
+    {...body,history:body.history.filter(t=>t.provider!=='连接提示')}:body;
+ try{
+  const data=await send(path,payload,74000);
+  if(!data?.reply)throw new Error('未收到完整回答，请再试一次。');
+  generation++;
+  show('ok','课堂服务器已连接');
+  return data;
+ }catch(err){
+  generation++;
+  if(err.connectivity){
+    show('error','课堂连接中断',err.message);
+    throw new Error(err.message+' 本次输入留在当前页面，请勿刷新。');
+  }
+  show('warn','已收到服务器响应',err.message);
+  throw err;
+ }
 }

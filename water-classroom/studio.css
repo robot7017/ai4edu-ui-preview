@@ -188,3 +188,15 @@ body{font-size:16px;line-height:1.65}
  .lab-request{overflow-wrap:anywhere}
  .hero-card .hero-sub{width:83%}
 }
+
+/* Classroom server check, independent from the student's responses. */
+#classroom-link{display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;padding:0 6px;color:#3d6556;font-size:14px;line-height:1.55}
+#classroom-link span{display:inline-flex;align-items:center;gap:8px;font-weight:550}
+#classroom-link span:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+#classroom-link[data-state=checking]{color:#58635e}
+#classroom-link button{margin-left:auto;min-height:40px;border:1px solid #b9c9bf;background:transparent;cursor:pointer;color:inherit;padding:6px 13px;border-radius:9px;font:inherit;font-weight:550}
+#classroom-link button:disabled{cursor:wait}
+#classroom-link button:hover,#classroom-link button:focus-visible{background:var(--surface-soft)}
+#classroom-link[data-state=error],#classroom-link[data-state=warn]{padding:10px 16px;background:#fff6e6;color:#79411e;border-radius:12px}
+#classroom-link p{flex-basis:100%;font-size:15px;color:#593922;margin:2px 0 3px}
+@media(max-width:560px){#classroom-link{gap:6px;padding:0}#classroom-link button{min-height:44px;padding-inline:9px}#classroom-link[data-state=error],#classroom-link[data-state=warn]{padding:10px}}

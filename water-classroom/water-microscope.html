@@ -8,9 +8,9 @@
   <title>清澈的水一定更干净吗？· 校园水体微观生态与显微镜检测 · LabMate</title>
   <link rel="icon" href="./favicon.svg">
   <link rel="stylesheet" href="./water-microscope.css">
-  <script type="module" src="./water-microscope.js"></script>
+  <script type="module" src="./water-microscope.js?build=conn1"></script>
   <link rel="stylesheet" href="./field.css">
-  <link rel="stylesheet" href="./studio.css">
+  <link rel="stylesheet" href="./studio.css?build=conn1">
 </head>
 <body>
   <a class="skip-link" href="#workbench">跳到实验工作台</a>
@@ -57,6 +57,12 @@
     </section>
 
     <!-- Inline Term Explanation Bar (CSP-safe, zero inline positioning) -->
+    <aside id="classroom-link" aria-label="课堂连接" data-state="checking">
+      <span role="status">正在检查课堂连接</span>
+      <button type="button" disabled>检测中…</button>
+      <p hidden></p>
+    </aside>
+
     <aside id="term-drawer" class="term-drawer" hidden role="region" aria-label="术语解释">
       <div class="term-drawer-body">
         <strong id="term-drawer-title"></strong>

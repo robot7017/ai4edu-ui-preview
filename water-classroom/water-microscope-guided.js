@@ -1,4 +1,4 @@
-import {askClassroom} from './classroom-request.js';
+import {askClassroom} from './classroom-request.js?build=conn1';
 import {buildPondSandboxSvg,buildStorySvg} from './visuals.js';
 import {sampleIds, mountSamples, mountLab} from './field.js';
 import {$, node, download, readJSON, writeJSON, storedToken} from './experiment-ui.js';
