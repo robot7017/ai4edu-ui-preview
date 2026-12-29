@@ -1,6 +1,8 @@
 // No credentials are sent across origins. A random visit ID scopes the short-lived usage counter.
 const mirror=location.origin==='https://robot7017.github.io';
-const host=mirror?'https://labmate-pond-classroom.ldngxn.chatgpt.site':'';
+const host=mirror?'https://1419301894-lhboceh1tr.ap-guangzhou.tencentscf.com':'';
+// The class invitation stays with the link and is separate from the server's credentials.
+const lesson=mirror?(new URLSearchParams(location.search).get('lesson')||''):'';
 function visitId(){
  const bytes=crypto.getRandomValues(new Uint8Array(18));
  const id=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
@@ -28,7 +30,7 @@ function show(state,message,help=''){
 }
 
 const notConnected=mirror
- ? '课件可以打开，但这台设备没能连上课堂服务器。若页面显示访问被拦截，请使用老师提供的课堂备用入口。'
+ ? '课件可以打开，但这台设备没能连上课堂服务器。请在微信右上角选择“在浏览器打开”，或向老师索取备用入口。'
  : '无法连接课堂服务器。请确认网络可用，或向老师索取本节课的备用入口。';
 
 function connectionFailure(detail){
@@ -43,9 +45,10 @@ async function send(path,body,timeout){
   // course marker and per-visit quota. Never resend an AI request automatically.
   const headers=mirror?{'Content-Type':'text/plain;charset=UTF-8'}:
     {'Content-Type':'application/json','X-LabMate-Course':'water'};
-  const payload=mirror?{...body,course:'water',visit}:body;
+  const payload=mirror?{...body,course:'water',visit,lesson,language:'zh'}:body;
+  if(mirror&&!lesson)throw connectionFailure("请打开老师本次分享的完整课堂链接。");
   const response=await fetch(host+path,{method:'POST',credentials:mirror?'omit':'same-origin',
-    redirect:'error',headers,body:JSON.stringify(payload),signal:controller.signal});
+    referrerPolicy:'no-referrer',redirect:'error',headers,body:JSON.stringify(payload),signal:controller.signal});
   if(response.status===403)throw connectionFailure('课堂服务器拒绝了这次访问。请使用老师提供的课堂备用入口。');
   const data=await response.json().catch(()=>null);
   if(!data)throw connectionFailure('课堂服务器没有返回可用的数据。请检查连接，或向老师索取备用入口。');
@@ -76,7 +79,7 @@ if(net){
 }
 export async function askClassroom(path,body){
  const payload=Array.isArray(body.history)?
-    {...body,history:body.history.filter(t=>t.provider!=='连接提示')}:body;
+    {...body,history:body.history.filter(t=>!['连接提示','Connection tip'].includes(t.provider))}:body;
  try{
   const data=await send(path,payload,74000);
   if(!data?.reply)throw new Error('未收到完整回答，请再试一次。');
@@ -93,3 +96,4 @@ export async function askClassroom(path,body){
   throw err;
  }
 }
+

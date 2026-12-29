@@ -1,0 +1,43 @@
+/* Shared language control and touch layout */
+.header-actions .language-link{display:inline-flex;align-items:center;gap:6px;background:#e9f1e8;border-color:#c3d5c4;color:#224c37;font-weight:650}
+.language-link svg{width:16px;height:16px;flex:none}
+.header-actions a{display:inline-flex;align-items:center;justify-content:center}
+html[lang=en] body{letter-spacing:normal;overflow-wrap:anywhere}
+html[lang=en] :is(.hero-card h1,h2,h3){letter-spacing:-.015em;line-height:1.22;text-wrap:balance}
+html[lang=en] :is(.stage-meta,.stage-tab,.stage-panel,.beaker-pair>*,.header-actions,.field-lab,.lab-half,.lab-board>*,.vote-btn,.sample-box,.main-stack>*){min-width:0}
+html[lang=en] :is(button,.btn-primary,.btn-ghost,.stage-meta strong,.stage-meta small,.chat-speaker,.mini-step-chain>*,.fl-actions>*,.pill-btn){white-space:normal;line-height:1.35}
+html[lang=en] .stage-meta strong{line-height:1.18}
+html[lang=en] .hero-kicker{letter-spacing:.035em}
+html[lang=en] .hero-sub{max-width:44ch}
+@media(max-width:900px){
+ .water-header .brand-sub,.water-header .brand-divider{display:none}
+ .header-actions #switch-student-btn,.header-actions #student-badge{display:none}
+ .water-header .header-row{padding-block:6px}
+}
+@media(max-width:760px){
+ .water-header .brand-logo{font-size:22px}
+ .water-header .brand-logo:before{width:22px;height:22px;background-size:contain;vertical-align:-3px;margin-right:5px}
+ .header-actions{gap:4px}
+ .header-actions .pill-btn,.header-actions .version-switch-link{padding:5px 7px;font-size:13px}
+ .header-actions .language-link{gap:4px}
+ html[lang=en] .stage-tab .stage-meta strong:after{font-size:clamp(11px,3.35vw,14px);white-space:nowrap}
+ html[lang=en] .hero-card .hero-sub{width:87%;line-height:1.46}
+ html[lang=en] :is(.stage-panel,.stage-panel>*,.stage-panel form,.stage-panel section,.stage-panel header,.stage-panel label,.stage-panel button){max-width:100%;min-width:0}
+ html[lang=en] :is(.lens-dim-btn,.vote-btn,.mini-step-chain>*){font-size:14px}
+ html[lang=en] .stage-panel h2{font-size:21px}
+ html[lang=en] .stage-panel h3{font-size:18px}
+ html[lang=en] .stage-panel button{height:auto;min-height:42px}
+ html[lang=en] .stage-panel .icon-close{min-height:28px}
+}
+@media(max-width:580px){
+ .water-header .header-row{display:grid;grid-template-columns:1fr auto;gap:3px 8px}
+ .water-header .brand-cluster{grid-row:1;grid-column:1}
+ .water-header .header-actions{display:contents}
+ .water-header .header-actions .language-link{grid-row:1;grid-column:2;justify-self:end;padding-inline:12px}
+ .header-actions #reset-student-btn{grid-column:1/-1;grid-row:3}
+ .header-actions .version-switch-link,.header-actions a:not(.language-link){justify-self:start}
+ .header-actions #open-glossary-btn{justify-self:end}
+ .water-header .header-actions a,.water-header .header-actions button{min-height:38px}
+ html[lang=en] .stage-panel .vote-btn{width:100%}
+}
+@media print{.language-link{display:none!important}}

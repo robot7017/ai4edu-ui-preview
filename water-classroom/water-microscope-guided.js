@@ -1,11 +1,11 @@
-import {askClassroom} from './classroom-request.js?build=conn1';
-import {buildPondSandboxSvg,buildStorySvg} from './visuals.js';
-import {sampleIds, mountSamples, mountLab} from './field.js';
-import {$, node, download, readJSON, writeJSON, storedToken} from './experiment-ui.js';
+import {askClassroom} from './classroom-request.js?build=gzbi1';
+import {buildPondSandboxSvg,buildStorySvg} from './visuals.js?build=gzbi1';
+import {sampleIds, mountSamples, mountLab} from './field.js?build=gzbi1';
+import {$, node, download, readJSON, writeJSON, storedToken} from './experiment-ui.js?build=gzbi1';
 
-import {WATER_TERMS, SAMPLE_INSPECTIONS, POND_SANDBOX_REGIMES} from './water-microbes-data.js';
-import {DIMENSION_LABELS, STARTER_DRILLS, REMEDIATION_DRILLS, CONCISE_MICROBES} from './water-guided-data.js';
-import {createSwanRiverMap} from './water-river-map.js';
+import {WATER_TERMS, SAMPLE_INSPECTIONS, POND_SANDBOX_REGIMES} from './water-microbes-data.js?build=gzbi1';
+import {DIMENSION_LABELS, STARTER_DRILLS, REMEDIATION_DRILLS, CONCISE_MICROBES} from './water-guided-data.js?build=gzbi1';
+import {createSwanRiverMap} from './water-river-map.js?build=gzbi1';
 
 const LEGACY_STORAGE_KEY = 'labmate.water_microscope_guided.v1';
 const STORAGE_PREFIX = 'labmate.water_microscope_guided.v2.student.';
@@ -140,6 +140,10 @@ function hydrateStudentState(saved) {
     merged.p2ReflectHistory = fresh.p2ReflectHistory;
   }
   if (!Array.isArray(merged.p4History)) merged.p4History = [];
+  // Localize lesson prompts without changing students' answers or tutor replies.
+  for(const key of ['p2IntroHistory','p2ReflectHistory']){
+    if(merged[key]?.[0]?.role==='assistant' && fresh[key]?.[0]) merged[key][0]={...fresh[key][0]};
+  }
   Object.assign(state, merged);
 }
 
@@ -1023,7 +1027,7 @@ function buildProtocolData() {
   if (!isLocked) return null;
 
   let matchedMicrobes = CONCISE_MICROBES.filter(m =>
-    targetStr.includes(m.name) || (m.id === 'green-algae' && /盘星藻|栅藻/.test(targetStr))
+    targetStr.toLowerCase().includes(m.name.toLowerCase().replace(/s$/, '')) || (m.id === 'green-algae' && /pediastrum|scenedesmus|盘星藻|栅藻/i.test(targetStr))
   );
   if (!matchedMicrobes.length) {
     const fallbackByZone = {

@@ -1,9 +1,9 @@
-import {askClassroom} from './classroom-request.js?build=conn1';
-import {buildPondSandboxSvg,buildStorySvg} from './visuals.js';
-import {sampleIds, mountSamples, mountLab} from './field.js';
-import {$, node, download, readJSON, writeJSON, storedToken} from './experiment-ui.js';
+import {askClassroom} from './classroom-request.js?build=gzbi1';
+import {buildPondSandboxSvg,buildStorySvg} from './visuals.js?build=gzbi1';
+import {sampleIds, mountSamples, mountLab} from './field.js?build=gzbi1';
+import {$, node, download, readJSON, writeJSON, storedToken} from './experiment-ui.js?build=gzbi1';
 
-import {addPhotoFiles, renderPhotoGrid, openPhotoDialog} from './observation-photos.js';
+import {addPhotoFiles, renderPhotoGrid, openPhotoDialog} from './observation-photos.js?build=gzbi1';
 import {
   WATER_TERMS,
   SAMPLE_INSPECTIONS,
@@ -14,8 +14,8 @@ import {
   PART2_CHECKS,
   MICROBES_GUIDE,
   PART3_QUIZ
-} from './water-microbes-data.js';
-import {createSwanRiverMap} from './water-river-map.js';
+} from './water-microbes-data.js?build=gzbi1';
+import {createSwanRiverMap} from './water-river-map.js?build=gzbi1';
 
 const LEGACY_STORAGE_KEY = 'labmate.water_microscope.v1';
 const STORAGE_PREFIX = 'labmate.water_microscope.v2.student.';

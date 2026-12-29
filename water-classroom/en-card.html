@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <script defer src="./class-links.js?build=gzbi1"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fafbf8">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Is clear water always cleaner? · LabMate</title>
+  <link rel="icon" href="./favicon.svg">
+  <link rel="stylesheet" href="./water-microscope.css">
+  <script type="module" src="./en-water-microscope.js?build=gzbi1"></script>
+  <link rel="stylesheet" href="./field.css">
+  <link rel="stylesheet" href="./studio.css?build=conn1">
+  <link rel="stylesheet" href="./language.css?build=gzbi1">
+</head>
+<body>
+  <a class="skip-link" href="#workbench">Jump to lab bench</a>
+
+  <header class="water-header">
+    <div class="shell header-row">
+      <div class="brand-cluster">
+        <a class="brand-logo" href="./en.html">LabMate</a>
+        <span class="brand-divider" aria-hidden="true">/</span>
+        <span class="brand-sub">Microscope water quality investigation</span>
+      </div>
+      <div class="header-actions">
+        <a class="pill-btn language-link" href="./water-microscope.html" hreflang="zh-CN" lang="zh-CN"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M3 12h18"/></svg>中文</a>
+        <span id="student-badge" class="student-pill" hidden></span>
+        <button type="button" class="pill-btn" id="switch-student-btn" hidden>Switch student</button>
+        <a class="pill-btn" href="./en.html">Guided lab</a>
+        <button type="button" class="pill-btn" id="open-glossary-btn" aria-haspopup="dialog">Glossary</button>
+        
+      </div>
+    </div>
+  </header>
+
+  <main class="shell main-stack" id="main">
+    <!-- Classroom Invitation Gate (only shown if neither logged in nor token saved) -->
+    <section id="access-banner" class="access-banner" hidden aria-label="Classroom invite code verification">
+      <div class="access-banner-copy">
+        <strong>Connect this class's multi-device lab bench</strong>
+        <p>Enter the class student invite code, or go to <a href="./login?next=%2Fwater-microscope">Student name login</a>, to synchronize voting and Swan River sampling sites with the whole class.</p>
+      </div>
+      <form id="access-form" class="access-form">
+        <label class="visually-hidden" for="access-code-input">Student invite code</label>
+        <input id="access-code-input" type="password" autocomplete="off" placeholder="Enter classroom invite code" required>
+        <button type="submit" class="btn-primary">Verify connection</button>
+      </form>
+      <p id="access-status" class="inline-status" role="status"></p>
+    </section>
+
+    <!-- Compact Inquiry Hero -->
+    <section class="hero-card" aria-labelledby="exp-title">
+      <div class="hero-copy">
+        <p class="hero-kicker">Field study · Swan River</p>
+        <h1 id="exp-title">Is clear water always cleaner?</h1>
+        <p class="hero-sub">Compare two water samples, then visit the river. Does the evidence under the microscope support your prediction?</p>
+      </div>
+    </section>
+
+    <!-- Inline Term Explanation Bar (CSP-safe, zero inline positioning) -->
+    <aside id="classroom-link" aria-label="Classroom connection" data-state="checking">
+      <span role="status">Checking class connection</span>
+      <button type="button" disabled>Checking…</button>
+      <p hidden></p>
+    </aside>
+
+    <aside id="term-drawer" class="term-drawer" hidden role="region" aria-label="Term explanations">
+      <div class="term-drawer-body">
+        <strong id="term-drawer-title"></strong>
+        <p id="term-drawer-text"></p>
+      </div>
+      <button type="button" id="term-drawer-close" class="icon-close" aria-label="Hide term explanations">×</button>
+    </aside>
+
+    <!-- 4-Part Workbench Navigation -->
+    <section id="workbench" class="workbench-card" tabindex="-1" aria-label="Water sample investigation workbench">
+      <nav class="stage-tabs" aria-label="Five-stage lab navigation">
+        <button type="button" class="stage-tab" data-stage="1" aria-current="step">
+          <span class="stage-num">1</span>
+          <span class="stage-meta">
+            <strong data-short="Ask">Compare samples</strong>
+            <small>0–10 min · How to test water quality</small>
+          </span>
+        </button>
+        <button type="button" class="stage-tab" data-stage="2">
+          <span class="stage-num">2</span>
+          <span class="stage-meta">
+            <strong data-short="Signs">Bioindicators</strong>
+            <small>10–20 min · Community and environment</small>
+          </span>
+        </button>
+        <button type="button" class="stage-tab" data-stage="3">
+          <span class="stage-num">3</span>
+          <span class="stage-meta">
+            <strong data-short="Guide">Field guide</strong>
+            <small>20–32 min · Features and mechanisms</small>
+          </span>
+        </button>
+        <button type="button" class="stage-tab" data-stage="4">
+          <span class="stage-num">4</span>
+          <span class="stage-meta">
+            <strong data-short="Sites">Sampling plan</strong>
+            <small>32–45 min · Map site selection</small>
+          </span>
+        </button>
+        <button type="button" class="stage-tab" data-stage="5">
+          <span class="stage-num">5</span><span class="stage-meta"><strong data-short="AI lab">Microscopy</strong><small id="tab-sub-5">After sampling · upload and follow up</small></span>
+        </button>
+      </nav>
+      <div class="stage-progress-track" aria-hidden="true">
+        <span id="stage-progress-bar" class="stage-progress-fill" data-progress="1"></span>
+      </div>
+
+      <!-- ==================== PART 1 (0–10 min) ==================== -->
+      <section class="stage-panel" data-panel="1" aria-labelledby="p1-heading">
+        <div class="panel-header">
+          <h2 id="p1-heading">Step 1 · Ask a question: how do we test water quality?</h2>
+          <p class="panel-lead">Two water samples are on the table. Don't rush to find the standard answer — first switch observation actions to examine the two cups of water and cast your first intuition.</p>
+        </div>
+
+        <div class="beaker-lab-grid">
+          <!-- Left: Interactive Two-Beaker Inspection -->
+          <div class="subcard">
+            <div class="subcard-head">
+              <h3>① First observe the two water samples</h3>
+              <div class="lens-switcher" role="group" aria-label="Switch observation method">
+                <button type="button" class="chip-toggle" data-lens="eye" aria-pressed="true">Look straight to see clarity</button>
+                <button type="button" class="chip-toggle" data-lens="swirl" aria-pressed="false">Gently swirl to see suspended particles</button>
+                <button type="button" class="chip-toggle" data-lens="close" aria-pressed="false">Read the smell record</button>
+              </div>
+            </div>
+
+            <div class="beaker-pair" id="beaker-stage" data-lens="eye">
+              <article class="sample-box sample-box--a">
+                <div class="glass-plate" role="img" aria-label="Sample A, clear and transparent"><i></i></div>
+                <h4>Sample A (fairly clear)</h4>
+                <p id="sample-a-obs" class="obs-caption"></p>
+              </article>
+
+              <article class="sample-box sample-box--b">
+                <div class="glass-plate" role="img" aria-label="Sample B, yellowish brown, with suspended particles"><i></i></div>
+                <h4>Sample B (fairly turbid)</h4>
+                <p id="sample-b-obs" class="obs-caption"></p>
+              </article>
+            </div>
+            <p id="lens-question" class="nudge-strip"></p>
+          </div>
+
+          <!-- Right: Multi-Machine Blind Intuition Vote -->
+          <div class="subcard">
+            <h3>② First instinct blind vote</h3>
+            <p class="muted-note">There is no standard answer here—based only on your first visual impression, which cup of water do you think has a healthier, 'cleaner' ecological condition?</p>
+            <div class="vote-choices" role="group" aria-label="First instinct vote on two cups of water">
+              <button type="button" class="vote-btn" data-vote="sample_a">A looks cleaner</button>
+              <button type="button" class="vote-btn" data-vote="sample_b">B may support more life</button>
+              <button type="button" class="vote-btn" data-vote="unsure">Clarity alone cannot tell us</button>
+            </div>
+
+            <div id="vote-board" class="vote-board" aria-live="polite">
+              <div class="vote-head">
+                <strong>My blind vote</strong>
+                <span id="vote-total-label" class="muted-small">Waiting for the first machine to vote…</span>
+              </div>
+              <div class="vote-bars">
+                <div class="vote-row">
+                  <span>Choose sample A (clear)</span>
+                  <svg viewBox="0 0 100 8" preserveAspectRatio="none" class="bar-svg" aria-hidden="true">
+                    <rect x="0" y="0" width="100" height="8" rx="4" class="bar-bg"/>
+                    <rect id="bar-a" x="0" y="0" width="0" height="8" rx="4" class="bar-fill-a"/>
+                  </svg>
+                  <strong id="pct-a">0</strong>
+                </div>
+                <div class="vote-row">
+                  <span>Choose sample B (cloudy)</span>
+                  <svg viewBox="0 0 100 8" preserveAspectRatio="none" class="bar-svg" aria-hidden="true">
+                    <rect x="0" y="0" width="100" height="8" rx="4" class="bar-bg"/>
+                    <rect id="bar-b" x="0" y="0" width="0" height="8" rx="4" class="bar-fill-b"/>
+                  </svg>
+                  <strong id="pct-b">0</strong>
+                </div>
+                <div class="vote-row">
+                  <span>Think the naked eye cannot tell</span>
+                  <svg viewBox="0 0 100 8" preserveAspectRatio="none" class="bar-svg" aria-hidden="true">
+                    <rect x="0" y="0" width="100" height="8" rx="4" class="bar-bg"/>
+                    <rect id="bar-u" x="0" y="0" width="0" height="8" rx="4" class="bar-fill-u"/>
+                  </svg>
+                  <strong id="pct-u">0</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Two Flip Detective Clues -->
+        <div class="section-block">
+          <h3>③ Open two reversal clue cards: clear to the naked eye ≠ water quality is definitely better?</h3>
+          <p class="muted-note">Think of a counterexample in your mind first, then click the card to flip it and verify your reasoning.</p>
+          <div id="clue-cards-host" class="clue-grid"></div>
+        </div>
+
+        <!-- 3-Dimension Water Quality Toolbox Classifier -->
+        <div class="section-block subcard">
+          <div class="subcard-head">
+            <div>
+              <h3>④ Assemble the 'Water Quality 3D Detective Toolbox'</h3>
+              <p class="muted-note">Scientific water quality assessment usually starts from <b>Physical / Chemical / Biological</b> three aspects. Click the clues below to sort them into the corresponding testing dimension:</p>
+            </div>
+            <span id="puzzle-progress" class="badge-pill">Sorted 0 / 6</span>
+          </div>
+          <div id="dimension-puzzle-host" class="puzzle-list"></div>
+          <p id="dimension-feedback" class="feedback-box" role="status"></p>
+        </div>
+
+        <!-- Initial Conjecture + Socratic AI Nudge -->
+        <div class="section-block subcard accent-border">
+          <h3>⑤ Write down your group's initial hypothesis (Dr. Pipette only inspires, no spoilers)</h3>
+          <div class="form-field">
+            <label for="p1-conjecture-input">What is your initial hypothesis about 'whether clear water is necessarily cleaner' and what samples A and B will look like under the microscope?</label>
+            <textarea id="p1-conjecture-input" rows="3" maxlength="500" placeholder="For example: I guess sample A, being clear, will show almost no organisms, but I cannot rule out dissolved chemicals; sample B, being cloudy, may contain more algae or small detritus-eating creatures…"></textarea>
+          </div>
+          <div class="action-bar">
+            <button type="button" id="p1-ask-coach-btn" class="btn-secondary">Ask Dr. Pipette to prompt with questions</button>
+            <span id="p1-save-hint" class="muted-small">Draft automatically saved on this device</span>
+          </div>
+          <div id="p1-coach-reply" class="coach-bubble" hidden role="status"></div>
+        </div>
+
+        <div class="stage-footer">
+          <p>Finished breaking down the question? Next, see why tiny organisms in water can serve as 'water quality witnesses'.</p>
+          <button type="button" class="btn-primary" data-goto-stage="2">Enter Step 2: Learn about bioindicators</button>
+        </div>
+      </section>
+
+      <!-- ==================== PART 2 (10–20 min) ==================== -->
+      <section class="stage-panel" data-panel="2" hidden aria-labelledby="p2-heading">
+        <div class="panel-header">
+          <h2 id="p2-heading">Step 2 · Meet <button type="button" class="term" data-term="bioindicator">Bioindicators</button> Concepts</h2>
+          <p class="panel-lead">Why can't water quality testing rely on just a chemical test strip? Why is it that under a microscope, 'many' organisms is not necessarily good, and 'few' is not necessarily good? Discover through the underwater apartment theater and ecological sandbox.</p>
+        </div>
+
+        <!-- Story Micro-Carousel -->
+        <div class="subcard story-deck">
+          <div class="story-top">
+            <span id="story-tag" class="badge-pill">Detective analogy 1/3</span>
+            <div class="story-dots" id="story-dots" role="tablist" aria-label="Concept story page number"></div>
+          </div>
+          <div class="story-stage">
+            <div id="story-visual" class="story-visual" aria-hidden="true"></div>
+            <div class="story-copy">
+              <h3 id="story-headline"></h3>
+              <p id="story-body"></p>
+            </div>
+          </div>
+          <div class="story-controls">
+            <button type="button" id="story-prev" class="btn-ghost">Previous</button>
+            <button type="button" id="story-next" class="btn-secondary">Next</button>
+          </div>
+        </div>
+
+        <!-- Interactive Pond Regime Sandbox -->
+        <div class="section-block subcard">
+          <h3>Adjust the 'Pond Environment Sandbox' by hand: see how the resident list shuffles when the environment changes</h3>
+          <p class="muted-note">Switch between the three water environment conditions below and observe changes in water clarity, number of species, and number of individuals of a single species (notice <button type="button" class="term" data-term="do">dissolved oxygen</button> and <button type="button" class="term" data-term="eutrophication">eutrophication</button>）：</p>
+
+          <div class="regime-tabs" role="group" aria-label="Switch pond environment scenario">
+            <button type="button" class="regime-btn" data-regime="toxic" aria-pressed="false">① Excess disinfectant / toxin discharge</button>
+            <button type="button" class="regime-btn" data-regime="balanced" aria-pressed="true">② Moderate light for aquatic plants · natural cleansing</button>
+            <button type="button" class="regime-btn" data-regime="eutrophic" aria-pressed="false">③ Nitrogen and phosphorus sewage overload · eutrophic still water</button>
+          </div>
+
+          <div class="sandbox-layout">
+            <div id="sandbox-pond-svg-host" class="sandbox-pond-view"></div>
+            <div class="sandbox-metrics">
+              <div class="metric-tile">
+                <span>Macroscopic appearance</span>
+                <strong id="sb-clarity"></strong>
+              </div>
+              <div class="metric-tile">
+                <span>Species diversity (how many kinds?)</span>
+                <strong id="sb-species"></strong>
+              </div>
+              <div class="metric-tile">
+                <span>Total biological density (how many?)</span>
+                <strong id="sb-density"></strong>
+              </div>
+              <div class="metric-tile">
+                <span>Dissolved oxygen and ecological trends</span>
+                <strong id="sb-do"></strong>
+              </div>
+              <p id="sb-takeaway" class="takeaway-callout"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Two Socratic Concept Checks -->
+        <div class="section-block">
+          <h3>Two quick critical thinking challenges (think clearly before entering the bio field guide)</h3>
+          <div id="p2-checks-host" class="checks-stack"></div>
+        </div>
+
+        <div class="stage-footer">
+          <button type="button" class="btn-ghost" data-goto-stage="1">Return to Step 1</button>
+          <button type="button" class="btn-primary" data-goto-stage="3">Go to Step 3: Meet common pond organisms</button>
+        </div>
+      </section>
+
+      <!-- ==================== PART 3 (20–32 min) ==================== -->
+      <section class="stage-panel" data-panel="3" hidden aria-labelledby="p3-heading">
+        <div class="panel-header">
+          <div class="title-with-rule">
+            <h2 id="p3-heading">Step 3 · Classroom samples and pond species field guide</h2>
+            <span class="golden-rule-pill">First learn to see features, then try to name them</span>
+          </div>
+          <p class="panel-lead">Each card uses a real optical microscope photo. Click a bio card to open<b>'Structural overlay annotation layer'</b>, and view<b>what it suggests for water quality testing and the biological principle behind it (why)</b>。</p>
+        </div>
+
+        <!-- 8 Microbes Selector Strip + Detail Inspector -->
+        <div class="microbe-explorer">
+          <div class="field-title"><strong>Classroom sample</strong><span>Open the card to see real photos and high-definition comparison images</span></div>
+          <div id="sample-options"></div>
+          <div class="field-title"><strong>Common species field guide</strong><span>8 species · click to view structure labels</span></div>
+          <div id="microbe-grid" class="microbe-thumb-grid" role="listbox" aria-label="Choose a common pond organism to observe"></div>
+
+          <article id="microbe-inspector" class="microbe-detail-card" aria-live="polite">
+            <div class="microbe-photo-column">
+              <div class="microbe-photo-frame" id="microbe-photo-frame">
+                <img id="microbe-img" src="./media/microbes/paramecium.webp" alt="" width="640" height="480">
+                <svg id="microbe-overlay-svg" class="microbe-overlay-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+                <span id="microbe-motion-pill" class="motion-pill"></span>
+              </div>
+              <div class="photo-toolbar">
+                <button type="button" id="toggle-annotations-btn" class="chip-toggle" aria-pressed="true">Show feature overlay annotations</button>
+                <a class="credit-mini-link" href="./en-credits.html" target="_blank" rel="noopener noreferrer">Microscopy image source and license ↗</a>
+              </div>
+              <ol id="microbe-annotation-legend" class="annotation-legend"></ol>
+            </div>
+
+            <div class="microbe-info-column">
+              <div class="microbe-title-bar">
+                <div>
+                  <span id="microbe-category" class="microbe-cat"></span>
+                  <h3 id="microbe-title"></h3>
+                </div>
+                <span id="microbe-seen-badge" class="seen-pill">Learned 1 / 8</span>
+              </div>
+
+              <div class="info-section">
+                <h4>First look at features (shape · color · movement)</h4>
+                <p class="muted-small">Check the features you confirm seeing in the microscope photo on the left:</p>
+                <div id="microbe-feature-chips" class="feature-check-list"></div>
+              </div>
+
+              <div class="info-section highlight-aqua">
+                <h4>What does it suggest for water quality testing?</h4>
+                <p id="microbe-inspiration"></p>
+              </div>
+
+              <div class="info-section highlight-emerald">
+                <h4>Why can it indicate water quality this way? (biological mechanism)</h4>
+                <p id="microbe-why"></p>
+              </div>
+
+              <div class="info-section boundary-note">
+                <h4>Microscope observation pitfalls and conclusion boundaries</h4>
+                <p id="microbe-boundary"></p>
+              </div>
+            </div>
+          </article>
+        </div>
+        
+
+        <!-- 3-Question Feature Recognition Mini-Challenge -->
+        <div class="section-block subcard">
+          <h3>30-second feature discrimination quick challenge (test 'see features, think mechanism')</h3>
+          <p class="muted-note">When you see green filaments, how do you distinguish eukaryotic Spirogyra from <button type="button" class="term" data-term="prokaryote">prokaryotic cyanobacteria</button>? Why <button type="button" class="term" data-term="self_purification">Biological self-purification</button> Like watching Vorticella? Try answering the 3 questions below:</p>
+          <div id="p3-quiz-host" class="checks-stack"></div>
+        </div>
+
+        <div class="stage-footer">
+          <button type="button" class="btn-ghost" data-goto-stage="2">Return to Step 2</button>
+          <button type="button" class="btn-primary" data-goto-stage="4">Go to Step 4: Swan River site selection and hypothesis</button>
+        </div>
+      </section>
+
+      <!-- ==================== PART 4 (32–45 min) ==================== -->
+      <section class="stage-panel" data-panel="4" hidden aria-labelledby="p4-heading">
+        <div class="panel-header">
+          <h2 id="p4-heading">Step 4 · Sampling and hypothesis (HKUST-GZ Red Bird Plaza—Swan River map)</h2>
+          <p class="panel-lead">First check the group name on this device, click a candidate site on the dynamic map (sites 1–6) to claim it, record the on-site environment verification, and propose a hypothesis.</p>
+        </div>
+
+        <!-- Machine / Group Identity Strip -->
+        <div class="identity-strip subcard">
+          <div class="identity-fields">
+            <div class="form-field compact">
+              <label for="group-label-input">Local group number / lab bench number</label>
+              <input id="group-label-input" type="text" maxlength="24" placeholder="Example: Group 2 or Microscope station 3">
+            </div>
+            <div class="form-field compact">
+              <label for="holder-name-input">Group code</label>
+              <input id="holder-name-input" type="text" maxlength="32" placeholder="Example: Observer A">
+            </div>
+          </div>
+          <div class="sync-indicator-box">
+            <span id="sse-status-pill" class="sync-pill" data-sync="connecting">Personal sampling map</span>
+            <span id="round-label" class="muted-small">Round 1 classroom sampling</span>
+          </div>
+        </div>
+
+        <!-- Eco-Zone Filter Pills + Animated Swan River Map + Live Roster -->
+        <div class="map-workspace-grid">
+          <div class="map-main-col">
+            <div class="zone-filter-bar" role="group" aria-label="Highlight map sites by candidate ecological observation zone">
+              <span class="filter-label">Highlight candidate zones:</span>
+              <button type="button" class="zone-pill" data-zone-filter="" aria-pressed="true">All sites (6)</button>
+              <button type="button" class="zone-pill zone-pill--sediment" data-zone-filter="sediment" aria-pressed="false">More mud/sediment (site 1, 3)</button>
+              <button type="button" class="zone-pill zone-pill--algae" data-zone-filter="algae" aria-pressed="false">More attached algae/moss (site 2, 6)</button>
+              <button type="button" class="zone-pill zone-pill--clear" data-zone-filter="clear" aria-pressed="false">Relatively clear water (site 4, 5)</button>
+            </div>
+
+            <!-- Animated Illustrated Map Host -->
+            <div id="swan-river-map-host" class="swan-river-map-host"></div>
+            <p id="map-action-toast" class="feedback-box" role="status"></p>
+          </div>
+
+          <!-- Right Column: Selected Spot Inspector & Full Class Live Ownership Roster -->
+          <aside class="map-side-col">
+            <div id="spot-action-card" class="subcard spot-action-card">
+              <p class="muted-small">Click any water drop site on the dynamic map on the left (sites 1 to 6) to see microhabitat hints and claim it.</p>
+            </div>
+
+            <div class="subcard roster-card">
+              <div class="roster-head">
+                <h3>Sampling sites overview</h3>
+                <span id="claimed-counter" class="badge-pill">Claimed 0 / 6</span>
+              </div>
+              <ul id="class-roster-list" class="roster-list" aria-live="polite"></ul>
+
+              <details class="teacher-unlock-drawer">
+                <summary>Teacher classroom site management (unlock / reset for new class)</summary>
+                <div class="teacher-unlock-body">
+                  <div class="form-field compact">
+                    <label for="teacher-code-input">Teacher management passcode</label>
+                    <input id="teacher-code-input" type="password" autocomplete="off" placeholder="Enter TEACHER passcode">
+                  </div>
+                  <div class="teacher-btn-row">
+                    <select id="teacher-unlock-select" aria-label="Select a site to release individually">
+                      <option value="spot-1">Release site 1 upstream river</option>
+                      <option value="spot-2">Release site 2 slow flow under bridge</option>
+                      <option value="spot-3">Release site 3 mid-section turning bank</option>
+                      <option value="spot-4">Release site 4 downstream in front of admin building</option>
+                      <option value="spot-5">Release site 5 Red Bird Square ring water</option>
+                      <option value="spot-6">Release site 6 Red Bird Square outer shallow water</option>
+                    </select>
+                    <button type="button" id="teacher-unlock-one-btn" class="btn-ghost">Release this site</button>
+                  </div>
+                  <button type="button" id="teacher-reset-all-btn" class="btn-danger-outline">Start new class session (clear all class sites and blind votes)</button>
+                  <p id="teacher-manage-status" class="muted-small" role="status"></p>
+                </div>
+              </details>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Step 4A & 4B: Field Environment Verification & Inquiry Hypothesis Builder -->
+        <section id="field-hypothesis-panel" class="section-block subcard accent-border" aria-labelledby="hyp-heading">
+          <div class="subcard-head">
+            <div>
+              <h3 id="hyp-heading">On-site environment check and research hypothesis for this group's sampling site</h3>
+              <p id="hyp-spot-banner" class="muted-note">First claim an available site on the Swan River map above, then fill in your group's on-site check record and hypothesis.</p>
+            </div>
+            <span id="p4-lock-stamp" class="stamp-badge" hidden>Hypothesis ready · awaiting camera</span>
+          </div>
+
+          <div class="hyp-two-col">
+            <!-- 4A: On-Site Verification -->
+            <div class="hyp-col">
+              <h4>A. Record sampling site environment features (compare map candidate guesses vs on-site reality)</h4>
+              <div class="form-field">
+                <label for="env-matches-select">Is the on-site reality consistent with the map candidate guesses?</label>
+                <select id="env-matches-select">
+                  <option value="On-site check basically matches map guesses">On-site check basically matches map candidate guesses</option>
+                  <option value="On-site reality differs from map guesses (see notes)">On-site reality clearly differs from map guesses (weather/flow changes etc.)</option>
+                  <option value="Not at the waterside yet, record by the sampling bottle appearance">Record in lab by the returned original bottle and sampling location</option>
+                </select>
+              </div>
+              <div class="env-select-grid">
+                <div class="form-field">
+                  <label for="env-turbidity-select">Water color and sediment</label>
+                  <select id="env-turbidity-select">
+                    <option value="Relatively clear and transparent, can see bottom">Relatively clear and transparent, can see bottom</option>
+                    <option value="Slightly yellow-green, few suspended fine particles">Slightly yellow-green, few suspended fine particles</option>
+                    <option value="Fine sand/silt sediment obvious, bottom turbid">Fine sand/silt sediment obvious, bottom turbid</option>
+                    <option value="Water color dark green or surface film">Water color dark green or surface film</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="env-light-select">Light conditions</label>
+                  <select id="env-light-select">
+                    <option value="Open direct sunlight">Open direct sunlight</option>
+                    <option value="Tree shade or bank partial shading">Tree shade or bank partial shading</option>
+                    <option value="Under bridge weak light/damp">Under bridge weak light/damp</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="env-flow-select">Flow state</label>
+                  <select id="env-flow-select">
+                    <option value="Slow flow bank or inner bend deposition area">Slow flow bank or inner bend deposition area</option>
+                    <option value="Open river surface, good flow">Open river surface, good flow</option>
+                    <option value="Red Bird Plaza circular recirculating water feature">Red Bird Plaza circular recirculating water feature</option>
+                    <option value="Almost still shallow water edge">Almost still shallow water edge</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="env-algae-select">Attached algae / moss and aquatic plants</label>
+                  <select id="env-algae-select">
+                    <option value="Stone/steps have obvious green fuzzy or filamentous algae">Stone/steps have obvious green fuzzy or filamentous algae</option>
+                    <option value="Bank has aquatic plants and leaf litter humus debris">Bank has aquatic plants and leaf litter humus debris</option>
+                    <option value="Stones clean, almost no visible algae moss">Stones clean, almost no visible algae moss</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-field">
+                <label for="env-note-input">On-site extra details (optional, e.g. smell, water temperature feel, specific water layer sampled)</label>
+                <input id="env-note-input" type="text" maxlength="300" placeholder="Example: used a dropper to take 2 mL water sample from the edge of fuzzy green moss on damp stone under the bridge">
+              </div>
+              <div class="form-field">
+                <label for="field-photo-input">On-site environment photo (optional, saved in this browser, max 2)</label>
+                <input id="field-photo-input" type="file" accept="image/*">
+                <div id="field-photo-grid" class="photo-grid" hidden></div>
+                <p id="field-photo-error" class="inline-status error" role="status"></p>
+              </div>
+            </div>
+
+            <!-- 4B: 3-Part Inquiry Hypothesis Builder -->
+            <div class="hyp-col">
+              <h4>B. Propose investigable research question and hypothesis (AI mentor inspires, does not write for you)</h4>
+              <div class="form-field">
+                <label for="hyp-compare-select">① Choose a cross-habitat reference site (can compare with classmates who chose that site!)</label>
+                <select id="hyp-compare-select"></select>
+              </div>
+              <div class="form-field">
+                <label for="hyp-question-input">② Our research question (specific to microhabitat comparison and observation target)</label>
+                <textarea id="hyp-question-input" rows="2" maxlength="320" placeholder="Example: Compared to the relatively clear water site in front of the administration building (site 4), is it easier to observe filamentous algae or sessile ciliates in the water sample from the slow-flow stone surface under the bridge (site 2)?"></textarea>
+              </div>
+              <div class="form-field">
+                <label for="hyp-organisms-input">③ Which type of organisms do we predict are more likely to be seen under the microscope? (can click quick tags to add)</label>
+                <div id="organism-quick-chips" class="quick-chip-row"></div>
+                <input id="hyp-organisms-input" type="text" maxlength="180" placeholder="Example: diatoms, Spirogyra and other attached algae, and Vorticella that filter-feed on bacteria">
+              </div>
+              <div class="form-field">
+                <label for="hyp-reasoning-input">④ Why do we predict this? (connect the on-site environment features on the left with the biological habit mechanisms from step 3)</label>
+                <textarea id="hyp-reasoning-input" rows="3" maxlength="500" placeholder="Example: because under the bridge the flow is slow, not easy to wash away filamentous or stalked organisms, and the stone surface is damp with attachment substrate and organic debris, suitable for diatom/green algae attachment, and also provides bacteria food and dissolved oxygen for Vorticella."></textarea>
+              </div>
+
+              <div class="action-bar">
+                <button type="button" id="p4-ask-coach-btn" class="btn-secondary">Ask Dr. Pipette to comment on hypothesis logic</button>
+                <button type="button" id="p4-lock-verify-btn" class="btn-primary">Confirm on-site record and lock hypothesis</button>
+              </div>
+              <p id="p4-submit-status" class="inline-status" role="status"></p>
+              <div id="p4-coach-reply" class="coach-bubble" hidden role="status"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Ready Handoff Summary Card for Part 5 -->
+        <section id="handoff-summary-card" class="section-block subcard handoff-card" hidden aria-live="polite">
+          <div class="handoff-inner">
+            <div>
+              <span class="badge-pill">First four parts of investigation ready</span>
+              <h3 id="handoff-title">Sampling site and research hypothesis locked, ready to enter microscope observation!</h3>
+              <p id="handoff-summary-text"></p>
+            </div>
+            <div class="handoff-actions">
+              <button type="button" id="export-notes-btn" class="btn-secondary">Export first four steps investigation record (.md)</button>
+              <button type="button" id="record-completion-btn" class="btn-primary">Save progress on this device</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="stage-footer">
+          <button type="button" class="btn-ghost" data-goto-stage="3">Return to step 3 to review field guide</button>
+          <div class="to-lab"><span id="lab-hint" class="muted-small">After sampling, please prepare micrographs or videos.</span>
+          <button type="button" class="btn-primary" id="to-lab" data-goto-stage="5">Sampling complete, proceed to Step 5</button></div>
+        </div>
+      </section>
+      <section class="stage-panel" data-panel="5" hidden aria-labelledby="p5-heading">
+        <div class="lab-heading">
+          <div><h2 id="p5-heading">Step 5 · Microscopic observation and AI identification</h2>
+          <p>Choose a clear field of view, first describe your findings, then check the AI's proposed evidence.</p></div>
+          <span class="lab-site" id="lab-site"></span>
+        </div>
+        <section id="field-lab" aria-label="Microscopic observation workstation" class="field-lab"></section>
+        <div class="stage-footer">
+          <button type="button" class="btn-ghost" data-goto-stage="4">Review sampling and hypothesis</button>
+          <button type="button" class="btn-ghost" data-goto-stage="3">Compare with organism field guide</button>
+        </div>
+      </section>
+    </section>
+    <p id="ai-status" role="note">Classroom Q&amp;A and selected microscopic images will be sent to a third-party AI service for processing. Do not submit personal information such as names or faces. Learning progress is saved only in the current browser.</p>
+  </main>
+
+  <!-- Glossary Modal -->
+  <dialog id="glossary-dialog" class="modal-dialog" aria-labelledby="glossary-title">
+    <div class="modal-head">
+      <h2 id="glossary-title">Water quality and micro-ecology core terms</h2>
+      <button type="button" id="glossary-close-btn" class="icon-close" aria-label="Close glossary">×</button>
+    </div>
+    <dl id="glossary-list" class="glossary-dl"></dl>
+  </dialog>
+
+  <!-- Photo Preview Modal (reused by observation-photos.js) -->
+  <dialog id="photo-dialog" class="modal-dialog photo-modal" aria-label="On-site observation photo preview">
+    <div class="modal-head">
+      <strong id="photo-dialog-caption">Observation photos</strong>
+      <button type="button" id="photo-dialog-close" class="icon-close" aria-label="Close large image">×</button>
+    </div>
+    <div class="photo-modal-body">
+      <img id="photo-dialog-image" alt="Observation photo large view">
+    </div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <script defer src="./class-links.js?build=gzbi1"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fafbf8">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Is clear water always cleaner? · LabMate</title>
+  <link rel="icon" href="./favicon.svg">
+  <link rel="stylesheet" href="./water-microscope.css">
+  <link rel="stylesheet" href="./water-microscope-guided.css">
+  <script type="module" src="./en-water-microscope-guided.js?build=gzbi1"></script>
+  <link rel="stylesheet" href="./field.css">
+  <link rel="stylesheet" href="./studio.css?build=conn1">
+  <link rel="stylesheet" href="./language.css?build=gzbi1">
+</head>
+<body>
+  <a class="skip-link" href="#workbench">Jump to lab bench</a>
+
+  <header class="water-header">
+    <div class="shell header-row">
+      <div class="brand-cluster">
+        <a class="brand-logo" href="./en.html">LabMate</a>
+        <span class="brand-divider" aria-hidden="true">/</span>
+        <span class="brand-sub">Water quality inquiry · Guided lab</span>
+      </div>
+      <div class="header-actions">
+        <a class="pill-btn language-link" href="./" hreflang="zh-CN" lang="zh-CN"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M3 12h18"/></svg>中文</a>
+        <span id="student-badge" class="student-pill" hidden></span>
+        <button type="button" class="pill-btn pill-btn--highlight" id="switch-student-btn" hidden>Switch student</button>
+        <button type="button" class="pill-btn" id="reset-student-btn" hidden>Reset my record</button>
+        <a class="version-switch-link" href="./en-card.html">Card lab</a>
+        <button type="button" class="pill-btn" id="open-glossary-btn" aria-haspopup="dialog">Glossary</button>
+        
+      </div>
+    </div>
+  </header>
+
+  <main class="shell main-stack" id="main">
+    <section id="access-banner" class="access-banner" hidden aria-label="Classroom invite code verification">
+      <div class="access-banner-copy">
+        <strong>Connect this class's multi-device lab bench</strong>
+        <p>Enter the class student invite code, or go to <a href="./login?next=%2Fwater-microscope-guided">Student name login</a>, to create an independent inquiry record for each student and sync the sampling map in real time.</p>
+      </div>
+      <form id="access-form" class="access-form">
+        <label class="visually-hidden" for="access-code-input">Student invite code</label>
+        <input id="access-code-input" type="password" autocomplete="off" placeholder="Enter classroom invite code" required>
+        <button type="submit" class="btn-primary">Verify connection</button>
+      </form>
+      <p id="access-status" class="inline-status" role="status"></p>
+    </section>
+
+    <section class="hero-card" aria-labelledby="exp-title">
+      <div class="hero-copy">
+        <p class="hero-kicker">Field study · Swan River</p>
+        <h1 id="exp-title">Is clear water always cleaner?</h1>
+        <p class="hero-sub">Compare two water samples, then visit the river. Does the evidence under the microscope support your prediction?</p>
+      </div>
+    </section>
+
+    <aside id="classroom-link" aria-label="Classroom connection" data-state="checking">
+      <span role="status">Checking class connection</span>
+      <button type="button" disabled>Checking…</button>
+      <p hidden></p>
+    </aside>
+
+    <aside id="term-drawer" class="term-drawer" hidden role="region" aria-label="Term explanations">
+      <div class="term-drawer-body">
+        <strong id="term-drawer-title"></strong>
+        <p id="term-drawer-text"></p>
+      </div>
+      <button type="button" id="term-drawer-close" class="icon-close" aria-label="Hide term explanations">×</button>
+    </aside>
+
+    <section id="workbench" class="workbench-card" tabindex="-1" aria-label="Step-by-step guided lab bench">
+      <nav class="stage-tabs" aria-label="Five-stage lab navigation">
+        <button type="button" class="stage-tab" data-stage="1" aria-current="step">
+          <span class="stage-num">1</span>
+          <span class="stage-meta">
+            <strong data-short="Ask">Compare samples</strong>
+            <small id="tab-sub-1">In progress · blind vote reasoning</small>
+          </span>
+        </button>
+        <button type="button" class="stage-tab" data-stage="2" data-locked="true">
+          <span class="stage-num">2</span>
+          <span class="stage-meta">
+            <strong data-short="Signs">Bioindicators</strong>
+            <small id="tab-sub-2">Unlocks after step 1</small>
+          </span>
+        </button>
+        <button type="button" class="stage-tab" data-stage="3" data-locked="true">
+          <span class="stage-num">3</span>
+          <span class="stage-meta">
+            <strong data-short="Guide">Field guide</strong>
+            <small id="tab-sub-3">Unlocks after step 2</small>
+          </span>
+        </button>
+        <button type="button" class="stage-tab" data-stage="4" data-locked="true">
+          <span class="stage-num">4</span>
+          <span class="stage-meta">
+            <strong data-short="Sites">Sampling plan</strong>
+            <small id="tab-sub-4">Unlocks after step 3</small>
+          </span>
+        </button>
+        <button type="button" class="stage-tab" data-stage="5">
+          <span class="stage-num">5</span><span class="stage-meta"><strong data-short="AI lab">Microscopy</strong><small id="tab-sub-5">After sampling · upload and follow up</small></span>
+        </button>
+      </nav>
+      <div class="stage-progress-track" aria-hidden="true">
+        <span id="stage-progress-bar" class="stage-progress-fill" data-progress="1"></span>
+      </div>
+      <p id="stage-gate-notice" class="stage-gate-notice" hidden role="status"></p>
+
+      <!-- ==================== PART 1 ==================== -->
+      <section class="stage-panel" data-panel="1" aria-labelledby="p1-heading">
+        <div class="panel-header">
+          <h2 id="p1-heading">Step 1 · Ask a question: how do we test water quality?</h2>
+        </div>
+
+        <div class="novice-guide-bar" id="p1-guide-bar" aria-live="polite">
+          <div class="novice-guide-main">
+            <span id="p1-guide-kicker" class="start-here-badge">Start here</span>
+            <p id="p1-guide-text" class="novice-guide-text">First click the 3 check aspects in order (clarity · swirl for suspended solids · read odor records) to observe the two cups, then cast your first intuition.</p>
+          </div>
+          <ol class="mini-step-chain" aria-label="Step 1 mini task progress">
+            <li id="p1-step-pill-1" class="mini-step-pill" data-state="active">1. Three-aspect observation and blind vote</li>
+            <li id="p1-step-pill-2" class="mini-step-pill" data-state="locked">2. Q&amp;A to derive three aspects</li>
+            <li id="p1-step-pill-3" class="mini-step-pill" data-state="locked">3. Feature sorting quiz</li>
+          </ol>
+        </div>
+
+        <div class="beaker-lab-grid" id="p1-vote-grid">
+          <div class="subcard">
+            <div class="subcard-head">
+              <h3>Observe two water samples</h3>
+              <span id="p1-lens-progress" class="badge-pill">Checked 1 / 3 aspects</span>
+            </div>
+            <div class="inspection-dimensions-banner">
+              <div class="lens-dimension-tabs" role="group" aria-label="Switch between three observation check aspects">
+                <button type="button" class="lens-dim-btn" data-lens="eye" aria-pressed="true" data-visited="true">① Check clarity</button>
+                <button type="button" class="lens-dim-btn" data-lens="swirl" aria-pressed="false" data-visited="false">② Gently swirl to see suspended solids</button>
+                <button type="button" class="lens-dim-btn" data-lens="close" aria-pressed="false" data-visited="false">③ Read odor notes</button>
+              </div>
+            </div>
+            <div class="beaker-pair" id="beaker-stage" data-lens="eye">
+              <article class="sample-box sample-box--a">
+                <div class="glass-plate" role="img" aria-label="Sample A, clear and transparent"><i></i></div>
+                <h4>Sample A (fairly clear)</h4>
+                <p id="sample-a-obs" class="obs-caption"></p>
+              </article>
+              <article class="sample-box sample-box--b">
+                <div class="glass-plate" role="img" aria-label="Sample B, yellowish brown, with suspended particles"><i></i></div>
+                <h4>Sample B (fairly turbid)</h4>
+                <p id="sample-b-obs" class="obs-caption"></p>
+              </article>
+            </div>
+            <p id="p1-lens-clue" class="lens-clue-callout" aria-live="polite"></p>
+          </div>
+
+          <div class="subcard" id="p1-vote-card" data-step-focus="true">
+            <div class="subcard-head">
+              <h3>Cast your first intuition</h3>
+              <span id="p1-vote-step-tag" class="focus-step-tag">Start here</span>
+            </div>
+            <p class="muted-note">There is no right or wrong here. From first glance alone, which cup do you intuitively think is cleaner or has a better ecosystem? Click any option below to start Dr. Pipette's follow-up:</p>
+            <div class="vote-choices" role="group" aria-label="First intuition blind vote on two water samples">
+              <button type="button" class="vote-btn" data-vote="sample_a">A looks cleaner</button>
+              <button type="button" class="vote-btn" data-vote="sample_b">B may support more life</button>
+              <button type="button" class="vote-btn" data-vote="unsure">Clarity alone cannot tell us</button>
+            </div>
+            <div class="vote-board" aria-live="polite">
+              <div class="vote-head">
+                <strong>My blind vote</strong>
+                <span id="vote-total-label" class="muted-small">Waiting for vote...</span>
+              </div>
+              <div class="vote-bars">
+                <div class="vote-row">
+                  <span>Choose Sample A</span>
+                  <svg viewBox="0 0 100 8" preserveAspectRatio="none" class="bar-svg" aria-hidden="true">
+                    <rect x="0" y="0" width="100" height="8" rx="4" class="bar-bg"/>
+                    <rect id="bar-a" x="0" y="0" width="0" height="8" rx="4" class="bar-fill-a"/>
+                  </svg>
+                  <strong id="pct-a">0</strong>
+                </div>
+                <div class="vote-row">
+                  <span>Choose Sample B</span>
+                  <svg viewBox="0 0 100 8" preserveAspectRatio="none" class="bar-svg" aria-hidden="true">
+                    <rect x="0" y="0" width="100" height="8" rx="4" class="bar-bg"/>
+                    <rect id="bar-b" x="0" y="0" width="0" height="8" rx="4" class="bar-fill-b"/>
+                  </svg>
+                  <strong id="pct-b">0</strong>
+                </div>
+                <div class="vote-row">
+                  <span>Naked eye cannot tell</span>
+                  <svg viewBox="0 0 100 8" preserveAspectRatio="none" class="bar-svg" aria-hidden="true">
+                    <rect x="0" y="0" width="100" height="8" rx="4" class="bar-bg"/>
+                    <rect id="bar-u" x="0" y="0" width="0" height="8" rx="4" class="bar-fill-u"/>
+                  </svg>
+                  <strong id="pct-u">0</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Strictly hidden until student casts their blind vote -->
+        <section id="p1-dialogue-card" class="subcard guided-chat-section" hidden aria-labelledby="p1-chat-heading">
+          <div class="subcard-head">
+            <div>
+              <div class="heading-with-tag">
+                <h3 id="p1-chat-heading">Mini step 2: derive the three aspects of water quality testing through Q&amp;A with Dr. Pipette</h3>
+                <span id="p1-chat-step-tag" class="focus-step-tag">Current step</span>
+              </div>
+              <p class="muted-note">First say why you made your blind vote, then follow the mentor's questions. Each aspect you derive lights up a badge automatically. Collect all 3 to unlock the review quiz:</p>
+            </div>
+            <div class="discovery-cluster">
+              <span id="p1-discovery-count" class="discovery-count-label">Derived 0 / 3 aspects</span>
+              <div id="p1-discovery-slots" class="discovery-slots" aria-label="Water quality testing aspects derived from Q&amp;A"></div>
+            </div>
+          </div>
+
+          <p id="p1-unlock-toast" class="angle-unlock-toast" hidden role="status"></p>
+
+          <div id="p1-chat-log" class="guided-chat-log" aria-live="polite"></div>
+
+          <form id="p1-chat-form" class="guided-chat-form-stack">
+            <label class="chat-input-label" for="p1-chat-input">Your answer (one sentence with your real thoughts is enough):</label>
+            <div class="guided-chat-input-row">
+              <input id="p1-chat-input" type="text" maxlength="260" placeholder="For example: because Sample A looks transparent with no impurities..." autocomplete="off">
+              <button type="submit" id="p1-chat-send" class="btn-primary">Send answer</button>
+            </div>
+          </form>
+
+          <div id="p1-chat-done-banner" class="step-complete-banner" hidden>
+            <strong>You have derived all three testing aspects: Physical, Chemical and Biological!</strong>
+            <span>Please continue with the just-unlocked Step 3 mini step: Feature sorting quiz below ↓</span>
+          </div>
+        </section>
+
+        <!-- Strictly hidden until ALL 3 dimensions are derived and Part 1 Q&A finishes -->
+        <section id="p1-drill-section" class="subcard drill-card" hidden aria-labelledby="drill-heading">
+          <div class="subcard-head">
+            <div>
+              <div class="heading-with-tag">
+                <h3 id="drill-heading">Mini step 3: Feature sorting quiz (wrong answers break down the reason and add a reinforcement example)</h3>
+                <span id="p1-drill-step-tag" class="focus-step-tag">Current step</span>
+              </div>
+              <p class="muted-note">Test the three aspects you just derived. Which aspect does this testing feature belong to?</p>
+            </div>
+            <span id="drill-counter" class="badge-pill">Question 1 / 3</span>
+          </div>
+          <div id="drill-active-box" class="drill-active-box"></div>
+        </section>
+
+        <div class="stage-footer">
+          <span id="p1-footer-hint" class="muted-small">Please first complete the intuition blind vote, Q&amp;A derivation of three aspects, and sorting quiz using the guidance above.</span>
+          <button type="button" id="p1-next-stage-btn" class="btn-primary" data-goto-stage="2" disabled>Enter Step 2: Learn about bioindicators</button>
+        </div>
+      </section>
+
+      <!-- ==================== PART 2 ==================== -->
+      <section class="stage-panel" data-panel="2" hidden aria-labelledby="p2-heading">
+        <div class="panel-header">
+          <h2 id="p2-heading">Step 2 · Reason from the dumped sewage scenario <button type="button" class="term" data-term="bioindicator">Bioindicators</button></h2>
+        </div>
+
+        <div class="novice-guide-bar" id="p2-guide-bar" aria-live="polite">
+          <div class="novice-guide-main">
+            <span id="p2-guide-kicker" class="start-here-badge">Start here</span>
+            <p id="p2-guide-text" class="novice-guide-text">First chat with Dr. Pipette about what if someone secretly dumps a bucket of sewage into the creek, derive the bioindicator principle, then unlock the interactive sand table.</p>
+          </div>
+          <ol class="mini-step-chain" aria-label="Step 2 mini task progress">
+            <li id="p2-step-pill-1" class="mini-step-pill" data-state="active">1. Sewage scenario Q&amp;A</li>
+            <li id="p2-step-pill-2" class="mini-step-pill" data-state="locked">2. Move the pond sand table</li>
+            <li id="p2-step-pill-3" class="mini-step-pill" data-state="locked">3. Sand table reasoning dialogue</li>
+          </ol>
+        </div>
+
+        <section id="p2-intro-card" class="subcard guided-chat-section" data-step-focus="true">
+          <div class="subcard-head">
+            <div class="heading-with-tag">
+              <h3>Mini step 1: Scenario Q&amp;A. After the sewage flows away, how do we find evidence in the water?</h3>
+              <span id="p2-intro-badge" class="focus-step-tag">Start here</span>
+            </div>
+          </div>
+          <div id="p2-intro-log" class="guided-chat-log" aria-live="polite"></div>
+          <form id="p2-intro-form" class="guided-chat-form-stack">
+            <label class="chat-input-label" for="p2-intro-input">Your prediction (after sewage is dumped into the river, what in the water will change? How do we find evidence?):</label>
+            <div class="guided-chat-input-row">
+              <input id="p2-intro-input" type="text" maxlength="260" placeholder="Write one sentence of your idea, press Enter or click send..." autocomplete="off">
+              <button type="submit" id="p2-intro-send" class="btn-primary">Send answer</button>
+            </div>
+            <details id="p2-help" hidden>
+              <summary>Not sure yet? See how to complete your idea</summary>
+              <p>Try filling two blanks. I guess one type of organism will ____, and I want to compare with ____.</p>
+              <p>For the first blank, write a change in number, such as more or fewer. For the second blank, choose a reference record, such as data from the same site before the sewage dump, or an unaffected upstream water sample from the same day. If you already said one, just add the other.</p>
+            </details>
+          </form>
+        </section>
+
+        <!-- Strictly hidden until Part 2 sewage dialogue finishes -->
+        <section id="p2-sandbox-section" class="subcard" hidden>
+          <div class="subcard-head">
+            <div>
+              <div class="heading-with-tag">
+                <h3>Mini step 2: Move the pond environment sand table yourself</h3>
+                <span id="p2-sandbox-tag" class="focus-step-tag">Current step</span>
+              </div>
+              <p class="muted-note">Click the three pond environment buttons below in order to compare changes in species types and numbers. Pay attention to <button type="button" class="term" data-term="do">dissolved oxygen</button> and <button type="button" class="term" data-term="eutrophication">eutrophication</button>）：</p>
+            </div>
+          </div>
+
+          <div class="regime-tabs" role="group" aria-label="Switch pond environment scenario">
+            <button type="button" class="regime-btn" data-regime="toxic" aria-pressed="false">① Excess disinfectant / toxin discharge</button>
+            <button type="button" class="regime-btn" data-regime="balanced" aria-pressed="true">② Moderate light for aquatic plants · natural cleansing</button>
+            <button type="button" class="regime-btn" data-regime="eutrophic" aria-pressed="false">③ Nitrogen and phosphorus sewage overload · eutrophic still water</button>
+          </div>
+
+          <div class="sandbox-layout">
+            <div id="sandbox-pond-svg-host" class="sandbox-pond-view"></div>
+            <div class="sandbox-metrics">
+              <div class="metric-tile">
+                <span>Macroscopic appearance</span>
+                <strong id="sb-clarity"></strong>
+              </div>
+              <div class="metric-tile">
+                <span>Species diversity</span>
+                <strong id="sb-species"></strong>
+              </div>
+              <div class="metric-tile">
+                <span>Total biological density</span>
+                <strong id="sb-density"></strong>
+              </div>
+              <div class="metric-tile">
+                <span>Dissolved oxygen trend</span>
+                <strong id="sb-do"></strong>
+              </div>
+              <p id="sb-takeaway" class="takeaway-callout"></p>
+            </div>
+          </div>
+
+          <div id="p2-sandbox-cta-row" class="sandbox-unlock-row">
+            <span class="muted-small">Click to switch between the different environments above and compare changes, or click the button to go straight to the critical thinking questions:</span>
+            <button type="button" id="p2-open-reflect-btn" class="btn-primary">I have finished observing the sandbox changes, start the critical thinking Q&amp;A ↓</button>
+          </div>
+        </section>
+
+        <!-- Strictly hidden until student explores the Pond Sandbox -->
+        <section id="p2-reflect-section" class="subcard guided-chat-section" hidden>
+          <div class="subcard-head">
+            <div class="heading-with-tag">
+              <h3>Step 3: Sandbox critical thinking short dialogue (two key follow-up questions)</h3>
+              <span id="p2-reflect-badge" class="focus-step-tag">Critical thinking 1 / 2</span>
+            </div>
+          </div>
+          <div id="p2-reflect-log" class="guided-chat-log" aria-live="polite"></div>
+          <form id="p2-reflect-form" class="guided-chat-form-stack">
+            <label class="chat-input-label" for="p2-reflect-input">Answer the mentor in one short sentence:</label>
+            <div class="guided-chat-input-row">
+              <input id="p2-reflect-input" type="text" maxlength="260" placeholder="State your judgment and reasoning…" autocomplete="off">
+              <button type="submit" id="p2-reflect-send" class="btn-primary">Send answer</button>
+            </div>
+          </form>
+        </section>
+
+        <div class="stage-footer">
+          <button type="button" class="btn-ghost" data-goto-stage="1">Return to Step 1</button>
+          <div class="footer-right-cluster">
+            <span id="p2-footer-hint" class="muted-small">Complete the scenario Q&amp;A, sandbox exploration, and two critical thinking questions to unlock Step 3.</span>
+            <button type="button" id="p2-next-stage-btn" class="btn-primary" data-goto-stage="3" disabled>Enter Step 3: 4 classroom samples and 8 species field guide</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PART 3 ==================== -->
+      <section class="stage-panel" data-panel="3" hidden aria-labelledby="p3-heading">
+        <div class="panel-header">
+          <div class="title-with-rule">
+            <h2 id="p3-heading">Step 3 · Classroom samples and pond species field guide</h2>
+            <span class="golden-rule-pill">Look at features first, then learn names</span>
+          </div>
+        </div>
+
+        <div class="novice-guide-bar" id="p3-guide-bar" aria-live="polite">
+          <div class="novice-guide-main">
+            <span id="p3-guide-kicker" class="start-here-badge">Start here</span>
+            <p id="p3-guide-text" class="novice-guide-text">Click the species icons below to switch cards and only remember the core “morphological features + water quality clue” (view at least 3 species to unlock Step 4). You can open the deeper reasons and pitfall guide as needed.</p>
+          </div>
+          <span id="microbe-seen-badge" class="seen-pill">Viewed 1 / 8</span>
+        </div>
+
+        <div class="microbe-explorer">
+          <div class="field-title"><strong>Classroom sample</strong><span>Open the card to see real photos and high-definition comparison images</span></div>
+          <div id="sample-options"></div>
+          <div class="field-title"><strong>Common species field guide</strong><span>8 species · click to view structure labels</span></div>
+          <div id="microbe-grid" class="microbe-thumb-grid" role="listbox" aria-label="Click to switch between 8 common pond species"></div>
+
+          <article class="microbe-detail-card concise-microbe-card" aria-live="polite">
+            <div class="microbe-photo-column">
+              <div class="microbe-photo-frame">
+                <img id="microbe-img" src="./media/microbes/paramecium.webp" alt="" width="640" height="480">
+                <svg id="microbe-overlay-svg" class="microbe-overlay-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+                <span id="microbe-motion-pill" class="motion-pill"></span>
+              </div>
+              <div class="photo-toolbar">
+                <button type="button" id="toggle-annotations-btn" class="chip-toggle" aria-pressed="true">Hide structure labels</button>
+                <a class="credit-mini-link" href="./en-credits.html" target="_blank" rel="noopener noreferrer">Image source and license ↗</a>
+              </div>
+              <ol id="microbe-annotation-legend" class="annotation-legend compact-legend"></ol>
+            </div>
+
+            <div class="microbe-info-column concise-info-col">
+              <div class="microbe-title-bar">
+                <div>
+                  <h3 id="microbe-title"></h3>
+                  <p id="microbe-tagline" class="microbe-tagline"></p>
+                </div>
+              </div>
+
+              <div class="concise-bullet-box">
+                <h4>Morphology and movement features (remember these 3 points)</h4>
+                <ul id="microbe-features-list" class="crisp-bullets"></ul>
+              </div>
+
+              <div class="concise-bullet-box highlight-aqua">
+                <h4>Water quality testing clue</h4>
+                <ul id="microbe-inspirations-list" class="crisp-bullets"></ul>
+              </div>
+
+              <div class="ondemand-btn-row">
+                <button type="button" id="btn-toggle-why" class="btn-ondemand" aria-expanded="false">Why can it indicate water quality? ▼</button>
+                <button type="button" id="btn-toggle-pitfall" class="btn-ondemand btn-ondemand--amber" aria-expanded="false">Microscope observation pitfall guide ▼</button>
+              </div>
+
+              <div id="drawer-why" class="ondemand-drawer highlight-emerald" hidden>
+                <strong>Deeper biological reasons</strong>
+                <p id="microbe-why-text"></p>
+              </div>
+
+              <div id="drawer-pitfall" class="ondemand-drawer boundary-note" hidden>
+                <strong>Observation and identification pitfall reminders</strong>
+                <p id="microbe-pitfall-text"></p>
+              </div>
+            </div>
+          </article>
+        </div>
+        
+
+        <div class="stage-footer">
+          <button type="button" class="btn-ghost" data-goto-stage="2">Return to Step 2</button>
+          <div class="footer-right-cluster">
+            <span id="p3-footer-hint" class="muted-small">Please click the species icons above and view at least 3 common species before choosing a site for sampling.</span>
+            <button type="button" id="p3-next-stage-btn" class="btn-primary" data-goto-stage="4" disabled>Enter Step 4: Swan River site selection and experimental design</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PART 4 ==================== -->
+      <section class="stage-panel" data-panel="4" hidden aria-labelledby="p4-heading">
+        <div class="panel-header">
+          <h2 id="p4-heading">Step 4 · Swan River site selection + dialogue-based experimental design</h2>
+        </div>
+
+        <div class="novice-guide-bar" id="p4-guide-bar" aria-live="polite">
+          <div class="novice-guide-main">
+            <span id="p4-guide-kicker" class="start-here-badge">Start here</span>
+            <p id="p4-guide-text" class="novice-guide-text">First click a green available site on the Swan River map to claim it for your group. After claiming, the experimental design dialogue will open automatically.</p>
+          </div>
+          <ol class="mini-step-chain" aria-label="Step 4 mini-task progress">
+            <li id="p4-step-pill-1" class="mini-step-pill" data-state="active">1. Claim a site on the map</li>
+            <li id="p4-step-pill-2" class="mini-step-pill" data-state="locked">2. Dialogue to set observation hypothesis</li>
+            <li id="p4-step-pill-3" class="mini-step-pill" data-state="locked">3. Lock the task card and set off</li>
+          </ol>
+        </div>
+
+        <div class="identity-strip subcard">
+          <div class="identity-fields">
+            <div class="form-field compact">
+              <label for="group-label-input">Local group number / lab bench</label>
+              <input id="group-label-input" type="text" maxlength="24" placeholder="Example: Group 2">
+            </div>
+            <div class="form-field compact">
+              <label for="holder-name-input">Group code name (optional, no real name needed)</label>
+              <input id="holder-name-input" type="text" maxlength="32" placeholder="Example: Observer A">
+            </div>
+          </div>
+          <div class="sync-indicator-box">
+            <span id="sse-status-pill" class="sync-pill" data-sync="connecting">Personal sampling map</span>
+            <span id="round-label" class="muted-small">Round 1 classroom sampling</span>
+          </div>
+        </div>
+
+        <div class="map-workspace-grid" id="p4-map-workspace">
+          <div class="map-main-col">
+            <div class="zone-filter-bar" role="group" aria-label="Highlight map sites by candidate ecological observation zone">
+              <span class="filter-label">Highlight candidate zones:</span>
+              <button type="button" class="zone-pill" data-zone-filter="" aria-pressed="true">All sites (6)</button>
+              <button type="button" class="zone-pill zone-pill--sediment" data-zone-filter="sediment" aria-pressed="false">More mud/sediment (1, 3)</button>
+              <button type="button" class="zone-pill zone-pill--algae" data-zone-filter="algae" aria-pressed="false">More attached algae/moss (2, 6)</button>
+              <button type="button" class="zone-pill zone-pill--clear" data-zone-filter="clear" aria-pressed="false">Relatively clear water area (4, 5)</button>
+            </div>
+            <div id="swan-river-map-host" class="swan-river-map-host"></div>
+            <p id="map-action-toast" class="feedback-box" role="status"></p>
+          </div>
+
+          <aside class="map-side-col">
+            <div id="spot-action-card" class="subcard spot-action-card" data-step-focus="true">
+              <p class="muted-small">Click a map water-drop site (site 1 to site 6) to view details and claim it.</p>
+            </div>
+
+            <div class="subcard roster-card">
+              <div class="roster-head">
+                <h3>Sampling sites overview</h3>
+                <span id="claimed-counter" class="badge-pill">Claimed 0 / 6</span>
+              </div>
+              <ul id="class-roster-list" class="roster-list" aria-live="polite"></ul>
+
+              <details class="teacher-unlock-drawer">
+                <summary>Teacher classroom site management (unlock / reset for new class)</summary>
+                <div class="teacher-unlock-body">
+                  <div class="form-field compact">
+                    <label for="teacher-code-input">Teacher management passcode</label>
+                    <input id="teacher-code-input" type="password" autocomplete="off" placeholder="Enter TEACHER passcode">
+                  </div>
+                  <div class="teacher-btn-row">
+                    <select id="teacher-unlock-select" aria-label="Select a site to release individually">
+                      <option value="spot-1">Release site 1 upstream river</option>
+                      <option value="spot-2">Release site 2 slow flow under bridge</option>
+                      <option value="spot-3">Release site 3 mid-section turning bank</option>
+                      <option value="spot-4">Release site 4 downstream in front of admin building</option>
+                      <option value="spot-5">Release site 5 Red Bird Square ring water</option>
+                      <option value="spot-6">Release site 6 Red Bird Square outer shallow water</option>
+                    </select>
+                    <button type="button" id="teacher-unlock-one-btn" class="btn-ghost">Release</button>
+                  </div>
+                  <button type="button" id="teacher-reset-all-btn" class="btn-danger-outline">Start new class session (clear all class sites)</button>
+                  <p id="teacher-manage-status" class="muted-small" role="status"></p>
+                </div>
+              </details>
+            </div>
+          </aside>
+        </div>
+
+        <div id="p4-locked-hint" class="subcard locked-step-placeholder">
+          <strong>Step 2 locked: dialog-based experiment design</strong>
+          <p class="muted-note">Please first click an idle site on the Swan River map above and click Claim. After a successful claim, the experiment design dialog with Dr. Pipette will automatically expand here.</p>
+        </div>
+
+        <!-- Strictly hidden until student claims a spot on the Swan River map -->
+        <section id="p4-design-section" class="design-dialogue-grid" hidden aria-labelledby="p4-design-heading">
+          <div id="p4-dialogue-card" class="subcard guided-chat-section" data-step-focus="true">
+            <div class="subcard-head">
+              <div>
+                <div class="heading-with-tag">
+                  <h3 id="p4-design-heading">Step 2: Discuss with Dr. Pipette to finalize experiment hypothesis</h3>
+                  <span id="p4-chat-step-tag" class="focus-step-tag">Current step</span>
+                </div>
+                <p class="muted-note">Follow the mentor's exchange and determine the three core elements before departure:</p>
+              </div>
+              <div class="discovery-slots" aria-label="Experiment design three elements progress">
+                <span id="p4-chip-target" class="slot-chip" data-lit="false">○ Observe organisms</span>
+                <span id="p4-chip-prediction" class="slot-chip" data-lit="false">○ Predict phenomena</span>
+                <span id="p4-chip-reasoning" class="slot-chip" data-lit="false">○ Infer reasons</span>
+              </div>
+            </div>
+
+            <div class="habitat-guide-box" aria-labelledby="p4-habitat-guide-title">
+              <div class="habitat-guide-head">
+                <strong id="p4-habitat-guide-title">Labels for common locations of 8 common organisms (click card to bring into dialog)</strong>
+                <span class="muted-small">Reason against your group's site flow, light, and substrate attachments</span>
+              </div>
+              <div class="habitat-hint-grid" id="p4-organism-helpers" role="group" aria-label="Microhabitat label cards for 8 common organisms"></div>
+            </div>
+            <div id="p4-chat-log" class="guided-chat-log" aria-live="polite"></div>
+
+            <form id="p4-chat-form" class="guided-chat-form-stack">
+              <label class="chat-input-label" for="p4-chat-input">Discuss your group's experiment ideas with Dr. Pipette:</label>
+              <div class="guided-chat-input-row">
+                <input id="p4-chat-input" type="text" maxlength="300" placeholder="Example: We want to focus on Vorticella and diatoms..." autocomplete="off">
+                <button type="submit" id="p4-chat-send" class="btn-primary">Send answer</button>
+              </div>
+            </form>
+          </div>
+
+          <div id="p4-mission-card" class="subcard mission-summary-card">
+            <div class="subcard-head">
+              <h3>Step 3: Your group's experiment departure task card</h3>
+              <span id="p4-lock-stamp" class="stamp-badge" hidden>Hypothesis locked · ready for camera</span>
+            </div>
+            <p id="mission-spot-line" class="mission-spot-line">Sampling site: please claim on the map above first</p>
+
+            <div class="env-mini-row">
+              <div class="form-field">
+                <label for="env-turbidity-select">Field water color / substrate</label>
+                <select id="env-turbidity-select">
+                  <option value="Relatively clear and transparent">Relatively clear and transparent</option>
+                  <option value="Slightly yellow-green with fine debris">Slightly yellow-green with fine debris</option>
+                  <option value="Sediment deposition makes it turbid">Sediment deposition makes it turbid</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="env-light-select">Light and flow</label>
+                <select id="env-light-select">
+                  <option value="Shady and slow flow under bridge">Shady and slow flow under bridge</option>
+                  <option value="Open sunlight with good flow">Open sunlight with good flow</option>
+                  <option value="Turning slow flow deposition">Turning slow flow deposition</option>
+                  <option value="Square circulating shallow water">Square circulating shallow water</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="env-algae-select">Visible attachments</label>
+                <select id="env-algae-select">
+                  <option value="Green algae / moss on stone surfaces">Green algae / moss on stone surfaces</option>
+                  <option value="Decaying leaf debris on the bank">Decaying leaf debris on the bank</option>
+                  <option value="Almost no visible attachments">Almost no visible attachments</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mission-slots-stack">
+              <div class="form-field">
+                <label for="slot-target-input">① Organisms you hope to focus on (auto-generated from Q&amp;A, can also be fine-tuned)</label>
+                <input id="slot-target-input" type="text" maxlength="120" placeholder="Auto-filled after dialog with mentor">
+              </div>
+              <div class="form-field">
+                <label for="slot-prediction-input">② What phenomena / differences do you predict to observe</label>
+                <input id="slot-prediction-input" type="text" maxlength="220" placeholder="Auto-filled after dialog with mentor">
+              </div>
+              <div class="form-field">
+                <label for="slot-reasoning-input">③ Why predict this (environmental features + organism behavior reasons)</label>
+                <textarea id="slot-reasoning-input" rows="2" maxlength="360" placeholder="Auto-filled after dialog with mentor"></textarea>
+              </div>
+            </div>
+
+            <div class="action-bar">
+              <button type="button" id="p4-lock-verify-btn" class="btn-primary">Confirm question and hypothesis, generate full experiment plan</button>
+              <button type="button" id="export-notes-btn" class="btn-ghost">Export full plan (.md)</button>
+            </div>
+            <p id="p4-submit-status" class="inline-status" role="status"></p>
+          </div>
+        </section>
+
+        <!-- Complete, Personalized Step-by-Step Experiment Protocol generated after locking hypothesis -->
+        <section id="p4-protocol-card" class="subcard protocol-sheet" hidden aria-labelledby="p4-protocol-title">
+          <div class="protocol-sheet-head">
+            <div>
+              <div class="heading-with-tag">
+                <h3 id="p4-protocol-title">Your group's complete experiment execution plan (can be followed step by step)</h3>
+                <span class="stamp-badge">Plan ready · check off to advance experiment</span>
+              </div>
+              <p class="muted-note">The following plan has been customized automatically based on the Swan River site environment your group claimed, target organisms, and experiment hypothesis. Check off each step after completing it:</p>
+            </div>
+            <div class="protocol-toolbar">
+              <button type="button" id="protocol-export-md-btn" class="btn-primary">Download experiment plan (.md)</button>
+              <button type="button" id="protocol-print-btn" class="btn-ghost">Print / Save as PDF</button>
+            </div>
+          </div>
+
+          <div id="protocol-overview-host" class="protocol-overview-grid"></div>
+
+          <ol id="protocol-steps-host" class="protocol-steps-list" aria-label="Step-by-step experiment operation guide"></ol>
+        </section>
+
+        <div class="stage-footer">
+          <button type="button" class="btn-ghost" data-goto-stage="3">Return to Step 3 to view organism quick notes</button>
+          <div class="to-lab"><span id="lab-hint" class="muted-small">After sampling, please prepare micrographs or videos.</span>
+          <button type="button" class="btn-primary" id="to-lab" data-goto-stage="5">Sampling complete, proceed to Step 5</button></div>
+        </div>
+      </section>
+      <section class="stage-panel" data-panel="5" hidden aria-labelledby="p5-heading">
+        <div class="lab-heading">
+          <div><h2 id="p5-heading">Step 5 · Microscopic observation and AI identification</h2>
+          <p>Choose a clear field of view, first describe your findings, then check the AI's proposed evidence.</p></div>
+          <span class="lab-site" id="lab-site"></span>
+        </div>
+        <section id="field-lab" aria-label="Microscopic observation workstation" class="field-lab"></section>
+        <div class="stage-footer">
+          <button type="button" class="btn-ghost" data-goto-stage="4">Review sampling and hypothesis</button>
+          <button type="button" class="btn-ghost" data-goto-stage="3">Compare with organism field guide</button>
+        </div>
+      </section>
+    </section>
+    <p id="ai-status" role="note">Classroom Q&amp;A and selected microscopic images will be sent to a third-party AI service for processing. Do not submit personal information such as names or faces. Learning progress is saved only in the current browser.</p>
+  </main>
+
+  <dialog id="glossary-dialog" class="modal-dialog" aria-labelledby="glossary-title">
+    <div class="modal-head">
+      <h2 id="glossary-title">Water quality and micro-ecology core terms</h2>
+      <button type="button" id="glossary-close-btn" class="icon-close" aria-label="Close glossary">×</button>
+    </div>
+    <dl id="glossary-list" class="glossary-dl"></dl>
+  </dialog>
+</body>
+</html>
