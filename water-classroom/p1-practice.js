@@ -21,27 +21,6 @@ const examples = {
   }
 };
 
-// Only interpret short cup choices while an actual comparison card is open.
-// Longer observations, including students' reasons, still go to the tutor intact.
-export function practiceMessage(message) {
-  const card=document.querySelector('#p1-support .example-card');
-  if (!card) return message;
-  const en=document.documentElement.lang.startsWith('en');
-  const text=message.normalize('NFKC').trim().replace(/[。.!！,，\s]+$/u,'');
-  if (/^(?:嗯+|嗯嗯好|好[的啊吧]?|我?(?:知道了|明白了|懂了|了解了)|ok(?:ay)?|got it|i understand|yes)$/i.test(text)) {
-    const action=card.querySelector('.example-action');
-    action.textContent=en
-      ? 'Choose A or B below to answer. You can also describe the difference in your own words.'
-      : '还差你的选择。请点下方「选 A」或「选 B」，也可以说说两杯有什么不同。';
-    action.focus({preventScroll:true});
-    card.scrollIntoView({block:'center',behavior:'smooth'});
-    return '';
-  }
-  const choice=text.match(/^(?:(?:我)?选(?:择)?|答案是|I (?:choose|pick)|I think it(?:’s|'s| is))?\s*(?:cup\s*)?([ab])\s*杯?$/i);
-  if (!choice) return message;
-  return en ? 'Cup '+choice[1].toUpperCase() : choice[1].toUpperCase()+'杯';
-}
-
 export function renderPractice(state,save) {
   const root=document.getElementById('p1-support');
   root.replaceChildren();
@@ -106,24 +85,4 @@ export function renderPractice(state,save) {
     });
     b.dataset.choice=id;
   }
-}
-
-// Keep an invented count from being mistaken for a record on the card.
-// Keep all other sentences as written. The separate card carries the hint.
-export function checkExampleReply(reply,question,previous,known) {
-  const task=previous?.id ? previous : question;
-  if(!task?.id || typeof reply!=='string')return reply;
-  const open=!!question?.id && !known?.[task.id];
-  const sentences=reply.match(/[^。！？.!?]+[。！？.!?]*\s*/gu)||[];
-  return sentences.filter(sentence=>{
-    const line=sentence.normalize('NFKC');
-    if(task.id==='biological'){
-      const counts=line.match(/(?:\d+|[零一二两三四五六七八九十百]+|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b)(?=\s*(?:只|个轮虫|个草履虫|条轮虫|条草履虫|rotifers?|paramecia|animals?|individuals?|organisms?))/giu)||[];
-      if(counts.some(n=>!/^(?:4|8|四|八|four|eight)$/i.test(n)))return false;
-      if(/溶质|酸碱|黑线|\b(?:pH|solutes?|black line)\b/i.test(line))return false;
-      if(open && task.level<3 && /(?:[AB]\s*杯|杯\s*[AB]|(?:cup|sample) [AB]\b)/i.test(line))return false;
-    }
-    if(task.id==='physical' && /水浅时|水越浅|水越干净|shallower water|cleaner water/i.test(line))return false;
-    return true;
-  }).join('').trim();
 }

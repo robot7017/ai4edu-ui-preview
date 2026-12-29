@@ -50,7 +50,7 @@ async function send(path,body,timeout){
   const response=await fetch(host+path,{method:'POST',credentials:mirror?'omit':'same-origin',
     referrerPolicy:'no-referrer',redirect:'error',headers,body:JSON.stringify(payload),signal:controller.signal});
   if(response.status===403)throw connectionFailure("The class server refused this access. Please use the backup class entry provided by your teacher.");
-  if (path==='/api/water/dialogue' && ['part1_dimensions','part2_intro'].includes(body.mode) &&
+  if (path==='/api/water/dialogue' && ['part1_dimensions','part2_intro','part2_reflection','part4_design'].includes(body.mode) &&
       [502,504].includes(response.status)) {
     throw Object.assign(new Error('The tutor did not respond. Your input is saved. Please retry.'),{tutorUnavailable:true});
   }

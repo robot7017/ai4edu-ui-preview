@@ -5,11 +5,15 @@ const names = [
  ['row',/栅藻|scenedesmus/i], ['disc',/盘星藻|pediastrum/i]
 ];
 function pictureRequest(text,current){
-  if(!/图片|照片|对照图|参考图|对比图|图像|配图|图例|实拍|看.{0,4}图|给.{0,8}图|示例图|\b(?:photos?|pictures?|images?|references?|micrographs?)\b/i.test(text))return;
-  if(!/^(?:轮虫|羽纹硅藻|硅藻|盘星藻|栅藻)(?:的)?(?:照片|图片)[？?。!！]?$|^(?:rotifers?|diatoms?|pediastrum|scenedesmus) (?:photos?|images?|pictures?)[?.! ]*$|照片对比|照片对照|图片对照|看图|能给|可以给|给我|发我|能看|想看|来[一几张点些]|找.{0,6}图|有没有|提供|看看|展示|显示|对照图|对比图|参考图|图例|示例图|\b(?:show|give|see|find|share|reference|provide|send|have you got|any photos?)\b/i.test(text))return;
-  if(/为什么|怎么区分|怎么判断|是不是|判断一下|帮我看|如何辨|how do|how can|why |identify|is this/i.test(text))return;
-  const id=names.find(([,re])=>re.test(text))?.[0];
-  if(!id && /虫|藻|菌|草履|parameci|euglena|bacter|alga/i.test(text))return;
+  // "Can you see a rotifer in my photo?" asks about evidence, not the gallery.
+  const s=text.trim();
+  const media=/图片|照片|对照图|参考图|对比图|图像|配图|图例|示例图|\b(?:photos?|pictures?|images?|references?|micrographs?)\b/i;
+  if (!media.test(s)) return;
+  if (/^(?:这|我|刚|上[面传]|帮我看|看看这)|(?:图片?|照片|画面)(?:中|里|上)|有没有.*(?:虫|藻)[?？]?$|(?:图|照片).{0,6}(?:能看|看不|看得|有没有|几只)|\b(?:in|on) (?:my|the|this|that) (?:photo|picture|image)|\b(?:is this|can you see|i see|my photo|my image|this image|uploaded)\b/i.test(s) &&
+      !/给我|给一|提供|发我|参考图|对照图|对比图|show me|reference (?:image|photo)/i.test(s)) return;
+  if (!/^(?:轮虫|羽纹硅藻|硅藻|盘星藻|栅藻)(?:的)?(?:照片|图片)[？?。!！]?$|^(?:rotifers?|diatoms?|pediastrum|scenedesmus) (?:photos?|images?|pictures?)[?.! ]*$|照片对比|照片对照|图片对照|给我|能给|给一|可以给|发我|想看|来[一几张点些]|提供|展示|对照图|对比图|参考图|图例|示例图|有没有.{0,8}(?:照片|图片)|\b(?:show|give|share|reference|provide|send|have you got|any photos?)\b/i.test(s)) return;
+  const id=names.find(([,re])=>re.test(s))?.[0];
+  if(!id && /虫|藻|菌|草履|parameci|euglena|bacter|alga/i.test(s))return;
   return id || current || 'menu';
 }
 
@@ -241,7 +245,8 @@ export function bindNotebook({host,request,onIdentify,en,samples,framesOf,mountR
    }
    const ref=pictureRequest(question,lookup(s.id)?.id);
    s.draft=question;s.error='';note.blur();
-   if(ref){
+   const mixed=ref && /为什|怎么|如何|哪些|哪里|区别|帮我|分析|辨认|识别|是不是|有什么|解释|验证|判断|特征|这[张幅]|\b(?:why|how|which|difference|explain|identify|tell|features?|my|this)\b/i.test(question);
+   if(ref && !mixed){
      s.turns.push({question,ref});s.draft='';note.value='';
      transcript(s);controls();showReference(ref);return;
    }
@@ -254,6 +259,7 @@ export function bindNotebook({host,request,onIdentify,en,samples,framesOf,mountR
      if(!valid(s))return;
      if(!result.reply)throw Error(t('没有收到答复，请重试。','No reply. Please try again.'));
      s.turns.push({question,reply:result.reply.replace(/\*\*/g,''),mask:frameMask});
+     if(mixed){s.turns.push({ref});s.ref=ref;}
      s.draft='';onIdentify();
    }catch(err){s.error=err.message}
    finally{
@@ -262,6 +268,7 @@ export function bindNotebook({host,request,onIdentify,en,samples,framesOf,mountR
        persist();
        if(active===s){
          note.value=s.draft;transcript(s);controls();
+         if(!s.error && mixed){drawGallery(ref);refs.open=true;}
          if(!s.error && window.matchMedia?.('(max-width:760px)').matches)log.scrollIntoView({block:'nearest'});
        }else drawTabs();
      }

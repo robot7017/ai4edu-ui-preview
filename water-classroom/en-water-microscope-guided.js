@@ -1,12 +1,12 @@
 import {fieldSteps,renderSteps,completed} from './field-steps.js?build=lab6';
 import {createSpotSync} from './spot-sync.js?build=spots1';
-import {dimensionReply, recoverClues} from './p1-progress.js?build=lab6';
-import {scenarioReply, recoverScenario, showShortAnswers, renderRiverGuide} from './p2-progress.js?build=river7';
-import {designReply} from './p4-progress.js?build=lab6';
-import {renderPractice,checkExampleReply,practiceMessage} from './p1-practice.js?build=gzbi6';
-import {askClassroom} from './en-classroom-request.js?build=dialogue3';
+import {dimensionReply, recoverClues} from './p1-progress.js?build=talk8';
+import {scenarioReply, recoverScenario, showShortAnswers, renderRiverGuide} from './p2-progress.js?build=talk8';
+import {designReply,designRequest} from './p4-progress.js?build=talk8';
+import {renderPractice} from './p1-practice.js?build=talk8';
+import {askClassroom} from './en-classroom-request.js?build=talk8';
 import {buildPondSandboxSvg,buildStorySvg} from './en-visuals.js?build=gzbi1';
-import {mountSamples, mountLab} from './en-field.js?build=lab6';
+import {mountSamples, mountLab} from './en-field.js?build=talk8';
 import {$, node, download, readJSON, writeJSON, storedToken} from './en-experiment-ui.js?build=gzbi1';
 
 import {WATER_TERMS, SAMPLE_INSPECTIONS, POND_SANDBOX_REGIMES} from './en-water-microbes-data.js?build=gzbi1';
@@ -1378,7 +1378,7 @@ async function init() {
     if (!state.hasVoted || state.p1DialogueReady || $('p1-chat-send').disabled) return;
     const input = $('p1-chat-input');
     const pick = e.currentTarget.dataset.practiceChoice;
-    const msg = pick || practiceMessage(input.value.trim());
+    const msg = pick || input.value.trim();
     if(!pick) input.value = '';
     if (!msg) return;
     const sendBtn = $('p1-chat-send');
@@ -1403,6 +1403,7 @@ async function init() {
           mode: 'part1_dimensions',
           practice: state.p1Practice || null,
           exampleCard: true,
+          fromPracticeButton: !!pick,
           history: prevHist,
           uncovered: prevUncovered,
           message: msg
@@ -1421,12 +1422,13 @@ async function init() {
         };
       }
       const allThreeNow = state.uncovered.physical && state.uncovered.chemical && state.uncovered.biological;
-      const feedback = res.note ? res.reply : checkExampleReply(res.reply, res.practice, state.p1Practice, state.uncovered);
+      const feedback = res.reply;
       state.p1Practice = allThreeNow ? null : res.practice || null;
       const justFinishedDialogue = !state.p1DialogueReady && allThreeNow && !!res.ready;
       if (allThreeNow && res.ready) state.p1DialogueReady = true;
-      if (res.explanation) state.p1History.push({role:'assistant',content:res.explanation,note:true,dialogue:true});
-      if(feedback) state.p1History.push({role:'assistant', content:feedback, note:!!res.note, dialogue:true, provider:'Dr. Pipette'});
+      const turns = feedback ? [{role:'assistant', content:feedback, note:!!res.note, dialogue:true, provider:'Dr. Pipette'}] : [];
+      if (res.explanation) turns.splice(res.after ? turns.length : 0, 0, {role:'assistant',content:res.explanation,note:true,dialogue:true});
+      state.p1History.push(...turns);
       saveLocal();
       renderPart1({
         newlyDerived,
@@ -1551,10 +1553,11 @@ async function init() {
         }
       });
       if (conversation !== state.p2ReflectHistory) return;
-      state.p2NeedsHint = !res.ready && res.step_index === state.p2ReflectStep;
+      state.p2NeedsHint = !!res.needsHint;
       if (res.step_index) state.p2ReflectStep = res.step_index;
       if (res.ready) state.p2ReflectDone = true;
-      state.p2ReflectHistory.push({role:'assistant', content:res.reply, provider:'Dr. Pipette'});
+      state.p2ReflectHistory.push({role:'assistant', content:res.reply, note:!!res.note, provider:'Dr. Pipette'});
+      if (res.explanation) state.p2ReflectHistory.push({role:'assistant',note:true,content:res.explanation});
       saveLocal();
       renderPart2();
       if (!state.p2ReflectDone) $('p2-reflect-input')?.focus();
@@ -1678,16 +1681,14 @@ async function init() {
       const spotId = latestSnapshot?.my_claim?.id || state.focusedSpotId;
       const sent = {...state.designSlots};
       const body = {mode:'part4_design', spot_id:spotId, env:state.env, slots:sent, history:prevHist, message:msg};
-      let res = designReply(body, null, english);
-      if (!res.ready && !Object.keys(sent).some(k => res.slots[k] !== sent[k])) {
-        const remote = await apiRequest('/api/water/dialogue', {method:'POST', body});
-        if (conversation !== state.p4History) return;
-        const edited = Object.keys(sent).filter(k => state.designSlots[k] !== sent[k]);
-        res = designReply({...body, slots:state.designSlots, edited}, remote, english);
-      }
+      const remote = await apiRequest('/api/water/dialogue', {method:'POST', body:designRequest(body,english)});
+      if (conversation !== state.p4History) return;
+      const edited = Object.keys(sent).filter(k => state.designSlots[k] !== sent[k]);
+      const res = designReply({...body,slots:state.designSlots,edited},remote,english);
       state.designSlots = res.slots;
       syncMissionInputsFromSlots();
-      state.p4History.push({role:'assistant', content:res.reply, provider:'Dr. Pipette'});
+      state.p4History.push({role:'assistant', content:res.reply, note:!!res.note, provider:'Dr. Pipette'});
+      if (res.explanation) state.p4History.push({role:'assistant',note:true,content:res.explanation});
       saveLocal();
       renderChatLog('p4-chat-log', state.p4History);
       renderPart4DesignProgress();

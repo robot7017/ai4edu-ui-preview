@@ -50,7 +50,7 @@ async function send(path,body,timeout){
   const response=await fetch(host+path,{method:'POST',credentials:mirror?'omit':'same-origin',
     referrerPolicy:'no-referrer',redirect:'error',headers,body:JSON.stringify(payload),signal:controller.signal});
   if(response.status===403)throw connectionFailure('课堂服务器拒绝了这次访问。请使用老师提供的课堂备用入口。');
-  if (path==='/api/water/dialogue' && ['part1_dimensions','part2_intro'].includes(body.mode) &&
+  if (path==='/api/water/dialogue' && ['part1_dimensions','part2_intro','part2_reflection','part4_design'].includes(body.mode) &&
       [502,504].includes(response.status)) {
     throw Object.assign(new Error('这次没有收到 AI 回复，已保留你的输入，可以重试。'),{tutorUnavailable:true});
   }

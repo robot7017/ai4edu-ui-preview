@@ -1,4 +1,4 @@
-import {bindNotebook} from './sample-notebook.js?build=lab6';
+import {bindNotebook} from './sample-notebook.js?build=talk8';
 // Course field specimens. These are working identifications, not species determinations.
 export const FIELD = [
  {id:'disc',name:"Pediastrum",latin:'Pediastrum-like',category:"Colonial green algae",tagline:"Look at the outer outline first, then the edge cells.",motionBadge:"Photo · screenshot crop",

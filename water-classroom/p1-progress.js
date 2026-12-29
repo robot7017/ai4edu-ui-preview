@@ -1,8 +1,9 @@
+import {needsHelp, asking, helpCount, guidedRequest, usableText, tutorAnswer} from './dialogue-tools.js?build=talk8';
 // Each clue is an observation idea. Equipment details and counting protocols
 // belong to later activities. Never award a clue for the tutor's words alone.
 const keys = ['physical', 'chemical', 'biological'];
 const physical = /泥土|碎屑|眼睛看|冷热|流速|水流|透亮|可见度|透不透|能见度|\b(?:debris|flow rate|visibility)\b|物理|外观|颜色|水色|清[澈亮晰浊]|[混浑]浊|浊度|透明|透光|看得清|泥沙|沙子|杂质|悬浮|漂浮物|沉淀|沉积|颗粒|气味|味道|臭|闻(?!名|新闻)|水温|温度|深浅|肉眼|清水|浑水|清不清|浊不浊|水很脏|[AB]杯?清|混不混|发[黄绿黑]|[很更较太比]清|^[清浑黄绿黑脏]$|\b(?:physical|appearance|clear(?:er|est)?|clarity|murky|mudd(?:y|ier)|dirt|sand|silt|sediment|turbid(?:ity)?|cloud(?:y|ier|iness)|colou?rs?|transparen\w*|smell\w*|odou?r|particles?|temperature|visible|suspended solids?)\b/i;
-const chemical = /杀菌剂|化肥|肥料|农药|杀虫剂|消毒|漂白|毒物|下毒|离子|硬度|\b(?:pesticides?|fertili[sz]ers?|insecticides?|hardness)\b|化学|成分|酸|碱|试纸|试剂|溶解|溶质|盐|氯|消毒剂|氨氮|氮|磷|含氧|氧气|重金属|有害物|污染物|有毒|毒素|电导|矿物质|\bp\s*h(?![a-z])|\b(?:chemical\w*|acidity|acidic|alkalin\w*|test strips?|litmus|dissolv\w*|solutes?|oxygen|chlorine|ammonia|nitrat\w*|nitrogen|phosph\w*|pollutants?|toxins?|minerals?|salt|salinity|conductivity|tds)\b/i;
+const chemical = /杀菌剂|化肥|肥料|农药|杀虫剂|消毒|漂白|毒物|下毒|离子|硬度|\b(?:pesticides?|fertili[sz]ers?|insecticides?|hardness)\b|化学|成分|酸|碱|试纸|试剂|溶解|溶质|盐|氯|消毒剂|氨氮|氮|磷|含氧|溶氧|缺氧|氧气|重金属|有害物|污染物|有毒|毒素|电导|矿物质|\bp\s*h(?![a-z])|\b(?:chemical\w*|acidity|acidic|alkalin\w*|test strips?|litmus|dissolv\w*|solutes?|oxygen|chlorine|ammonia|nitrat\w*|nitrogen|phosph\w*|pollutants?|toxins?|minerals?|salt|salinity|conductivity|tds)\b/i;
 const life = /真菌|水绵|浮萍|植物|动物|群落|生态|虾|螺|鱼|\b(?:shrimp|snails?|aquatic plants?|fungi)\b|生物|生命|活[物的体]|细菌|病菌|微[小型]动[物虫]|虫|藻|水草|浮游|物种|菌群|水蚤|小[鱼虾]|鱼类|鱼虾|^鱼$|微小动物|蝌蚪|细胞|小(?:家伙|居民|生灵|动物|生命)|[能会在]动|游[动泳来]|蠕动|\b(?:biolog\w*|living|life|alive|organisms?|micro-?organisms?|microbes?|microbial|bacteria\w*|germs?|alga[el]?|plankton|species|fish|tadpoles?|rotifers?|parameci\w*|diatoms?|scenedesmus|pediastrum|worms?|bugs?|insects?|cells?|creatures?|swim\w*|moving|residents?)\b/i;
 const scope = /显微镜|镜下|显微观察|放大镜|\b(?:microscop\w*|magnifying glass)\b/i;
 const inert = /泥沙|沙子|杂质|石[头子]|颗粒|沉淀|晶体|纤维|塑料|灰尘|\b(?:sand|silt|dirt|sediment|crystals?|dust|plastic|particles?)\b/i;
@@ -25,7 +26,7 @@ const movement = /游来游去|在游|有东西动|动来动去|长出.{0,5}(?:�
 export function cluesFor(message, prompt = '', previous = {}) {
   const found = {...previous};
   const text = clean(message);
-  if (!text || filler.test(text) || clarification(message)) return found;
+  if (!text || needsHelp(text) || filler.test(text) || clarification(message)) return found;
   const context = String(prompt).split(/[。!！?？]/).filter(s=>s.trim()).slice(-2).join(' ');
   for (const raw of text.split(/[,，。;；!?]|但是|而是|\bbut\b/i)) {
     // A question about visibility or a failed attempt to read is an observation.
@@ -41,7 +42,7 @@ export function cluesFor(message, prompt = '', previous = {}) {
          /^(?:我想|我会|可以|再|然后|想)?(?:用|拿|通过)?显微镜(?:看|观察|找|检查|对比|比较|$)|\b(?:use|under|with|through) (?:a |the )?microscope\b|^(?:a )?microscope$/i.test(line))) {
       found.biological = true;
     }
-    if ((life.test(context) || (previous.physical && previous.chemical && scope.test(context))) && /^(?:我会|可以|看|比较|数|比|看它们的)*(?:数量|种类|多少|几种|有哪些|有没有|大小|多样性|数一数|多|少|不一样|不同|会不会动|count them|how many|different kinds|their numbers|more|fewer)$/i.test(line)) found.biological = true;
+    if ((life.test(context) || (previous.physical && previous.chemical && scope.test(context))) && /^(?:我会|可以|看|比较|数|比|看它们的)*(?:数量|种类|多少|几种|有哪些|有没有|大小|多样性|数一数|多|少|不一样|不同|会不会动|count them|counts?|how many|types?|kinds?|numbers?|different kinds|their numbers|more|fewer)$/i.test(line)) found.biological = true;
     if (chemical.test(context) && /^(?:测一下|测试纸|读数|浓度|数值|含量|偏高|偏低|数值不同|compare readings|concentration|the readings)$/i.test(line)) found.chemical = true;
     if (physical.test(context) && /^(?:看起来|看着|更|比较|有点|很)*(?:清|浑|黄|绿|暗|亮|深|浅|脏|干净|深一些|浅一些|darker|lighter|yellow|green)$/i.test(line)) found.physical = true;
   }
@@ -53,7 +54,7 @@ export function cluesFor(message, prompt = '', previous = {}) {
 function clarification(value) {
   const text = clean(value).replace(/[“”"'‘’]/g,'');
   if (/^(?:能不能|可不可以|可以|要不要|不如|是不是要|can (?:we|i) |could (?:we|i) |should (?:we|i) |what if (?:we|i) )(?:用|测|看|数|观察|比较|检查|test|count|measure|compare|check|look)/i.test(text)) return false;
-  return /^(?:你说的|你说|你是说|这里的|那|请问|什么叫|什么是|啥是|什么|啥|哪来的|谁是|怎么|为什么|为啥|解释|能解释|没懂|不明白|我?不知道|我?不懂|请解释|能说说)|(?:是什么|是啥|指什么|指的是|有啥用|怎么测|怎么用|怎么观察|什么意思|啥意思|怎么理解|怎么回事|指谁|是指谁)|^(?:水里[的有])?(?:小居民|小家伙|居民)(?:啊|呢|吗|呀)?$|^(?:what(?:'s|s)?|who|why|how|which|what are|can you|could you|please explain|tell me|i don.?t (?:get|understand)|(?:tiny )?residents?\b)/i.test(text) ||
+  return /^(?:你说的|你说|你是说|这里的|那什么|请问|什么叫|什么是|啥是|什么|啥|哪来的|谁是|怎么|为什么|为啥|解释|能解释|没懂|不明白|我?不知道|我?不懂|请解释|能说说)|(?:是什么|是啥|指什么|指的是|有啥用|怎么测|怎么用|怎么观察|什么意思|啥意思|怎么理解|怎么回事|指谁|是指谁)|^(?:水里[的有])?(?:小居民|小家伙|居民)(?:啊|呢|吗|呀)?$|^(?:what(?:'s|s)?|who|why|how|which|what are|can you|could you|please explain|tell me|i don.?t (?:get|understand)|(?:tiny )?residents?\b)/i.test(text) ||
     /(?:[?？]|吗|么)\s*$/.test(value) && !/我[会想建议]|我觉得|可以[看测数]|是不是[要能]|要不要[测数]|i would|we could|let.s /i.test(text);
 }
 
@@ -90,31 +91,47 @@ function nextPrompt(known, en) {
 }
 
 export async function dimensionReply(body, en, ask) {
-  const {message, history, uncovered:previous} = body;
+  const {fromPracticeButton, ...request}=body;
+  const {message, history, uncovered:previous} = request;
   const last = history.at(-1)?.content || '';
-  const question = clarification(message);
+  const question = clarification(message) || needsHelp(message);
   const term = question && definition(message,last,en);
   const practice = body.practice?.id === next(previous) ? body.practice : null;
-  const choice = practice && clean(message).match(/^(?:cup )?([AB])杯?$/i);
+  // A tap checks the printed exercise locally. Typed responses always
+  // reach the tutor, even a single “A” or “B”. Only the card determines the mark.
+  const choice = practice && clean(message).match(/^(?:(?:我)?选(?:择)?|答案是|I (?:choose|pick)|I think it(?:’s|'s| is))?\s*(?:cup\s*)?([ab])\s*杯?[,，]?$/i);
+  let grade;
   const known = cluesFor(message,last,previous);
   if (choice) {
     const correct = choice[1].toUpperCase() === (practice.id === 'biological' ? 'B' : 'A');
-    if (!correct) return {uncovered:previous,ready:false,note:true,
+    if (!correct) grade={uncovered:previous,ready:false,note:true,
       practice:{id:practice.id,level:Math.min(3,practice.level+1)},
       reply:en?'Try the next hint on the card. Which detail might change your choice?':'再看看例题里的提示，哪条信息可能让你改变选择？'};
-    known[practice.id] = true;
-    const feedback = en
-      ? {physical:'The same line is easier to see through A. ',chemical:'A has a pH of 6, below 7. ',biological:'Both have eight individuals. Only B has two kinds. '}
-      : {physical:'同一条黑线，透过 A 杯看得更清楚。',chemical:'A 杯的 pH 是 6，低于 7，偏酸。',biological:'两杯各有 8 只，B 杯里有两种。'};
-    return {uncovered:known,ready:done(known),note:true,reply:feedback[practice.id]+nextPrompt(known,en)};
+    else {
+      known[practice.id] = true;
+      const feedback = en
+        ? {physical:'The same line is easier to see through A. ',chemical:'A has a pH of 6, below 7. ',biological:'Both have eight individuals. Only B has two kinds. '}
+        : {physical:'同一条黑线，透过 A 杯看得更清楚。',chemical:'A 杯的 pH 是 6，低于 7，偏酸。',biological:'两杯各有 8 只，B 杯里有两种。'};
+      grade={uncovered:known,ready:done(known),note:true,reply:feedback[practice.id]+nextPrompt(known,en)};
+    }
+    if(fromPracticeButton) return grade;
   }
 
-  // Keep the transcript intact on screen. The endpoint also scans earlier
-  // student text for credit, so exclude clarification turns on later requests.
-  const remote = await ask({...body, uncovered:known, practice:question?null:practice,
-    history:history.filter(t=>t.role!=='user'||!clarification(t.content)).slice(-8)});
-  // Accept model suggestions only for a student observation that names a
-  // matching idea. A tutor hint or a high turn count never unlocks a clue.
+  const focus=en
+    ? 'Follow the last observation. A looks clearer than B. Do not list the three labels or invent measurements. Ask one short question about one missing observation.'
+    : '先回应学生刚说的观察。A 较清，B 较浑，没有实测酸碱值。不要列出三种角度，围绕还缺的一点只问一件事。';
+  const goal=done(known) ? (en?'Link their evidence to the three ideas and invite the quiz.':'用一句陈述句说明比较这个特征能看出什么，再邀请做小测。无需再提问。') : focus;
+  const example = practice && {
+    physical:en?'Practice only. A has a sharp line and B a blurry one.':'练习数据为 A 的黑线清楚，B 模糊。',
+    chemical:en?'Practice only. pH is 6 for A and 8 for B.':'练习数据为 A 的 pH 是 6，B 为 8。',
+    biological:en?'Practice only. A has 8 rotifers. B has 4 rotifers and 4 paramecia.':'练习数据为 A 有 8 只轮虫，B 有 4 只轮虫和 4 只草履虫。'
+  }[practice.id];
+  const shortMetric=!previous.biological && known.biological &&
+    /^(?:种类|数量|几种|多少|多样性|种数|types?|kinds?|counts?|numbers?|how many|species)$/i.test(clean(message));
+  const observation=shortMetric ? (en?'Observation to compare: “'+message+'”':'我想比较两杯水里小生命的'+message+'。') : message;
+  const scopeCue=en?' Use only the displayed samples and direct observations. No growing or tasting samples.':'只比较现有的水样和显微图，不建议培养或品尝。';
+  const remote=await ask(guidedRequest({...request,message:observation,uncovered:choice ? previous : known,practice},en,(example || goal)+scopeCue,done(known) && !choice));
+  // The server also scans older text. Only accept extra clues grounded in this answer.
   if (!question && !filler.test(clean(message)) && !reject.test(message)) {
     const evidence = {physical: /透亮|发白|透不透|能见度|悬着|漂着|cloudiness|visibility/i,
       chemical: /水质检测剂|酸度计|硬度|水垢|含量|盐度|hardness|ion level/i,
@@ -122,28 +139,41 @@ export async function dimensionReply(body, en, ask) {
     for (const k of keys) if (remote.uncovered?.[k] === true && evidence[k].test(message)) known[k] = true;
   }
   const ready = done(known);
-  const reply = (remote.reply?.trim() || '').replace(/,\s*no (?:new|more) questions[.!]?$/i,'.');
-  const recent = history.slice(-4).some(t=>t.role==='assistant' && t.content===reply);
-  const premature = !ready && (remote.ready || /小测|全部找|集齐|quiz|all three/i.test(reply));
-  const hidden = keys.some((key,i)=>!known[key] && [/物理|\bphysical\b/i,/化学|\bchemical\b/i,/生物|\bbiological\b/i][i].test(reply.replace(/微生物/g,'')));
-  const needsDefinition = term && !term.explains.test(reply.split(/[？?]/)[0].split(/[。.!！]/)[0]);
-  // A missing definition can be supplied beside a relevant live
-  // follow-up. Keep authored notes visibly distinct from the tutor's words.
-  const usefulFollowUp = /[?？]/.test(reply) && !/答对|你已经|已找到|you.ve found|you identified/i.test(reply);
-  const rush = !ready && /(?:[?？][^?？]*[?？])|(?:答对了|你想到了|你发现了|你已经|correct|you (?:identified|found))/i.test(reply) && (question || /[?？][^?？]*[?？]/.test(reply));
-  const blocked = !reply || premature || recent || hidden || rush || (needsDefinition && !usefulFollowUp);
-  const explanation = needsDefinition && !blocked ? term.reply.match(/^[^。.]+[。.]/)?.[0] : '';
-  const stuck = filler.test(clean(message)) || /想不出|不知道|不确定|没思路|举个例子|give me an example|no idea/i.test(message);
+  const text=usableText(remote.reply,history,line=>{
+    if (/养出来|培养(?:它们|微生物|细菌)|尝一下|喝一口|(?:grow|culture) (?:them|microbes|bacteria)|taste (?:it|the water)/i.test(line) &&
+        !/不要|无需|不能|不必|别|never|avoid|without|do not|don.t/i.test(line)) return true;
+    if (practice?.id==='biological' && /(?:[0-35-79]|[一二三五六七九十]|one|two|three|five|six|seven|nine|ten)\s*(?:只|rotifers?|paramecia|organisms?)/i.test(line)) return true;
+    if (choice && !known[practice.id] && /答对|选对|没错|that.s correct|you.re right/i.test(line)) return true;
+    if (ready) return false;
+    if (/小测|全部找|集齐|凑齐|(?:三[个条种]?)(?:角度|线索|方法).{0,8}(?:找到|齐了|完成)|quiz|all three/i.test(line)) return true;
+    if (/物理.{0,25}化学.{0,25}生物|physical.{0,30}chemical.{0,30}biological/i.test(line)) return true;
+    return question && /答对|你已经找到|你发现了|you (?:have )?(?:identified|found)|that.s correct/i.test(line);
+  });
+  if (grade) {
+    const feedback=tutorAnswer(remote,text,grade.reply,en);
+    if (text && !grade.ready && !grade.practice && !/[?？]/.test(text)) {
+      feedback.explanation=nextPrompt(known,en);
+      feedback.after=true;
+    }
+    return {...grade,...feedback};
+  }
+  const stuck = needsHelp(message) || filler.test(clean(message)) || /想不出|不知道|不确定|没思路|举个例子|give me an example|no idea/i.test(message);
   const id = next(known);
   let card = practice?.id===id ? practice : null;
   if (!ready && !question && remote.practice?.id===id) card=remote.practice;
-  if (!ready && stuck && (card || history.some(t=>t.role==='user' && filler.test(clean(t.content)))))
+  if (!ready && stuck && (card || helpCount(history)>0))
     card={id,level:Math.min(3,1+(practice?.level||0))};
   if (remote.failure && !term && !stuck && !keys.some(k=>known[k] && !previous[k])) throw remote.failure;
-  const notice = remote.failure ? (en?'The AI did not respond. ':'AI 暂未回复。') : '';
-  const fallback = notice + (term?.reply || nextPrompt(known,en));
-  return {uncovered:known,ready,practice:ready?null:card,note:!!blocked,explanation,
-    reply:blocked ? fallback : reply};
+  const fallback=term?.reply || (card
+    ? (en?'Try the example below. Choose A or B, or describe one difference.':'可以试试下面的例子。选 A 或 B，或者说出一个差别。')
+    : nextPrompt(known,en));
+  const feedback=tutorAnswer(remote,text,fallback,en);
+  if (term && text && !term.explains.test(text)) feedback.explanation=term.reply.match(/^[^。.]+[。.]/)?.[0];
+  if (term && text && !ready && !card && !/[?？]/.test(text)) {
+    feedback.explanation=(feedback.explanation||'')+nextPrompt(known,en);
+    feedback.after=true;
+  }
+  return {uncovered:known,ready,practice:ready?null:card,...feedback};
 }
 
 // Repair missed student clues in an existing local session once. Keep all
