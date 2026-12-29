@@ -62,7 +62,7 @@ function definition(message,last,en) {
   if (/居民|小家伙|小生命|微生物|生物|residents?|inhabitants?|tiny (?:life|creatures)|organisms?|microbes?/i.test(text)) return {
     explains: /轮虫|绿藻|藻类|草履虫|微生物|小虫|水[中里].{0,8}(?:生命|活物)|rotifers?|algae|microbes?|microscopic|living things|tiny (?:animals|plants)|organisms/i,
     reply:en ? 'By “residents” I mean things that live in the water, such as algae and rotifers. If both drops contain eight individuals, what else could you compare?' :
-      '“小居民”指生活在水里的小生命，比如绿藻和轮虫。两滴水里都数到 8 个，怎么知道两边住的是不是同一群？'
+      '“小居民”指生活在水里的小生命，比如绿藻和轮虫。两滴水里都数到 8 个，还能比较它们的什么特点？'
   };
   if (/p\s*h|酸碱|试纸|acidity|test strip/i.test(text)) return {
     explains:/酸|碱|acid|alkalin|basic/i,
@@ -117,7 +117,7 @@ export async function dimensionReply(body, en, ask) {
     for (const k of keys) if (remote.uncovered?.[k] === true) known[k] = true;
   }
   const ready = done(known);
-  const reply = remote.reply?.trim() || '';
+  const reply = (remote.reply?.trim() || '').replace(/,\s*no (?:new|more) questions[.!]?$/i,'.');
   const recent = history.slice(-4).some(t=>t.role==='assistant' && t.content===reply);
   const premature = !ready && (remote.ready || /小测|全部找|集齐|quiz|all three/i.test(reply));
   const hidden = keys.some((key,i)=>!known[key] && [/物理|\bphysical\b/i,/化学|\bchemical\b/i,/生物|\bbiological\b/i][i].test(reply.replace(/微生物/g,'')));

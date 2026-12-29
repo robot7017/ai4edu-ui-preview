@@ -1,6 +1,6 @@
 import {createSpotSync} from './spot-sync.js?build=spots1';
-import {dimensionReply, recoverClues} from './p1-progress.js?build=dialogue3';
-import {scenarioReply, recoverScenario, showShortAnswers} from './p2-progress.js?build=dialogue3';
+import {dimensionReply, recoverClues} from './p1-progress.js?build=dialogue4';
+import {scenarioReply, recoverScenario, showShortAnswers} from './p2-progress.js?build=dialogue4';
 import {designReply} from './p4-progress.js?build=dialogue3';
 import {renderPractice,checkExampleReply,practiceMessage} from './p1-practice.js?build=gzbi6';
 import {askClassroom} from './en-classroom-request.js?build=dialogue3';

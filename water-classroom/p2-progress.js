@@ -46,12 +46,15 @@ async function riverReply(body,en,ask) {
   const asksFlow=dilution.test(message) && (inquiry(message)||!current.prediction && !current.test);
   if (asksFlow) {
     const again=previous.some(t=>dilution.test(t));
+    // A time scale cannot be inferred from the story alone.
+    const fixedRate=/稀释(?:是|总是|一定|肯定|必然|只会|只可能|都会|需要)?(?:慢慢|很慢|很快|很久|瞬间|立刻)|(?:一定|肯定|必然|都会)(?:很快|马上|立刻)被?稀释|dilution (?:always |must |is always |is )(?:slow|fast|instant|immediate|takes)|must (?:quickly|slowly) dilute/i;
+    const safeFlow=usable && !fixedRate.test(answer) && !/必然导致|必然会|肯定会|一定会|certain to harm|will definitely|must be harmed/i.test(answer);
     const explains=/(?:浓度|变稀|稀释.{0,6}(?:降低|减少|流速|水量)|冲淡前|水量|流速|接触|停留|暴露|耗氧|消耗.{0,6}氧|恢复|concentration|expos|duration|recover|lower|reduces?|consum\w* oxygen)/i.test(answer);
     const qualifies=/可能|不一定|未必|取决于|要看|如果|也许|不代表|不能保证|不等于|不意味着|may|might|could|depends|not necessarily|can |doesn.t/i.test(answer);
-    if (usable && explains && qualifies && (!again || !/先减少|哪类.{0,4}先|which.{0,20}first/i.test(answer))) {
+    if (safeFlow && explains && qualifies && (!again || !/先减少|哪类.{0,4}先|which.{0,20}first/i.test(answer))) {
       return {reply:answer,ready:false,needsHint:false};
     }
-    if (usable && /[?？]/.test(answer) && /冲淡|稀释|流走|接触|dilut|wash|expos/i.test(answer) &&
+    if (safeFlow && /[?？]/.test(answer) && /冲淡|稀释|流走|接触|dilut|wash|expos/i.test(answer) &&
         !/肯定|必定|一定会|会先受影响|will definitely|must be|一定有|always/i.test(answer)) {
       const explanation=again
         ? pick('稀释得快，影响可能很小。还要看冲淡前接触了多久。','Rapid dilution may mean little impact. Exposure time before dilution also matters.')
@@ -59,8 +62,8 @@ async function riverReply(body,en,ask) {
       return {ready:false,explanation,reply:answer};
     }
     if (again) return note(pick(
-      '确实可能很快就稀释了，影响也可能很小。假如有些小鱼先前已经游走，水一变清，它们就会立刻回来吗？',
-      'Yes, rapid dilution could mean very little impact. If some fish had already moved away, would they return as soon as the water cleared?'));
+      '有可能。水流和混合情况会影响稀释速度，稀释得快，影响可能很小。如果鱼先前已经游走，水一变清，它们就会立刻回来吗？',
+      'Yes. Dilution depends on flow and mixing. With rapid dilution the effect could be small. Would fish that moved away necessarily return as soon as the water cleared?'));
     return note(pick(
       '水流能把污水冲淡。鱼在这之前可能已经接触过污水，影响大小要看浓度和接触时间。你会去哪两处看看鱼有没有变少？',
       'Flow can dilute the wastewater. Fish may already have been exposed. The effect depends on concentration and time. Where could you compare fish counts?'));
