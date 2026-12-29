@@ -254,7 +254,7 @@ function renderChatLog(containerId, messages = []) {
     const isTutor = msg.role === 'assistant';
     const row = node('div', `chat-turn ${isTutor ? 'chat-turn--tutor' : 'chat-turn--student'}`);
     row.append(
-      node('span', 'chat-speaker', isTutor ? (msg.provider || 'Dr. Pipette') : (studentProfile?.name || '我')),
+      node('span', 'chat-speaker', isTutor ? (msg.provider === '连接提示' ? '连接提示' : 'Dr. Pipette') : (studentProfile?.name || '我')),
       node('p', 'chat-text', msg.content)
     );
     host.append(row);
@@ -722,7 +722,6 @@ function renderPart2({scrollTarget = ''} = {}) {
 
   renderChatLog('p2-intro-log', state.p2IntroHistory);
   $('p2-intro-form').hidden = !!state.p2SandboxUnlocked;
-  $('p2-help').hidden = $('ai-status').textContent.includes('DMXAPI') || state.p2IntroHistory.filter(t => t.role === 'user').length < 2;
 
   const regime = POND_SANDBOX_REGIMES[state.regime] || POND_SANDBOX_REGIMES.balanced;
   for (const btn of document.querySelectorAll('[data-regime]')) {
@@ -1595,7 +1594,7 @@ async function init() {
       const allThreeNow = state.uncovered.physical && state.uncovered.chemical && state.uncovered.biological;
       const justFinishedDialogue = !state.p1DialogueReady && allThreeNow && !!res.ready;
       if (allThreeNow && res.ready) state.p1DialogueReady = true;
-      state.p1History.push({role:'assistant', content:res.reply, provider:res.source==='dmxapi'?'Dr. Pipette · '+res.model:res.source==='deepseek'?'Dr. Pipette · DeepSeek':'本地提示'});
+      state.p1History.push({role:'assistant', content:res.reply, provider:'Dr. Pipette'});
       saveLocal();
       renderPart1({
         newlyDerived,
@@ -1640,7 +1639,7 @@ async function init() {
       });
       const justUnlocked = !state.p2SandboxUnlocked && !!res.ready;
       if (res.ready) state.p2SandboxUnlocked = true;
-      state.p2IntroHistory.push({role:'assistant', content:res.reply, provider:res.source==='dmxapi'?'Dr. Pipette · '+res.model:res.source==='deepseek'?'Dr. Pipette · DeepSeek':'本地提示'});
+      state.p2IntroHistory.push({role:'assistant', content:res.reply, provider:'Dr. Pipette'});
       saveLocal();
       renderPart2({scrollTarget: justUnlocked ? 'sandbox' : ''});
       if (!state.p2SandboxUnlocked) $('p2-intro-input')?.focus();
@@ -1704,7 +1703,7 @@ async function init() {
       });
       if (res.step_index) state.p2ReflectStep = res.step_index;
       if (res.ready) state.p2ReflectDone = true;
-      state.p2ReflectHistory.push({role:'assistant', content:res.reply, provider:res.source==='dmxapi'?'Dr. Pipette · '+res.model:res.source==='deepseek'?'Dr. Pipette · DeepSeek':'本地提示'});
+      state.p2ReflectHistory.push({role:'assistant', content:res.reply, provider:'Dr. Pipette'});
       saveLocal();
       renderPart2();
       if (!state.p2ReflectDone) $('p2-reflect-input')?.focus();
@@ -1858,7 +1857,7 @@ async function init() {
         };
         syncMissionInputsFromSlots();
       }
-      state.p4History.push({role:'assistant', content:res.reply, provider:res.source==='dmxapi'?'Dr. Pipette · '+res.model:res.source==='deepseek'?'Dr. Pipette · DeepSeek':'本地提示'});
+      state.p4History.push({role:'assistant', content:res.reply, provider:'Dr. Pipette'});
       saveLocal();
       renderChatLog('p4-chat-log', state.p4History);
       renderPart4DesignProgress();
