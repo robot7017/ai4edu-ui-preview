@@ -1,7 +1,7 @@
 import {fieldSteps,renderSteps,completed} from './field-steps.js?build=lab6';
 import {createSpotSync} from './spot-sync.js?build=spots1';
 import {dimensionReply, recoverClues} from './p1-progress.js?build=lab6';
-import {scenarioReply, recoverScenario, showShortAnswers} from './p2-progress.js?build=lab6';
+import {scenarioReply, recoverScenario, showShortAnswers, renderRiverGuide} from './p2-progress.js?build=river7';
 import {designReply} from './p4-progress.js?build=lab6';
 import {renderPractice,checkExampleReply,practiceMessage} from './p1-practice.js?build=gzbi6';
 import {askClassroom} from './classroom-request.js?build=dialogue3';
@@ -746,7 +746,6 @@ function renderPart2({scrollTarget = ''} = {}) {
 
   renderChatLog('p2-reflect-log', state.p2ReflectHistory);
   $('p2-reflect-form').hidden = !!state.p2ReflectDone;
-  showShortAnswers($('p2-intro-form'), state.p2NeedsHint && !state.p2SandboxUnlocked, english);
   showShortAnswers($('p2-reflect-form'), state.p2NeedsHint && state.p2SandboxExplored, english);
 
   if (!state.p2SandboxUnlocked) {
@@ -758,7 +757,8 @@ function renderPart2({scrollTarget = ''} = {}) {
 
     $('p2-guide-bar').dataset.complete = 'false';
     $('p2-guide-kicker').textContent = '从这里开始 · 1/3';
-    $('p2-guide-text').textContent = '先回答下方「污水情景问题」，和导师一起推导出什么是“生物指示”后，开启互动池塘沙盘。';
+    renderRiverGuide(state, english);
+    showShortAnswers($('p2-intro-form'), state.p2NeedsHint, english);
     $('p2-step-pill-1').dataset.state = 'active';
     $('p2-step-pill-2').dataset.state = 'locked';
     $('p2-step-pill-3').dataset.state = 'locked';
