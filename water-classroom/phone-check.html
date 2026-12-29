@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f4f5f2">
+<title>手机课前检测 · LabMate 水质探究</title>
+<link rel="icon" href="./favicon.svg">
+<link rel="stylesheet" href="./water-microscope.css">
+<link rel="stylesheet" href="./field.css">
+<link rel="stylesheet" href="./studio.css?build=conn1">
+<link rel="stylesheet" href="./lab-work.css?build=lab6">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f2;color:#23362e;font:16px/1.6 system-ui,sans-serif}
+#check{max-width:620px;padding:16px 16px 44px;margin:0 auto}
+#check header,.pair{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#check header{border-bottom:1px solid #ccdad1;padding-bottom:10px;font-size:14px}
+#check header b{font:700 22px Georgia,serif;color:#365948}
+#check h1{font-size:26px;line-height:1.25;margin:18px 0 8px;letter-spacing:0}
+#check p{margin:4px 0}
+#check .sub{font-size:14px;color:#50645b}
+#check article,#extra{border-radius:14px;background:#fff;border:1px solid #d7e0d9;overflow:hidden;margin:14px 0}
+#check label.confirm{display:flex;align-items:flex-start;gap:9px;margin:12px 0 0;cursor:pointer;font-weight:600}
+#campus{margin:4px 0 0;flex:none;width:19px;height:19px;accent-color:#365948}
+#checks{padding:0 16px}
+.test{padding:13px 0;border-bottom:1px solid #e1e7e3}
+.test:last-child{border:0}
+.result{font-weight:650;font-size:14px;color:#69776f}
+[data-state="ok"] .result{color:#276144}
+[data-state="running"] .result{color:#355c7a}
+[data-state="error"] .result,#check .problem{color:#9d4023}
+#check details summary{font-size:14px;color:#365948;cursor:pointer;min-height:32px;padding-top:4px}
+#check .test p,#check .test details{font-size:14px;overflow-wrap:anywhere}
+#check .test p:empty{display:none}
+#check #overall{font-size:15px;font-weight:600}
+#run{width:100%;border:none;border-radius:10px;padding:13px 10px;background:#315642;color:#fff;font:650 17px system-ui,sans-serif;cursor:pointer;min-height:48px}
+#run:disabled{opacity:.68;cursor:default}
+#check #privacy{margin:10px 0 15px}
+#extra{padding:0 14px}
+#check #extra>summary{font-size:16px;font-weight:650;padding:13px 0}
+#extra .field-lab{padding:0;border:0;margin:14px 0;background:white}
+#extra .lab-board{display:block}
+#extra .lab-half{min-width:0;padding:12px;margin:9px 0}
+#extra input[type=text],#extra .fl-note input{font-size:16px}
+#extra .lab-conclusion{display:none}
+#check a{display:inline-block;margin-top:6px;padding:8px 0;color:#315642;font-weight:650}
+#check [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main id="check">
+<header><b>LabMate</b><span id="env">水质探究 · 课前检测</span></header>
+<h1>这台手机能上实验课吗？</h1>
+<p class="sub">用手机微信打开。请关闭移动数据，避免 Wi-Fi 较弱时自动切换网络。检测时请留在此页。</p>
+<label class="confirm"><input type="checkbox" id="campus"><span>我已连校园 Wi-Fi，并关闭 VPN 和移动数据</span></label>
+<p class="sub" id="network">网络环境由本人确认，网页无法自动核实。</p>
+<article id="checks" aria-live="polite">
+<section class="test" id="talk"><div class="pair"><strong>01　AI 问答</strong><span class="result">待检测</span></div><p></p></section>
+<section class="test" id="photo"><div class="pair"><strong>02　照片识别</strong><span class="result">待检测</span></div><p></p></section>
+<section class="test" id="clip"><div class="pair"><strong>03　视频识别</strong><span class="result">待检测</span></div><p></p></section>
+<section class="test" id="again"><div class="pair"><strong>04　带上文追问</strong><span class="result">待检测</span></div><p></p></section>
+</article>
+<button id="run" type="button" disabled>正在载入课堂组件…</button>
+<p id="overall" role="status">如长时间未载入，请检查网络或重新打开完整链接。</p>
+<p id="privacy" class="sub">上面四项使用课堂自带照片和短视频，最多发起 4 次 AI 请求。仅发送测试问答、照片和视频中的 3 帧给课堂 AI 服务。不会读取相册、占用点位或修改答题进度。</p>
+<details id="extra" hidden><summary>加测手机相册中的照片和视频</summary>
+<p class="sub">分别选一张显微照片和一段短视频。先在本机预览，点「开始识别」才会发送所选画面。请避开姓名、人脸和私人内容。</p>
+<div id="manual" class="field-lab"></div></details>
+<a id="home" hidden>返回学生课堂 →</a>
+<noscript>请启用 JavaScript 后重新打开此链接。</noscript>
+</main>
+<script type="module">
+const $=id=>document.getElementById(id), ids=['talk','photo','clip','again'];
+const phone=/Android|iPhone|iPod|Mobile/i.test(navigator.userAgent);
+const wechat=/MicroMessenger/i.test(navigator.userAgent);
+$('env').textContent=wechat?(phone?'微信 · 移动端':'微信 · 其他设备'):(phone?'手机浏览器 · 未检测到微信':'浏览器 · 未检测到手机微信');
+$('campus').onchange=()=>{
+ $('network').textContent=$('campus').checked?'网络环境已自行确认。':'网络环境由本人确认，网页无法自动核实。';
+};
+const status=(id,state,label,detail='',answer='')=>{
+ const row=$(id);
+ row.dataset.state=state;
+ row.querySelector('.result').textContent=label;
+ const p=row.querySelector('p');
+ p.textContent=detail;
+ p.className=state==='error'?'problem':'sub';
+ const prev=row.querySelector('details'); if(prev)prev.remove();
+ if(answer){
+   const box=document.createElement('details'),head=document.createElement('summary'),text=document.createElement('p');
+   head.textContent='查看 AI 回复';text.textContent=answer;
+   box.append(head,text);row.append(box);
+ }
+};
+function init({mountLab},{askClassroom},{scenarioReply}){
+ const entry=new URL('./',location.href);
+ entry.search=location.search;
+ $('home').href=entry.href;$('home').hidden=false;
+ const api=(path,options)=>askClassroom(path,options.body);
+ // Use the classroom's actual selection, decoding, compression, request and
+ // transcript code. This notebook is always separate from the phone picker.
+ function sample(id){
+   const panel=document.createElement('div');
+   let response, count, follow=false;
+   mountLab(panel,async(path,opts)=>{
+     const b=opts.body;
+     count=b.frames.length;
+     if(count !== (id==='disc'?1:3))throw Error('没有读到预期的画面数量。');
+     if(follow && !b.turns.length)throw Error('追问没有带上本次识别记录。');
+     response=await api(path,opts);
+     return response;
+   },()=>{});
+   return async (row,question,again=false)=>{
+     if(!again){
+       status(row,'running',id==='disc'?'读取照片…':'视频取帧…');
+       await panel.querySelector('.practice button[data-id="'+id+'"]').onclick();
+       if(panel.querySelector('.fl-ai').disabled)throw Error('未读到课堂样本。请检查文件加载和手机解码。');
+     }
+     status(row,'running','等待 AI…');
+     panel.querySelector('.fl-note input').value=question;
+     response=null;follow=again;
+     await panel.querySelector('form').onsubmit(new Event('submit',{cancelable:true}));
+     const reply=response && response.reply && response.reply.replace(/\*\*/g,'').trim();
+     if(!reply || !panel.querySelector('.fl-log').textContent.includes(reply)){
+       throw Error(panel.querySelector('.lab-request').textContent||'没有收到可显示的识别回复。');
+     }
+     return {detail:again?'已附上前一轮问答和原画面。':count===3?'已取出并发送 3 帧。':'已发送 1 张显微照片。',reply};
+   };
+ }
+ async function test(id,work){
+   const start=Date.now();status(id,'running','检测中…');
+   try{
+     const data=await work();
+     status(id,'ok','通过 · '+((Date.now()-start)/1000).toFixed(1)+' 秒',data.detail,data.reply);
+     return true;
+   }catch(err){
+     status(id,'error','未通过',err && err.message || '未收到回复，请重试。');
+     return false;
+   }
+ }
+ const sendText=async()=>{
+   const data=await scenarioReply({mode:'part2_intro',history:[{role:'assistant',content:'昨晚污水流进小河，今早水又清了。你觉得鱼和小虫可能有什么变化？'}],message:'不知道'},false,b=>askClassroom('/api/water/dialogue',b));
+   if(data.note || !data.reply.trim())throw Error('收到课堂提示，尚未确认 AI 正常回复。');
+   return {detail:'已发送「不知道」并收到引导。',reply:data.reply};
+ };
+ async function media(){
+   const photo=sample('disc'),clip=sample('diatom');
+   const question='这可能是什么？请根据画面给出一个候选和一条能看见的依据。';
+   const still=await test('photo',()=>photo('photo',question));
+   const video=await test('clip',()=>clip('clip',question));
+   if(video||still)await test('again',()=>(video?clip:photo)('again','我还是不确定。你刚才提到的特征在画面哪里？',true));
+   else status('again','skip','未测','需要至少一次成功的画面识别。');
+ }
+ mountLab($('manual'),api,()=>{});
+ $('extra').hidden=false;
+ const run=$('run');
+ run.textContent='开始检测';run.disabled=false;
+ $('overall').textContent='';
+ run.onclick=async()=>{
+   if(run.disabled)return;
+   run.disabled=true;run.textContent='检测中，请保持页面打开…';
+   ids.forEach(i=>status(i,'idle','等待中'));
+   $('overall').textContent='正在使用课堂样本测试。';
+   try{
+     await Promise.all([test('talk',sendText),media()]);
+     const ok=ids.filter(i=>$(i).dataset.state==='ok').length;
+     $('overall').textContent=ok===4?'4 项均收到 AI 回复。相册选取需在下方加测。':ok+' / 4 项通过。请截图保留上面的结果。';
+   }catch(e){$('overall').textContent='检测中断，请刷新后再试。'}
+   finally{run.disabled=false;run.textContent='重新检测'}
+ };
+}
+if(!new URLSearchParams(location.search).get('lesson')){
+ $('run').textContent='缺少课堂链接';$('overall').textContent='请使用老师提供的完整检测链接。';
+}else{
+ Promise.all([import('./field.js?build=talk8'),import('./classroom-request.js?build=talk8'),import('./p2-progress.js?build=talk8')])
+ .then(mods=>init(...mods)).catch(()=>{
+   $('overall').textContent='无法加载课堂组件，请检查网络后重新打开。';
+   $('run').textContent='未能开始检测';
+ });
+}
+</script>
+</body>
+</html>
