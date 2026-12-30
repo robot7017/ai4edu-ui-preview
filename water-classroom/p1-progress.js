@@ -20,22 +20,46 @@ const reagent = /试纸|石蕊|指示剂|试剂|(?:小?纸条|纸片).{0,10}(?:�
 const contents = /溶在|溶了|溶进去|水里含|含有什么|有害的?东西|消毒水|漂白剂|金属离子|氧含量|导电|\b(?:acids?|bases?|contaminants?|bleach|metals?|ions?|minerals?)\b/i;
 const movement = /游来游去|在游|有东西动|动来动去|长出.{0,5}(?:绿|毛)|小黑点.{0,5}动|\b(?:wiggl\w*|squirm\w*|wriggl\w*|tiny animals?)\b/i;
 
+// The concept matters more than knowing the name of an instrument.
+const stripWord=/试纸|试剂纸|试条|test strips?|litmus|indicator paper/i;
+const chemistryTerm=/试纸|试剂纸|试条|酸碱|\bp\s*h(?![a-z])|test strips?|litmus|indicator paper|acidity/i;
+const unsureTerm=s=>chemistryTerm.test(s) && /没(?:有)?(?:学过|用过|听过|听说过|见过|学|懂|试纸)|不会|不(?:认识|太懂|会用|懂|清楚|明白|知道|理解|熟悉)|看不懂|啥|什么用|是啥|干嘛|干吗|咋用|咋看|怎么|如何|\b(?:never|unfamiliar|no idea|don.?t know|don.?t understand|haven.?t|not familiar|not sure|confus\w*)\b/i.test(s);
+const mixture=/盐|糖|溶[化解入进了]|醋|\b(?:salt|sugar|vinegar|dissolv\w*)\b/i;
+function misconception(s) {
+  return /(?:糖|盐|salt|sugar).{0,9}(?:消失|不在了|变没|没了|蒸发了|不见了|gone|vanish|disappear)/i.test(s) &&
+    !/(?:没(?:有)?消失|不会消失|没不见|没消失|还在|溶|融|化了|still|dissolv|didn.t|not gone)/i.test(s);
+}
+function wrongSaltAnswer(value) {
+  return /^(?:我觉得|我想|我选|选|是|可能是|应该是|I think )?(?:B杯?|两杯都|都|A杯没有|没了|消失了|不在了|neither|both|cup b)\s*(?:有盐|还有盐|里有盐|没盐|没有盐|有|没有|盐|has salt|contains salt|have salt|吧|啊)?$/i.test(clean(value));
+}
+function everyday(s,context) {
+  if (/糖|醋|咸淡|咸的|甜的|咸不咸|甜不甜|溶[于入进化]|(?:测|查|看|比较).{0,8}(?:溶了什么|加了什么)|融(?:在|进|入)|(?:水|里面).{0,3}(?:含有|溶了|加了什么)|(?:有|含有|检查|测|比较).{0,4}看不见的(?:东西|物质|成分)|(?:测|检测|查).{0,8}(?:水里|里面)(?:有|含)什么|\b(?:sugar|vinegar|salty|sweet|what.s dissolved|invisible substances)\b/i.test(s)) return true;
+  if (!mixture.test(context)) return false;
+  if (/^(?:(?:它|应该|可能|肯定|我觉得|我想|应该是|水里|还是|里面|杯里|都|其实|就|又|还)*)(?:还?在(?:[水杯]里|里面|水中|杯子里)?|还有|没(?:有)?消失|化了|融化了|化开了|化在水里|有东西|有的|有|晒干|蒸发|晒一晒|把水晒干|把水蒸发掉|evaporation|evaporate the water|有一杯加了东西|含量不同|里面的东西不同|成[分份]不同|still there|it(?:.s| is) still (?:in there|there|in the water)|it remains|it dissolved|it(?:.s| is) dissolved)(?:的|啊|吧|呢|了)?$/i.test(s)) return true;
+  return /(?:看|分辨|分得出|区分|tell|distinguish)/i.test(context) && /^(?:看不出(?:来)?|看不到|分不清|分辨不出(?:来)?|分不出(?:来)?|不能光看|can.t tell|they look the same)$/i.test(s);
+}
+
 // Only a student action or comparison can complete the preceding question.
 // "Look under a microscope" in the life discussion counts. Looking at sand
 // under a microscope still concerns the physical evidence.
 export function cluesFor(message, prompt = '', previous = {}) {
   const found = {...previous};
   const text = clean(message);
-  if (!text || needsHelp(text) || filler.test(text) || clarification(message)) return found;
+  if (!text || needsHelp(text) || filler.test(text)) return found;
+  // Keep an independent idea after “I don't know the tool, but ...”.
+  if (clarification(message)) {
+    const rest=text.split(/(?:但(?:是)?|不过|可是|[,，。]\s*(?=我想|我觉得|我会)|\bbut\b)/i).slice(1);
+    return rest.length ? cluesFor(rest.join('，'),prompt,previous) : found;
+  }
   const context = String(prompt).split(/[。!！?？]/).filter(s=>s.trim()).slice(-2).join(' ');
   for (const raw of text.split(/[,，。;；!?]|但是|而是|\bbut\b/i)) {
     // A question about visibility or a failed attempt to read is an observation.
     const line = raw.trim().replace(/能不能/g,'能').replace(/不能(看|读)清/g,'$1不清');
-    if (!line || clarification(line) || reject.test(line) || filler.test(line)) continue;
+    if (!line || clarification(line) || reject.test(line) || filler.test(line) || misconception(line)) continue;
     const strip = reagent.test(line);
     const visible = strip ? line.replace(/(?:颜色|变色|发黄|发绿|发黑|colou?rs?)/gi, '') : line;
     if (physical.test(visible) || visibility.test(visible)) found.physical = true;
-    if (strip || /\bDO\b/.test(line) || chemical.test(line) || contents.test(line)) found.chemical = true;
+    if (strip || /\bDO\b/.test(line) || chemical.test(line) || contents.test(line) || everyday(line,context)) found.chemical = true;
     if (life.test(line.replace(/杀虫剂|消毒杀菌剂|杀菌剂/g,'')) || movement.test(line)) found.biological = true;
     if (scope.test(line) && !inert.test(text) && !chemical.test(line) &&
         (life.test(context) || (previous.physical && previous.chemical) ||
@@ -53,6 +77,8 @@ export function cluesFor(message, prompt = '', previous = {}) {
 // students often repeat the tutor's wording without a question mark.
 function clarification(value) {
   const text = clean(value).replace(/[“”"'‘’]/g,'');
+  if (unsureTerm(text)) return true;
+  if (/^(?:我想|我会|我觉得可以|可以|试试|用.{0,6})?(?:测|检查|查|检测|比较|分析).{0,10}(?:有什么|含什么|溶了什么|加了什么)(?:吗)?$/.test(text)) return false;
   if (/^(?:能不能|可不可以|可以|要不要|不如|是不是要|can (?:we|i) |could (?:we|i) |should (?:we|i) |what if (?:we|i) )(?:用|测|看|数|观察|比较|检查|test|count|measure|compare|check|look)/i.test(text)) return false;
   return /^(?:你说的|你说|你是说|这里的|那什么|请问|什么叫|什么是|啥是|什么|啥|哪来的|谁是|怎么|为什么|为啥|解释|能解释|没懂|不明白|我?不知道|我?不懂|请解释|能说说)|(?:是什么|是啥|指什么|指的是|有啥用|怎么测|怎么用|怎么观察|什么意思|啥意思|怎么理解|怎么回事|指谁|是指谁)|^(?:水里[的有])?(?:小居民|小家伙|居民)(?:啊|呢|吗|呀)?$|^(?:what(?:'s|s)?|who|why|how|which|what are|can you|could you|please explain|tell me|i don.?t (?:get|understand)|(?:tiny )?residents?\b)/i.test(text) ||
     /(?:[?？]|吗|么)\s*$/.test(value) && !/我[会想建议]|我觉得|可以[看测数]|是不是[要能]|要不要[测数]|i would|we could|let.s /i.test(text);
@@ -65,9 +91,13 @@ function definition(message,last,en) {
     reply:en ? 'By “residents” I mean things that live in the water, such as algae and rotifers. If both drops contain eight individuals, what else could you compare?' :
       '“小居民”指生活在水里的小生命，比如绿藻和轮虫。两滴水里都数到 8 个，还能比较它们的什么特点？'
   };
-  if (/p\s*h|酸碱|试纸|acidity|test strip/i.test(text)) return {
+  if (stripWord.test(text)) return {
+    explains:/变色|颜色|色卡|colou?r/i,
+    reply:en?'A pH strip is a small piece of paper that changes color to show how acidic or basic water is. You can solve this example without one.':'酸碱试纸是一小条碰到水样会变色的纸，对照色卡就能看出水偏酸还是偏碱。这道题不用试纸也能想明白。'
+  };
+  if (chemistryTerm.test(text)) return {
     explains:/酸|碱|acid|alkalin|basic/i,
-    reply:en?'pH describes how acidic or basic the water is. Could two equally clear cups have different readings?':'pH 反映水的酸碱性。两杯看起来一样清的水，试纸读数也一定相同吗？'
+    reply:en?'pH tells us how acidic or basic water is. You do not need to know any numbers here.':'pH 表示水有多酸或多碱。这道题不用记数字。'
   };
   if (/透明度|浊度|turbidity|clarity/i.test(text)) return {
     explains:/看清|透过|透光|光线|模糊|颗粒|see through|light|blurr|particles/i,
@@ -78,16 +108,16 @@ function definition(message,last,en) {
 function nextPrompt(known, en) {
   const prompts = en ? {
     physical:'Look at the marks behind each cup. What difference can you see?',
-    chemical:'A drop of vinegar can disappear into clear water. How could you detect a difference without tasting it?',
-    biological:'Two drops look equally clear and give the same test reading. Under a microscope, what could you compare about the tiny residents of each drop?'
+    chemical:'Stir a little salt into a glass of water. The grains are out of sight. Where did the salt go?',
+    biological:'Two drops look equally clear. Under a microscope, what could you compare about the tiny residents of each drop?'
   } : {
     physical:'隔着两杯水看杯壁上的刻度，你发现了什么差别？',
-    chemical:'一杯清水里加了几滴白醋，另一杯没加。光看很难分辨，不用尝，你想测什么？',
-    biological:'两杯水看起来一样清，试纸读数也一样。各取一滴放到显微镜下，你想比较水里“小居民”的哪些特点？'
+    chemical:'想象把一勺盐搅进清水里。盐粒看不见了，盐去哪儿了？',
+    biological:'两杯水看起来一样清。各取一滴放到显微镜下，你想比较水里“小居民”的哪些特点？'
   };
   return prompts[next(known)] || (en
-    ? 'Appearance is physical evidence, acidity is chemical evidence, and the kinds of organisms are biological evidence. Try sorting the next examples.'
-    : '看清浊是物理角度，测酸碱是化学角度，比较水里有哪些小生命是生物角度。接下来，试着给几个新例子归类。');
+    ? 'Appearance is physical evidence, dissolved substances give chemical evidence, and the kinds of organisms are biological evidence. Try sorting the next examples.'
+    : '看清浊是物理角度，看水里溶了什么是化学角度，比较水里有哪些小生命是生物角度。接下来，试着给几个新例子归类。');
 }
 
 export async function dimensionReply(body, en, ask) {
@@ -101,17 +131,22 @@ export async function dimensionReply(body, en, ask) {
   // reach the tutor, even a single “A” or “B”. Only the card determines the mark.
   const choice = practice && clean(message).match(/^(?:(?:我)?选(?:择)?|答案是|I (?:choose|pick)|I think it(?:’s|'s| is))?\s*(?:cup\s*)?([ab])\s*杯?[,，]?$/i);
   let grade;
-  const known = cluesFor(message,last,previous);
+  const saltCard = practice?.id==='chemical';
+  const saltFacts = en?'In this practice only, A had salt added, B is plain water. Both look clear after stirring. Which still contains salt?':'假想练习中，A 杯清水加盐，B 杯只装清水。搅拌后都清澈，哪杯还有盐？';
+  const wrongSalt=saltCard && wrongSaltAnswer(message);
+  const known = wrongSalt ? {...previous} : cluesFor(message,saltCard?saltFacts:last,previous);
+  const visibilityReply = /^(?:看不见(?:了)?|看不到(?:了)?|分不清|看不出来|看不出|没看见|看不清|看不到盐粒|没看到盐粒|can.t see (?:it|them)|no grains)$/i.test(clean(message));
+  if (visibilityReply && (saltCard || mixture.test(last))) known.chemical=previous.chemical;
   if (choice) {
     const correct = choice[1].toUpperCase() === (practice.id === 'biological' ? 'B' : 'A');
     if (!correct) grade={uncovered:previous,ready:false,note:true,
       practice:{id:practice.id,level:Math.min(3,practice.level+1)},
-      reply:en?'Try the next hint on the card. Which detail might change your choice?':'再看看例题里的提示，哪条信息可能让你改变选择？'};
+      reply:saltCard ? (en?'B started with plain water. Stirring hides the salt grains, but does it take the salt out of A?':'B 杯一开始只有清水。搅拌能让盐粒看不见，可它能把 A 杯里的盐带走吗？') : en?'Try the next hint on the card. Which detail might change your choice?':'再看看例题里的提示，哪条信息可能让你改变选择？'};
     else {
       known[practice.id] = true;
       const feedback = en
-        ? {physical:'The same line is easier to see through A. ',chemical:'A has a pH of 6, below 7. ',biological:'Both have eight individuals. Only B has two kinds. '}
-        : {physical:'同一条黑线，透过 A 杯看得更清楚。',chemical:'A 杯的 pH 是 6，低于 7，偏酸。',biological:'两杯各有 8 只，B 杯里有两种。'};
+        ? {physical:'The same line is easier to see through A. ',chemical:'The salt is still in A. It dissolved, so the grains are out of sight. ',biological:'Both have eight individuals. Only B has two kinds. '}
+        : {physical:'同一条黑线，透过 A 杯看得更清楚。',chemical:'A 杯的盐还在，只是溶进水里，看不见盐粒了。',biological:'两杯各有 8 只，B 杯里有两种。'};
       grade={uncovered:known,ready:done(known),note:true,reply:feedback[practice.id]+nextPrompt(known,en)};
     }
     if(fromPracticeButton) return grade;
@@ -123,14 +158,34 @@ export async function dimensionReply(body, en, ask) {
   const goal=done(known) ? (en?'Link their evidence to the three ideas and invite the quiz.':'用一句陈述句说明比较这个特征能看出什么，再邀请做小测。无需再提问。') : focus;
   const example = practice && {
     physical:en?'Practice only. A has a sharp line and B a blurry one.':'练习数据为 A 的黑线清楚，B 模糊。',
-    chemical:en?'Practice only. pH is 6 for A and 8 for B.':'练习数据为 A 的 pH 是 6，B 为 8。',
+    chemical:saltFacts,
     biological:en?'Practice only. A has 8 rotifers. B has 4 rotifers and 4 paramecia.':'练习数据为 A 有 8 只轮虫，B 有 4 只轮虫和 4 只草履虫。'
   }[practice.id];
   const shortMetric=!previous.biological && known.biological &&
     /^(?:种类|数量|几种|多少|多样性|种数|types?|kinds?|counts?|numbers?|how many|species)$/i.test(clean(message));
   const observation=shortMetric ? (en?'Observation to compare: “'+message+'”':'我想比较两杯水里小生命的'+message+'。') : message;
   const scopeCue=en?' Use only the displayed samples and direct observations. No growing or tasting samples.':'只比较现有的水样和显微图，不建议培养或品尝。';
-  const remote=await ask(guidedRequest({...request,message:observation,uncovered:choice ? previous : known,practice},en,(example || goal)+scopeCue,done(known) && !choice));
+  const id = next(known);
+  const chemistryHelp=visibilityReply||unsureTerm(message)||!!(term && chemistryTerm.test(message))||misconception(message)||wrongSalt;
+  const stuck = needsHelp(message) || filler.test(clean(message)) || /想不出|不知道|不确定|没思路|举个例子|给点提示|没听懂|看不懂|give me an example|no idea/i.test(message);
+  const showSalt=id==='chemical' && (stuck || chemistryHelp || saltCard);
+  // The original server-side example assumes two pH readings. Keep the
+  // updated practice in the page and provide its actual facts as context.
+  const teachingSalt=saltCard || (id==='chemical' && !choice);
+  const brief=en
+    ? 'Students may not know test strips. When asked, explain that a pH strip changes color to show acidity, not salt content. Only ask if the salt is still there. No equipment or numbers.'
+    : '学生刚入门。若问试纸就解释酸碱试纸变色看酸碱，不测盐。当前问题是搅拌后盐还在不在。只给生活化线索，别再问用什么工具或怎么测。';
+  const guide=teachingSalt ? [showSalt||saltCard?saltFacts:'',id==='chemical'?brief:goal,
+    choice&&saltCard?(known.chemical?(en?'Agree, the salt is still in A.':'选对了，A 杯里的盐还在。'):(en?'B had no salt. Help them rethink.':'B 没加盐，帮学生再想想。')):''].join(' ') : example || goal;
+  // The gateway scores the entire transcript. Mark a request for help
+  // explicitly in its copy, so a quoted tool name cannot end the activity.
+  const forTutor=s=>chemistryTerm.test(s) && clarification(s)
+    ? (en?'Help with a term: ':'求助，想听解释：')+s : s;
+  const tutorHistory=history.map(turn=>turn.role==='user'
+    ? {...turn,content:forTutor(turn.content)} : turn);
+  const payload={...request,history:tutorHistory,message:forTutor(observation),uncovered:choice && !saltCard ? previous : known,practice};
+  if (teachingSalt) Object.assign(payload,{practice:null,exampleCard:false});
+  const remote=await ask(guidedRequest(payload,en,guide+scopeCue,teachingSalt || (done(known) && !choice)));
   // The server also scans older text. Only accept extra clues grounded in this answer.
   if (!question && !filler.test(clean(message)) && !reject.test(message)) {
     const evidence = {physical: /透亮|发白|透不透|能见度|悬着|漂着|cloudiness|visibility/i,
@@ -142,6 +197,7 @@ export async function dimensionReply(body, en, ask) {
   const text=usableText(remote.reply,history,line=>{
     if (/养出来|培养(?:它们|微生物|细菌)|尝一下|喝一口|(?:grow|culture) (?:them|microbes|bacteria)|taste (?:it|the water)/i.test(line) &&
         !/不要|无需|不能|不必|别|never|avoid|without|do not|don.t/i.test(line)) return true;
+    if (teachingSalt && /(?:pH\s*(?:是|为|=|of)?\s*[68]|(?:用什么|哪种|什么样的|怎么用|如何用|选哪|哪张|哪一种).{0,6}(?:试纸|检测仪)|(?:what|which).{0,12}(?:strip|instrument|meter))/i.test(line)) return true;
     if (practice?.id==='biological' && /(?:[0-35-79]|[一二三五六七九十]|one|two|three|five|six|seven|nine|ten)\s*(?:只|rotifers?|paramecia|organisms?)/i.test(line)) return true;
     if (choice && !known[practice.id] && /答对|选对|没错|that.s correct|you.re right/i.test(line)) return true;
     if (ready) return false;
@@ -157,18 +213,22 @@ export async function dimensionReply(body, en, ask) {
     }
     return {...grade,...feedback};
   }
-  const stuck = needsHelp(message) || filler.test(clean(message)) || /想不出|不知道|不确定|没思路|举个例子|give me an example|no idea/i.test(message);
-  const id = next(known);
   let card = practice?.id===id ? practice : null;
   if (!ready && !question && remote.practice?.id===id) card=remote.practice;
-  if (!ready && stuck && (card || helpCount(history)>0))
+  if ((showSalt && (stuck || chemistryHelp)) || (!ready && stuck && (card || helpCount(history)>0)))
     card={id,level:Math.min(3,1+(practice?.level||0))};
-  if (remote.failure && !term && !stuck && !keys.some(k=>known[k] && !previous[k])) throw remote.failure;
-  const fallback=term?.reply || (card
+  if (remote.failure && !term && !stuck && !card && !keys.some(k=>known[k] && !previous[k])) throw remote.failure;
+  const saltHint=card?.id==='chemical' && (en
+    ? 'Imagine the water evaporating. What might be left in the cup that started with salt?'
+    : '想想海边晒盐。水晒干了，原来加进去的盐会留在哪儿？');
+  const fallback=term?.reply || saltHint || (card
     ? (en?'Try the example below. Choose A or B, or describe one difference.':'可以试试下面的例子。选 A 或 B，或者说出一个差别。')
     : nextPrompt(known,en));
   const feedback=tutorAnswer(remote,text,fallback,en);
   if (term && text && !term.explains.test(text)) feedback.explanation=term.reply.match(/^[^。.]+[。.]/)?.[0];
+  if (showSalt && stripWord.test(message) && text && stripWord.test(text) && !/(?:酸|碱|acid|alkalin|not salt)/i.test(text)) {
+    feedback.explanation=en?'A pH strip changes color to show acidity. It cannot tell us which cup has salt.':'酸碱试纸变色能提示水的酸碱性，不能用来判断哪杯有盐。';
+  }
   if (term && text && !ready && !card && !/[?？]/.test(text)) {
     feedback.explanation=(feedback.explanation||'')+nextPrompt(known,en);
     feedback.after=true;
@@ -195,7 +255,8 @@ export function recoverClues(state,en) {
   let question = '';
   for (const turn of state.p1History) {
     if (turn.role==='assistant') question=turn.content;
-    if (turn.role==='user') known=cluesFor(turn.content,question,known);
+    if (turn.role==='user' && !(turn.practiceId==='chemical' && wrongSaltAnswer(turn.content)))
+      known=cluesFor(turn.content,question,known);
   }
   if (!keys.some(k=>known[k] && !state.uncovered[k])) return;
   state.uncovered=known;

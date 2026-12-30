@@ -10,7 +10,7 @@
 .fl-note + .speech-controls {
   margin-block: -6px 14px;
 }
-.stage-panel .speech-controls button.speech-toggle {
+.stage-panel .speech-controls button.speech-toggle, #voice .speech-controls button.speech-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -65,3 +65,17 @@
 @media print {
   .speech-controls { display: none !important; }
 }
+
+.speech-controls button.speech-retry {
+  font: 500 13px/1.4 system-ui, sans-serif;
+  padding: 6px 4px;
+  min-height: 42px;
+  background: transparent;
+  color: var(--brand, #365948);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  border: 0;
+  cursor: pointer;
+}
+.speech-controls button.speech-retry[hidden] { display: none; }
+.speech-toggle[data-input-mode="keyboard"] svg { display:none; }

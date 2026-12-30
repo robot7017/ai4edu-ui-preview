@@ -1,9 +1,9 @@
 import {fieldSteps,renderSteps,completed} from './field-steps.js?build=lab6';
 import {createSpotSync} from './spot-sync.js?build=spots1';
-import {dimensionReply, recoverClues} from './p1-progress.js?build=talk8';
+import {dimensionReply, recoverClues} from './p1-progress.js?build=learn9';
 import {scenarioReply, recoverScenario, showShortAnswers, renderRiverGuide} from './p2-progress.js?build=talk8';
 import {designReply,designRequest} from './p4-progress.js?build=talk8';
-import {renderPractice} from './p1-practice.js?build=talk8';
+import {renderPractice} from './p1-practice.js?build=learn9';
 import {askClassroom} from './classroom-request.js?build=talk8';
 import {buildPondSandboxSvg,buildStorySvg} from './visuals.js?build=gzbi1';
 import {mountSamples, mountLab} from './field.js?build=talk8';
@@ -1393,7 +1393,7 @@ async function init() {
     const conversation = state.p1History;
     const prevHist = [...conversation];
     const prevUncovered = {...state.uncovered};
-    state.p1History.push({role: 'user', content: msg});
+    state.p1History.push({role: 'user', content: msg, practiceId:state.p1Practice?.id});
     renderChatLog('p1-chat-log', state.p1History);
 
     try {

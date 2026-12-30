@@ -8,12 +8,41 @@ const fields = [
   '#hyp-reasoning-input', '#env-note-input', '#slot-target-input',
   '#slot-prediction-input', '#slot-reasoning-input', '.fl-note input'
 ].join(',');
-const fallback = t('可用键盘听写或打字。', 'Use keyboard dictation or type.');
-const hint = Recognition
-  ? t('语音可能由浏览器在线处理。请勿说出个人信息。',
-      'Your browser may process audio online. Avoid personal details.')
-  : t('此浏览器不支持网页语音输入。', 'Voice input is unavailable in this browser. ') + fallback;
-const idle = t('语音输入', 'Dictate');
+const lang=en?'en-US':'zh-CN';
+const wechat=/MicroMessenger/i.test(navigator.userAgent);
+const mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || navigator.maxTouchPoints>1;
+const setting='labmate.keyboardPreferred.v2';
+let keyboardMode=!Recognition || wechat;
+try { keyboardMode ||= sessionStorage.getItem(setting)==='yes'; } catch {}
+const keyboardLabel=mobile?t('键盘听写','Keyboard mic'):t('键盘输入','Keyboard');
+const keyboardHint=mobile
+  ? t('打开键盘，再点键盘上的麦克风。请勿说出个人信息。','Open the keyboard and tap its mic. Avoid personal details.')
+  : t('点此回到输入框，用系统听写或打字。','Focus the field to use system dictation or type.');
+const webHint=t('浏览器可能在线处理语音。请勿说出个人信息。','Your browser may process audio online. Avoid personal details.');
+const idle=t('语音输入','Dictate');
+const hint=()=>keyboardMode?keyboardHint:webHint;
+const mounted=new Set();
+let localReady=false;
+// Prefer an already available on-device recognizer. Never initiate downloads.
+if (Recognition?.available && Recognition.prototype && 'processLocally' in Recognition.prototype) {
+  Promise.resolve().then(()=>Recognition.available({langs:[lang],processLocally:true}))
+    .then(result=>{localReady=result==='available';}).catch(()=>{});
+}
+function idleControls(ui) {
+  ui.label.textContent=keyboardMode?keyboardLabel:idle;
+  ui.button.dataset.inputMode=keyboardMode?'keyboard':'speech';
+  ui.retry.hidden=!keyboardMode || !Recognition;
+  ui.button.disabled=ui.retry.disabled=ui.input.disabled || ui.input.readOnly;
+  ui.status.textContent=hint();
+}
+function preferKeyboard() {
+  keyboardMode=true;
+  try { sessionStorage.setItem(setting,'yes'); } catch {}
+  for (const ui of mounted) {
+    if(ui.button.isConnected && ui.input.isConnected) idleControls(ui);
+    else mounted.delete(ui);
+  }
+}
 const canceled = t('听写已取消。', 'Dictation canceled.');
 const limit = t('已到字数上限，请编辑后再试。', 'Character limit reached. Edit the text first.');
 const messages = {
@@ -21,7 +50,7 @@ const messages = {
   'service-not-allowed': t('设备不允许语音识别。', 'Voice recognition is blocked. '),
   'audio-capture': t('无法使用麦克风。', 'Microphone unavailable. '),
   'no-speech': t('没有听清，请重试。', 'No speech detected. Try again. '),
-  'network': t('语音服务连接失败。', 'Speech service offline. '),
+  'network': t('网页听写未连上，已切到键盘。', 'Speech service offline. Switched to keyboard. '),
   'language-not-supported': t('设备不支持当前听写语言。', 'Dictation language unsupported. '),
   'aborted': t('语音输入已中断。', 'Dictation interrupted. ')
 };
@@ -38,9 +67,9 @@ function finish(session, message) {
   if (active !== session) return;
   active = null; // Ignore any late events, even synchronous abort callbacks.
   clearTimeout(session.timer);
-  const {button, label, status, recognition} = session;
+  const {button, status, recognition} = session;
   button.setAttribute('aria-pressed', 'false');
-  label.textContent = idle;
+  idleControls(session);
   status.textContent = message;
   try { recognition.abort(); } catch { /* Already ended. */ }
 }
@@ -49,69 +78,92 @@ function cancel() {
   if (active) finish(active, canceled);
 }
 
-function fail(session, error) {
-  const reason = messages[error] || t('暂时无法识别语音。', 'Voice recognition unavailable. ');
-  finish(session, reason + fallback);
+// Keep the latest complete snapshot. Interim results may be revised, so
+// repeatedly appending result events would duplicate words.
+function complete(session,error='') {
+  if (active !== session) return;
+  const {input,before,transcript,final}=session;
+  if (!writable(input) || input.value!==before) return cancel();
+  if (!transcript && !error) error='no-speech';
+  const fallback=error && error!=='no-speech' && error!=='aborted';
+  if (fallback && session.recognition?.processLocally) localReady=false;
+  if (fallback) preferKeyboard();
+  const reason=error ? messages[error] || t('网页听写不可用。','Browser dictation unavailable. ') : '';
+  if (!transcript) return finish(session,reason+(fallback?keyboardHint:''));
+  const space=en && before && !/\s$/.test(before)?' ':'';
+  const room=input.maxLength<0?Infinity:input.maxLength-before.length-space.length;
+  const added=transcript.slice(0,Math.max(0,room)).replace(/[\uD800-\uDBFF]$/,'');
+  if (!added) return finish(session,limit);
+  const notice=added.length<transcript.length
+    ? t('已到字数上限，只填入了部分内容。','Only part of the dictation fits. Please review.')
+    : (error || !final) ? t('已保留听到的部分，请核对补充。','Partial text saved. Please review.')
+      : t('已填入，核对后再发送。','Text added. Check it before sending.');
+  finish(session,reason+notice);
+  input.value=before+space+added;
+  input.dispatchEvent(new Event('input',{bubbles:true}));
 }
 
-function toggle(ui) {
-  const {input, button, status, label} = ui;
-  if (active?.input === input) {
-    const session = active;
-    if (session.stopping || !session.recognition.stop) return cancel();
-    session.stopping = true;
-    label.textContent = t('取消', 'Cancel');
-    status.textContent = t('正在转写…', 'Transcribing…');
+function toggle(ui,web=false) {
+  const {input,button,status,label,retry}=ui;
+  if (active?.input===input) {
+    const session=active;
+    if (session.stopping) return cancel();
+    session.stopping=true;
+    label.textContent=t('取消','Cancel');
+    status.textContent=t('正在转写…','Transcribing…');
     clearTimeout(session.timer);
-    session.timer = setTimeout(() => fail(session, 'network'), 6000);
-    try { session.recognition.stop(); } catch { finish(session, canceled); }
+    session.timer=setTimeout(()=>complete(session,session.transcript?'':'network'),4500);
+    try { session.recognition.stop(); } catch { complete(session,'aborted'); }
     return;
   }
   cancel();
-  if (!Recognition || !writable(input)) return;
+  if (!writable(input)) return;
+  if (!Recognition || (keyboardMode && !web)) {
+    // Focusing synchronously preserves the user's tap. The keyboard mic
+    // stays under the student's control and never sends the form.
+    input.focus();
+    try { input.setSelectionRange(input.value.length,input.value.length); } catch {}
+    status.textContent=mobile?t('请点键盘上的麦克风，核对文字后再发送。','Tap the keyboard mic and check the text before sending.'):keyboardHint;
+    return;
+  }
   const before = input.value;
   if (input.maxLength >= 0 && before.length >= input.maxLength) {
     status.textContent = limit;
     return;
   }
 
-  const session = active = {...ui, before};
+  const session = active = {...ui,before,transcript:'',final:false};
+  retry.hidden=true;
+  button.dataset.inputMode='speech';
   try {
     const rec = session.recognition = new Recognition();
-    rec.lang = en ? 'en-US' : 'zh-CN';
+    rec.lang=lang;
+    if (localReady) rec.processLocally=true;
     rec.continuous = false;
-    rec.interimResults = false;
+    rec.interimResults = true;
     rec.onstart = () => {
       if (active !== session || session.stopping) return;
       status.textContent = t('正在听，请说一句话。', 'Listening for one sentence.');
     };
-    rec.onerror = event => fail(session, event.error);
-    rec.onend = () => fail(session, 'no-speech');
-    rec.onresult = event => {
-      if (active !== session) return;
-      if (!writable(input) || input.value !== before) return finish(session, canceled);
-      const text = Array.from(event.results || [])
-        .filter(result => result.isFinal !== false)
-        .map(result => result[0]?.transcript || '').join(en ? ' ' : '').trim();
+    rec.onerror=event=>complete(session,event.error || 'aborted');
+    rec.onend=()=>complete(session);
+    rec.onresult=event=>{
+      if (active!==session) return;
+      if (!writable(input) || input.value!==before) return cancel();
+      const results=Array.from(event.results || []);
+      const text=results.map(r=>r[0]?.transcript?.trim()).filter(Boolean).join(en?' ':'');
       if (!text) return;
-      const space = en && before && !/\s$/.test(before) ? ' ' : '';
-      const room = input.maxLength < 0 ? Infinity : input.maxLength - before.length - space.length;
-      // maxlength counts UTF-16 code units. Never leave half a surrogate pair.
-      const added = text.slice(0, Math.max(0, room)).replace(/[\uD800-\uDBFF]$/, '');
-      if (!added) return finish(session, limit);
-      finish(session, added.length < text.length
-        ? t('已到字数上限，仅填入部分听写内容。', 'Only part of the dictation fits. Please review.')
-        : t('已填入，核对后再发送。', 'Text added. Check it before sending.'));
-      input.value = before + space + added;
-      input.dispatchEvent(new Event('input', {bubbles: true}));
+      session.transcript=text;
+      session.final=results.every(r=>r.isFinal!==false);
+      status.textContent=text;
     };
     button.setAttribute('aria-pressed', 'true');
     label.textContent = t('停止', 'Stop');
     status.textContent = t('正在启动麦克风…', 'Starting microphone…');
-    session.timer = setTimeout(() => fail(session, 'no-speech'), 30000);
+    session.timer=setTimeout(()=>complete(session,session.transcript?'':'no-speech'),30000);
     rec.start();
   } catch (error) {
-    fail(session, /NotAllowed|Security/.test(error.name) ? 'not-allowed' : 'audio-capture');
+    complete(session, /NotAllowed|Security/.test(error.name) ? 'not-allowed' : 'audio-capture');
   }
 }
 
@@ -127,19 +179,25 @@ function mount(input) {
   const label = button.querySelector('span');
   const status = row.querySelector('.speech-status');
   status.id = 'speech-status-' + ++serial;
-  status.textContent = hint;
-  label.textContent = idle;
+  const retry=document.createElement('button');
+  retry.type='button';
+  retry.className='speech-retry';
+  retry.textContent=t('试用网页听写','Try browser mic');
+  retry.setAttribute('aria-describedby',status.id);
+  row.append(retry);
   button.dataset.speechFor = input.id || 'fl-note';
   button.setAttribute('aria-describedby', status.id);
-  button.disabled = !Recognition || input.disabled || input.readOnly;
-  const ui = {input, label, button, status};
-  controls.set(input, ui);
+  const ui={input,label,button,status,retry};
+  controls.set(input,ui);
+  mounted.add(ui);
+  idleControls(ui);
+  retry.addEventListener('click',()=>toggle(ui,true));
   button.addEventListener('click', () => toggle(ui));
   input.addEventListener('input', event => {
     if (active?.input === input) cancel();
-    if (event.isTrusted) status.textContent = hint;
+    if (event.isTrusted) status.textContent=hint();
   });
-  input.form?.addEventListener('submit', () => { status.textContent = hint; });
+  input.form?.addEventListener('submit', () => { status.textContent=hint(); });
   (input.closest('.guided-chat-input-row, .fl-note') || input).after(row);
 }
 
@@ -156,7 +214,10 @@ new MutationObserver(changes => {
     const target = change.target;
     if (change.type === 'childList') change.addedNodes.forEach(scan);
     const ui = controls.get(target);
-    if (ui) ui.button.disabled = !Recognition || target.readOnly || target.disabled;
+    if (ui) ui.button.disabled=ui.retry.disabled=target.readOnly || target.disabled;
+    if (change.removedNodes.length) for (const item of mounted) {
+      if (!item.input.isConnected || !item.button.isConnected) mounted.delete(item);
+    }
     if (active && (!writable(active.input) || !active.button.isConnected ||
         active.input.value !== active.before ||
         (active.input.closest('.fl-note') && target.closest?.('.fl-frames')))) cancel();
@@ -166,6 +227,14 @@ new MutationObserver(changes => {
   attributeFilter: ['readonly', 'disabled', 'hidden', 'inert']
 });
 
+document.addEventListener('submit',event=>{
+  if (active && active.input.form===event.target) {
+    // Stop on an early Send, then let the student check the result.
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!active.stopping) toggle(active);
+  }
+},true);
 for (const name of ['submit', 'reset', 'lab-clear']) document.addEventListener(name, cancel, true);
 document.addEventListener('click', event => {
   if (active && event.target.closest?.(
