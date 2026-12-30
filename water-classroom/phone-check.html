@@ -12,11 +12,7 @@
 <link rel="stylesheet" href="./field.css">
 <link rel="stylesheet" href="./studio.css?build=conn1">
 <link rel="stylesheet" href="./lab-work.css?build=lab6">
-<link rel="stylesheet" href="./speech-input.css?build=voice2">
-<script type="module" src="./speech-input.js?build=voice2"></script>
 <style>
-#voice{padding:14px 16px;scroll-margin:16px}
-#voice input{display:block;margin:8px 0;width:100%;font-size:16px;padding:10px;border-radius:7px;border:1px solid #8ba594}
 *{box-sizing:border-box}
 body{margin:0;background:#f4f5f2;color:#23362e;font:16px/1.6 system-ui,sans-serif}
 #check{max-width:620px;padding:16px 16px 44px;margin:0 auto}
@@ -70,11 +66,6 @@ body{margin:0;background:#f4f5f2;color:#23362e;font:16px/1.6 system-ui,sans-seri
 <button id="run" type="button" disabled>正在载入课堂组件…</button>
 <p id="overall" role="status">如长时间未载入，请检查网络或重新打开完整链接。</p>
 <p id="privacy" class="sub">上面四项使用课堂自带照片和短视频，最多发起 4 次 AI 请求。仅发送测试问答、照片和视频中的 3 帧给课堂 AI 服务。不会读取相册、占用点位或修改答题进度。</p>
-<article id="voice">
-<label for="p1-chat-input"><strong>试一下语音输入</strong></label>
-<p class="sub">试说“盐还在水里”，看看文字对不对。这里的文字不会发给课堂 AI。听写可能由浏览器或输入法在线处理，请勿说出个人信息。</p>
-<input type="text" id="p1-chat-input" autocomplete="off" maxlength="260" placeholder="听写后，文字会出现在这里">
-</article>
 <details id="extra" hidden><summary>加测手机相册中的照片和视频</summary>
 <p class="sub">分别选一张显微照片和一段短视频。先在本机预览，点「开始识别」才会发送所选画面。请避开姓名、人脸和私人内容。</p>
 <div id="manual" class="field-lab"></div></details>
