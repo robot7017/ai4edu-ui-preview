@@ -1,4 +1,4 @@
-import {createSpotSync} from './spot-sync.js?build=spots1';
+import {createSpotSync} from './spot-sync.js?build=map12';
 import {askClassroom} from './classroom-request.js?build=talk8';
 import {buildPondSandboxSvg,buildStorySvg} from './visuals.js?build=gzbi1';
 import {sampleIds, mountSamples, mountLab} from './field.js?build=talk8';
@@ -16,7 +16,7 @@ import {
   MICROBES_GUIDE,
   PART3_QUIZ
 } from './water-microbes-data.js?build=gzbi1';
-import {createSwanRiverMap} from './water-river-map.js?build=gzbi1';
+import {createSwanRiverMap} from './water-river-map.js?build=map12';
 
 const LEGACY_STORAGE_KEY = 'labmate.water_microscope.v1';
 const STORAGE_PREFIX = 'labmate.water_microscope.v2.student.';
@@ -174,7 +174,8 @@ const SWAN_RIVER_SPOTS = [
 ];
 
 const variant='card';
-const classKey='labmate.owner.'+variant;
+const mapRound=new URLSearchParams(location.search).get('round')||'class';
+const classKey='labmate.owner.'+variant+(mapRound==='class'?'':'.'+mapRound);
 const record=readJSON(classKey)||{};
 const sync = createSpotSync({
   spots: SWAN_RIVER_SPOTS, state, record, classKey,
@@ -557,7 +558,9 @@ function renderSelectedSpotCard() {
   );
 
   const mine = latestServerSnapshot.my_claim;
-  if (!spot.claimed && mine && !mine.can_manage) {
+  if (spot.pending && !spot.claimed) {
+    host.append(node('p','muted-small','未核实此点是否可选。请重新连接，或请已联网的电脑代选。'));
+  } else if (!spot.claimed && mine && !mine.can_manage) {
     host.append(node('p', 'muted-note', `本组已选 ${mine.code}。仅认领设备可更换点位。`));
   } else if (!spot.claimed) {
     const claimBtn = node('button', 'btn-primary', mine
@@ -589,17 +592,17 @@ function renderSelectedSpotCard() {
 
 function renderClassRosterAndCompareOptions() {
   const spots = latestServerSnapshot?.spots || [];
-  $('claimed-counter').textContent = `已认领 ${latestServerSnapshot?.claimed_count || 0} / ${spots.length || 6}`;
+  $('claimed-counter').textContent = !latestServerSnapshot?.synced ? (latestServerSnapshot?.copy ? '非实时' : '待核对') : `已认领 ${latestServerSnapshot?.claimed_count || 0} / ${spots.length || 6}`;
   $('round-label').textContent = `第 ${latestServerSnapshot?.round_number || 1} 轮课堂采样`;
 
   const ul = $('class-roster-list');
   ul.replaceChildren();
   for (const spot of spots) {
     const li = node('li', 'roster-row');
-    const rowState = !spot.claimed ? 'free' : spot.is_mine ? 'mine' : 'taken';
+    const rowState = spot.pending && !spot.claimed ? 'unknown' : !spot.claimed ? 'free' : spot.is_mine ? 'mine' : 'taken';
     li.dataset.state = rowState;
     const left = node('span', '', `${spot.code} ${spot.title.replace('（候选）', '')}`);
-    const rightText = !spot.claimed
+    const rightText = spot.pending && !spot.claimed ? '待核对' : !spot.claimed
       ? '空闲可选'
       : spot.is_mine
         ? `🚩 本组 · ${spot.holder_display}${spot.status === 'verified' ? ' (已提假设)' : ''}`
@@ -621,7 +624,7 @@ function renderClassRosterAndCompareOptions() {
   compareSelect.replaceChildren();
   for (const spot of spots) {
     if (mySpot && spot.id === mySpot.id) continue;
-    const peerNote = spot.claimed ? ` — 已由【${spot.holder_display}】认领，可跨组对比！` : ' — 当前暂未认领';
+    const peerNote = spot.pending && !spot.claimed ? ' — 待核对' : spot.claimed ? ` — 已由【${spot.holder_display}】认领，可跨组对比！` : ' — 当前暂未认领';
     const opt = node('option', '', `${spot.code} ${spot.title.replace('（候选）', '')}（${spot.zone_label.replace('（候选区）', '')}）${peerNote}`);
     opt.value = spot.id;
     compareSelect.append(opt);
@@ -662,7 +665,7 @@ function applyServerSnapshot(snapshot, {connectionLabel = ''} = {}) {
 
   // Only a confirmed change of this group's claim invalidates the sample.
   // Offline snapshots and other groups' updates must leave the draft intact.
-  if (snapshot.synced) {
+  if (snapshot.synced || snapshot.copy) {
     syncedSiteId = current;
     if (previous && previous !== current) {
       siteRevision++;

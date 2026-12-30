@@ -373,7 +373,7 @@ export function createSwanRiverMap(container, {onSelectSpot = () => {}} = {}) {
   function updateSpots(spots = [], {selectedSpotId = '', connectionLabel = ''} = {}) {
     currentSpots = Array.isArray(spots) ? spots : [];
     if (selectedSpotId) activeSpotId = selectedSpotId;
-    if (connectionLabel) liveText.textContent = connectionLabel;
+    liveText.textContent = spots.some(s=>s.pending) ? '全班选点 · 非实时' : connectionLabel || '全班选点已同步';
 
     for (const spot of currentSpots) {
       const ui = pinNodes.get(spot.id);
@@ -386,7 +386,7 @@ export function createSwanRiverMap(container, {onSelectSpot = () => {}} = {}) {
       }
       previousClaims.set(spot.id, nextOwner);
 
-      let status = 'free';
+      let status = spot.pending ? 'unknown' : 'free';
       if (spot.claimed) {
         if (spot.is_mine) status = spot.status === 'verified' ? 'mine-verified' : 'mine';
         else status = 'taken';
@@ -396,7 +396,11 @@ export function createSwanRiverMap(container, {onSelectSpot = () => {}} = {}) {
       ui.cardHotzone.dataset.status = status;
 
       ui.tagCode.textContent = spot.code;
-      if (status === 'free') {
+      if (status === 'unknown') {
+        ui.icon.textContent = spot.id.replace('spot-', '');
+        ui.tagOwner.textContent = '待核对';
+        ui.btn.setAttribute('aria-label', spot.code+' '+spot.title+' · 待核对');
+      } else if (status === 'free') {
         ui.icon.textContent = spot.id.replace('spot-', '');
         ui.tagOwner.textContent = '空闲 · 点我认领';
         ui.btn.setAttribute('aria-label', `${spot.code} ${spot.title}，当前空闲可选`);

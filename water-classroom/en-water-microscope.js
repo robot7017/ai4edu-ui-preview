@@ -1,4 +1,4 @@
-import {createSpotSync} from './spot-sync.js?build=spots1';
+import {createSpotSync} from './spot-sync.js?build=map12';
 import {askClassroom} from './en-classroom-request.js?build=talk8';
 import {buildPondSandboxSvg,buildStorySvg} from './en-visuals.js?build=gzbi1';
 import {sampleIds, mountSamples, mountLab} from './en-field.js?build=talk8';
@@ -16,7 +16,7 @@ import {
   MICROBES_GUIDE,
   PART3_QUIZ
 } from './en-water-microbes-data.js?build=gzbi1';
-import {createSwanRiverMap} from './en-water-river-map.js?build=gzbi1';
+import {createSwanRiverMap} from './en-water-river-map.js?build=map12';
 
 const LEGACY_STORAGE_KEY = 'labmate.water_microscope.v1';
 const STORAGE_PREFIX = 'labmate.water_microscope.v2.student.';
@@ -174,7 +174,8 @@ const SWAN_RIVER_SPOTS = [
 ];
 
 const variant='card';
-const classKey='labmate.owner.'+variant;
+const mapRound=new URLSearchParams(location.search).get('round')||'class';
+const classKey='labmate.owner.'+variant+(mapRound==='class'?'':'.'+mapRound);
 const record=readJSON(classKey)||{};
 const sync = createSpotSync({
   spots: SWAN_RIVER_SPOTS, state, record, classKey,
@@ -557,7 +558,9 @@ function renderSelectedSpotCard() {
   );
 
   const mine = latestServerSnapshot.my_claim;
-  if (!spot.claimed && mine && !mine.can_manage) {
+  if (spot.pending && !spot.claimed) {
+    host.append(node('p','muted-small','Availability unknown. Reconnect or use the booking desk on a connected computer.'));
+  } else if (!spot.claimed && mine && !mine.can_manage) {
     host.append(node('p', 'muted-note', `Your group has ${mine.code}. Only the device that claimed it can change sites.`));
   } else if (!spot.claimed) {
     const claimBtn = node('button', 'btn-primary', mine
@@ -589,17 +592,17 @@ function renderSelectedSpotCard() {
 
 function renderClassRosterAndCompareOptions() {
   const spots = latestServerSnapshot?.spots || [];
-  $('claimed-counter').textContent = `Claimed ${latestServerSnapshot?.claimed_count || 0} / ${spots.length || 6}`;
+  $('claimed-counter').textContent = !latestServerSnapshot?.synced ? (latestServerSnapshot?.copy ? 'Saved' : 'Not verified') : `Claimed ${latestServerSnapshot?.claimed_count || 0} / ${spots.length || 6}`;
   $('round-label').textContent = `Round ${latestServerSnapshot?.round_number || 1} classroom sampling`;
 
   const ul = $('class-roster-list');
   ul.replaceChildren();
   for (const spot of spots) {
     const li = node('li', 'roster-row');
-    const rowState = !spot.claimed ? 'free' : spot.is_mine ? 'mine' : 'taken';
+    const rowState = spot.pending && !spot.claimed ? 'unknown' : !spot.claimed ? 'free' : spot.is_mine ? 'mine' : 'taken';
     li.dataset.state = rowState;
     const left = node('span', '', `${spot.code} ${spot.title.replace("(candidate)", '')}`);
-    const rightText = !spot.claimed
+    const rightText = spot.pending && !spot.claimed ? 'Not verified' : !spot.claimed
       ? "Available"
       : spot.is_mine
         ? `🚩 This group · ${spot.holder_display}${spot.status === 'verified' ? " (hypothesis submitted)" : ''}`
@@ -621,7 +624,7 @@ function renderClassRosterAndCompareOptions() {
   compareSelect.replaceChildren();
   for (const spot of spots) {
     if (mySpot && spot.id === mySpot.id) continue;
-    const peerNote = spot.claimed ? ` — claimed by ${spot.holder_display}, can be compared across groups!` : " — not yet claimed";
+    const peerNote = spot.pending && !spot.claimed ? ' — Not verified' : spot.claimed ? ` — claimed by ${spot.holder_display}, can be compared across groups!` : " — not yet claimed";
     const opt = node('option', '', `${spot.code} ${spot.title.replace("(candidate)", '')} (${spot.zone_label.replace("(Candidate area)", '')})${peerNote}`);
     opt.value = spot.id;
     compareSelect.append(opt);
@@ -662,7 +665,7 @@ function applyServerSnapshot(snapshot, {connectionLabel = ''} = {}) {
 
   // Only a confirmed change of this group's claim invalidates the sample.
   // Offline snapshots and other groups' updates must leave the draft intact.
-  if (snapshot.synced) {
+  if (snapshot.synced || snapshot.copy) {
     syncedSiteId = current;
     if (previous && previous !== current) {
       siteRevision++;

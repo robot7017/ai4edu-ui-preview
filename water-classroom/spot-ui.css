@@ -1,0 +1,53 @@
+.identity-strip .identity-fields,.identity-strip .sync-indicator-box {min-width:0}
+.identity-strip .identity-fields>.form-field {flex:1 1 220px;min-width:0}
+.identity-strip .sync-indicator-box {flex:1 1 290px}
+.identity-strip .sync-indicator-box>span {max-width:100%;overflow-wrap:anywhere}
+.identity-strip .sync-indicator-box .muted-small {text-align:end}
+.map-teams,.map-actions,.map-code {display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.map-teams {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:6px}
+.map-actions {margin-top:4px;justify-content:flex-end}
+.map-actions a,.map-actions button,.map-code button,.map-teams button,.desk button {
+  display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid #b9ccc3;border-radius:8px;padding:7px 11px;color:#214638;
+  text-decoration:none;cursor:pointer;background:#fff;font:600 14px/1.25 system-ui;
+  min-height:42px;touch-action:manipulation;box-sizing:border-box;
+}
+.map-teams button {font-variant-numeric:tabular-nums;min-width:0;padding:6px 2px;font-size:14px}
+.map-teams button[aria-pressed=true],.map-code button,.desk #book {background:#22483a;color:white;border-color:#22483a}
+.identity-strip button:disabled,.desk button:disabled {opacity:.54;cursor:default}
+.identity-strip .map-teams button[aria-pressed=true] {opacity:1}
+.map-code {flex:1 0 100%;padding:12px;background:#f4f6f0;box-sizing:border-box;border-radius:9px;justify-content:flex-start}
+.map-code span {font-size:14px;line-height:1.5;flex-basis:100%;color:#294236}
+.map-code span:empty,.map-code[hidden],.map-code [hidden],.map-actions [hidden] {display:none!important}
+.map-code input {font-size:18px;max-width:100%;width:205px;letter-spacing:.04em;min-height:44px}
+.map-code strong,.code-block output {color:#16382e;font:700 clamp(20px,4vw,34px)/1.25 ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:pre-wrap}
+.sync-pill[data-sync=copy] {color:#854806;background:#fff1d6}
+.swan-pin-wrap[data-status=unknown] .swan-pin-core,.swan-pin-wrap[data-status=unknown] .swan-pin-tag {background:#596767}
+.swan-pin-wrap[data-status=unknown] .swan-pin-pulse {display:none}
+.roster-row[data-state=unknown] .roster-owner {color:#616c73}
+.desk {background:#f7f7f2;color:#1e382f;font:16px/1.55 system-ui,sans-serif;margin:0}
+.desk * {box-sizing:border-box}
+.desk main {width:min(860px,100%);margin:auto;padding:24px clamp(14px,3vw,32px)}
+.desk header,.code-block,.desk li,.book-row {display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.desk header {padding-bottom:14px;border-bottom:1px solid #b5c7bb}
+.desk h1 {font-size:clamp(26px,4vw,34px);margin:18px 0 4px}
+.desk h2 {font-size:19px;margin:0 0 12px}
+.desk p {margin:8px 0 16px;color:#506358}
+.desk .code-block,.desk .reserve {padding:18px;background:white;border:1px solid #d1dbd3;border-radius:12px}
+.desk .code-block {background:#e6efe6}
+.desk #code-label,.desk #desk-state,.desk #limits,.desk #help {font-size:14px}
+.desk .seating {margin:22px 0}
+.desk ol {margin:0;padding:0;list-style:none}
+.desk li {border-bottom:1px solid #d7e0d9;padding:9px 0}
+.desk li span {flex:1 1 180px}
+.desk #result {color:#214d38;font-weight:650}
+.desk .book-row {align-items:flex-end}
+.desk label {flex:1 1 172px;min-width:0}
+.desk select {width:100%;font-size:16px;margin-top:6px;padding:9px 6px;min-height:44px;border:1px solid #a3b6ac;border-radius:6px;background:white;color:inherit}
+.desk button:focus-visible,.identity-strip button:focus-visible {outline:3px solid #23795a;outline-offset:2px}
+@media(max-width:820px){
+ .identity-strip .sync-indicator-box {flex-basis:100%;justify-items:start}
+ .identity-strip .sync-indicator-box .muted-small {text-align:left}
+ .map-actions {justify-content:flex-start}
+ .map-teams button,.map-actions button,.map-actions a {min-height:44px}
+}

@@ -373,7 +373,7 @@ export function createSwanRiverMap(container, {onSelectSpot = () => {}} = {}) {
   function updateSpots(spots = [], {selectedSpotId = '', connectionLabel = ''} = {}) {
     currentSpots = Array.isArray(spots) ? spots : [];
     if (selectedSpotId) activeSpotId = selectedSpotId;
-    if (connectionLabel) liveText.textContent = connectionLabel;
+    liveText.textContent = spots.some(s=>s.pending) ? 'Class map · Not live' : connectionLabel || 'Class map synced';
 
     for (const spot of currentSpots) {
       const ui = pinNodes.get(spot.id);
@@ -386,7 +386,7 @@ export function createSwanRiverMap(container, {onSelectSpot = () => {}} = {}) {
       }
       previousClaims.set(spot.id, nextOwner);
 
-      let status = 'free';
+      let status = spot.pending ? 'unknown' : 'free';
       if (spot.claimed) {
         if (spot.is_mine) status = spot.status === 'verified' ? 'mine-verified' : 'mine';
         else status = 'taken';
@@ -396,7 +396,11 @@ export function createSwanRiverMap(container, {onSelectSpot = () => {}} = {}) {
       ui.cardHotzone.dataset.status = status;
 
       ui.tagCode.textContent = spot.code;
-      if (status === 'free') {
+      if (status === 'unknown') {
+        ui.icon.textContent = spot.id.replace('spot-', '');
+        ui.tagOwner.textContent = 'Not verified';
+        ui.btn.setAttribute('aria-label', spot.code+' '+spot.title+' · Not verified');
+      } else if (status === 'free') {
         ui.icon.textContent = spot.id.replace('spot-', '');
         ui.tagOwner.textContent = "Free · tap to claim";
         ui.btn.setAttribute('aria-label', `${spot.code} ${spot.title}, currently free and available`);

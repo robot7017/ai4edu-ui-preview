@@ -1,5 +1,5 @@
 import {fieldSteps,renderSteps,completed} from './field-steps.js?build=lab6';
-import {createSpotSync} from './spot-sync.js?build=spots1';
+import {createSpotSync} from './spot-sync.js?build=map12';
 import {dimensionReply, recoverClues} from './p1-progress.js?build=learn9';
 import {scenarioReply, recoverScenario, showShortAnswers, renderRiverGuide} from './p2-progress.js?build=talk8';
 import {designReply,designRequest} from './p4-progress.js?build=talk8';
@@ -11,7 +11,7 @@ import {$, node, download, readJSON, writeJSON, storedToken} from './experiment-
 
 import {WATER_TERMS, SAMPLE_INSPECTIONS, POND_SANDBOX_REGIMES} from './water-microbes-data.js?build=gzbi1';
 import {DIMENSION_LABELS, STARTER_DRILLS, REMEDIATION_DRILLS, CONCISE_MICROBES} from './water-guided-data.js?build=gzbi1';
-import {createSwanRiverMap} from './water-river-map.js?build=clues1';
+import {createSwanRiverMap} from './water-river-map.js?build=map12';
 
 const LEGACY_STORAGE_KEY = 'labmate.water_microscope_guided.v1';
 const STORAGE_PREFIX = 'labmate.water_microscope_guided.v2.student.';
@@ -393,7 +393,7 @@ function setStage(stageNum, {scroll = true} = {}) {
   }
   if (requested===5) {
     const c=record.claim;
-    $('field-lab').dispatchEvent(new CustomEvent('lab-context',{detail:[c.round,c.group_label,c.id,c.reservation]}));
+    $('field-lab').dispatchEvent(new CustomEvent('lab-context',{detail:[c.round,c.group_label,c.id,c.notebook||c.reservation]}));
   }
   if (state.stage === 5) $('lab-site').textContent = record.claim ? SWAN_RIVER_SPOTS.find(s=>s.id===record.claim.id)?.code+' · 本组水样' : '现场水样';
   if (state.stage !== 3) $('field-clip')?.pause();
@@ -886,7 +886,7 @@ function renderPart4DesignProgress() {
     setFocusState($('spot-action-card'), 'focus');
     $('p4-guide-bar').dataset.complete = 'false';
     $('p4-guide-kicker').textContent = '从这里开始 · 1/3';
-    $('p4-guide-text').textContent = '先选择本组组号，在下方地图点一个绿色空闲点位，再点击「认领」按钮锁定给本组，认领后自动开启实验设计对话。';
+    $('p4-guide-text').textContent = !latestSnapshot?.synced ? '先选本组组号。若地图连接不上，请用已连接的电脑代选并输入点位码。' : '先选择本组组号，在下方地图点一个绿色空闲点位，再点击「认领」按钮锁定给本组，认领后自动开启实验设计对话。';
     $('p4-step-pill-1').dataset.state = 'active';
     $('p4-step-pill-2').dataset.state = 'locked';
     $('p4-step-pill-3').dataset.state = 'locked';
@@ -1009,7 +1009,9 @@ function renderSpotInspectorAndRoster() {
       node('p', '', spot.map_prediction)
     );
     const ours = latestSnapshot?.my_claim;
-    if (!spot.claimed && ours && !ours.can_manage) {
+    if (spot.pending && !spot.claimed) {
+      host.append(node('p','muted-small','未核实此点是否可选。请重新连接，或请已联网的电脑代选。'));
+    } else if (!spot.claimed && ours && !ours.can_manage) {
       host.append(node('p','muted-small',english ? 'Use the original device to change your site.' : '如需换点，请在原认领设备操作。'));
     } else if (!spot.claimed) {
       const btn = node('button', 'btn-primary', ours ? `改选 ${spot.code}（释放原点）` : `认领 ${spot.code}（锁定给本组）`);
@@ -1029,17 +1031,17 @@ function renderSpotInspectorAndRoster() {
     }
   }
 
-  $('claimed-counter').textContent = `已认领 ${latestSnapshot?.claimed_count || 0} / ${spots.length || 6}`;
+  $('claimed-counter').textContent = !latestSnapshot?.synced ? (latestSnapshot?.copy ? '非实时' : '待核对') : `已认领 ${latestSnapshot?.claimed_count || 0} / ${spots.length || 6}`;
   $('round-label').textContent = `第 ${latestSnapshot?.round_number || 1} 轮课堂采样`;
 
   const ul = $('class-roster-list');
   ul.replaceChildren();
   for (const s of spots) {
     const li = node('li', 'roster-row');
-    li.dataset.state = !s.claimed ? 'free' : s.is_mine ? 'mine' : 'taken';
+    li.dataset.state = s.pending && !s.claimed ? 'unknown' : !s.claimed ? 'free' : s.is_mine ? 'mine' : 'taken';
     li.append(
       node('span', '', `${s.code} ${s.title.replace('（候选）', '')}`),
-      node('span', 'roster-owner', !s.claimed ? '空闲可选' : s.is_mine ? `本组 · ${s.holder_display}` : `已锁 · ${s.holder_display}`)
+      node('span', 'roster-owner', s.pending && !s.claimed ? '待核对' : !s.claimed ? '空闲可选' : s.is_mine ? `本组 · ${s.holder_display}` : `已锁 · ${s.holder_display}`)
     );
     li.addEventListener('click', () => {
       state.focusedSpotId = s.id;
@@ -1070,7 +1072,7 @@ function renderSpotInspectorAndRoster() {
 
 function applySnapshot(snapshot) {
   if (!snapshot || !Array.isArray(snapshot.spots)) return;
-  if (snapshot.synced) {
+  if (snapshot.synced || snapshot.copy) {
     const nextId = snapshot.my_claim?.id || '';
     const oldId = state.designSite ?? latestSnapshot?.my_claim?.id ?? cachedSite ?? '';
     if (oldId && nextId===oldId && state.designClaim && state.designClaim!==snapshot.my_claim.reservation) {
