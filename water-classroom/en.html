@@ -11,14 +11,13 @@
   <link rel="icon" href="./favicon.svg">
   <link rel="stylesheet" href="./water-microscope.css">
   <link rel="stylesheet" href="./water-microscope-guided.css?build=type1">
-  <script type="module" src="./en-water-microscope-guided.js?build=creek1"></script>
+  <script type="module" src="./en-water-microscope-guided.js?build=paper1"></script>
   <link rel="stylesheet" href="./field.css">
   <link rel="stylesheet" href="./studio.css?build=conn1">
   <link rel="stylesheet" href="./language.css?build=gzbi1">
   <link rel="stylesheet" href="./p1-practice.css?build=gzbi4">
   <link rel="stylesheet" href="./lab-work.css?build=lab6">
-  <link rel="stylesheet" href="./spot-ui.css?build=map12">
-  <link rel="stylesheet" href="./en-creek.css?build=creek1">
+  <link rel="stylesheet" href="./field-map.css?build=paper1">
 </head>
 <body>
   <a class="skip-link" href="#workbench">Jump to lab bench</a>
@@ -46,7 +45,7 @@
     <section id="access-banner" class="access-banner" hidden aria-label="Classroom invite code verification">
       <div class="access-banner-copy">
         <strong>Connect this class's multi-device lab bench</strong>
-        <p>Enter the class student invite code, or go to <a href="./login?next=%2Fwater-microscope-guided">Student name login</a>, to create an independent inquiry record for each student and sync the sampling map in real time.</p>
+        <p>Open the lesson link shared by your teacher.</p>
       </div>
       <form id="access-form" class="access-form">
         <label class="visually-hidden" for="access-code-input">Student invite code</label>
@@ -411,92 +410,30 @@
         <div class="novice-guide-bar" id="p4-guide-bar" aria-live="polite">
           <div class="novice-guide-main">
             <span id="p4-guide-kicker" class="start-here-badge">Start here</span>
-            <p id="p4-guide-text" class="novice-guide-text">Choose your group, then select a numbered site on the map or in the list. Check availability before you claim it.</p>
+            <p id="p4-guide-text" class="novice-guide-text">Tap a number or a site name to choose it. Tap another to switch.</p>
           </div>
           <ol class="mini-step-chain" aria-label="Step 4 mini-task progress">
-            <li id="p4-step-pill-1" class="mini-step-pill" data-state="active">1. Claim a site on the map</li>
+            <li id="p4-step-pill-1" class="mini-step-pill" data-state="active">1. Choose a site</li>
             <li id="p4-step-pill-2" class="mini-step-pill" data-state="locked">2. Make a prediction</li>
             <li id="p4-step-pill-3" class="mini-step-pill" data-state="locked">3. Confirm your plan</li>
           </ol>
         </div>
 
-        <div class="identity-strip subcard">
-          <div class="identity-fields">
-            <div class="form-field compact">
-              <label for="group-label-input">Group number</label>
-              <select id="group-label-input" required aria-describedby="group-help spot-sync-help"><option value="">Choose your group</option><option value="1">Group 1</option><option value="2">Group 2</option><option value="3">Group 3</option><option value="4">Group 4</option><option value="5">Group 5</option><option value="6">Group 6</option></select>
-            </div>
-            <div class="form-field compact">
-              <label for="holder-name-input">Group nickname (optional)</label>
-              <input id="holder-name-input" type="text" maxlength="32" placeholder="Example: Observer A">
-            </div>
-          </div>
-          <div class="sync-indicator-box">
-            <span id="sse-status-pill" class="sync-pill" data-sync="connecting">Connecting to class map…</span>
-            <span id="round-label" class="muted-small">Round 1</span>
-            <span id="group-help" class="muted-small">Only the device that reserves a site can change it.</span>
-            <span id="spot-sync-help" class="muted-small" role="status">Use the same group number on all devices in your group. Each group can reserve one site.</span>
-          </div>
-        </div>
-
+        <div class="field-instruction"><span>Mark your group’s site on the printed map.</span><a class="field-print" href="./Swan-Creek-EN.pdf" target="_blank" rel="noopener">A4 printable map</a></div>
         <div class="map-workspace-grid" id="p4-map-workspace">
           <div class="map-main-col">
-            <div class="zone-filter-bar" role="group" aria-label="Highlight observation zones">
-              <button type="button" class="zone-pill" data-zone-filter="" aria-pressed="true">All six sites</button>
-              <button type="button" class="zone-pill" data-zone-filter="sediment" aria-pressed="false">Mud and sediment</button>
-              <button type="button" class="zone-pill" data-zone-filter="algae" aria-pressed="false">Algae and moss</button>
-              <button type="button" class="zone-pill" data-zone-filter="clear" aria-pressed="false">Clearer water</button>
-            </div>
             <div id="swan-river-map-host" class="swan-river-map-host"></div>
-            <p class="creek-note"><strong>Check on site.</strong> These zones are estimates. Record what you actually see.</p>
             <p id="map-action-toast" class="feedback-box" role="status"></p>
           </div>
-
           <aside class="map-side-col">
-            <h3 class="creek-heading">What to look for</h3>
-            <div id="spot-action-card" class="subcard spot-action-card" data-step-focus="true">
-              <p class="muted-small">Select a numbered site to see its field notes.</p>
-            </div>
-
+            <div id="spot-action-card" class="subcard spot-action-card" role="status" hidden></div>
             <div class="subcard roster-card">
-              <div class="roster-head">
-                <h3>Field sites</h3>
-                <span id="claimed-counter" class="badge-pill">Claimed 0 / 6</span>
-              </div>
-              <ul id="class-roster-list" class="roster-list" aria-live="polite"></ul>
-
-              <details class="teacher-unlock-drawer">
-                <summary>Teacher controls</summary>
-                <div class="teacher-unlock-body">
-                  <div class="form-field compact">
-                    <label for="teacher-code-input">Teacher management passcode</label>
-                    <input id="teacher-code-input" type="password" autocomplete="off" placeholder="Enter TEACHER passcode">
-                  </div>
-                  <div class="teacher-btn-row">
-                    <select id="teacher-unlock-select" aria-label="Select a site to release individually">
-                      <option value="spot-1">Release Site 1 · Upstream</option>
-                      <option value="spot-2">Release Site 2 · Under the Footbridge</option>
-                      <option value="spot-3">Release Site 3 · Midstream Bend</option>
-                      <option value="spot-4">Release Site 4 · Downstream Reach</option>
-                      <option value="spot-5">Release Site 5 · Circular Pool at the Plaza</option>
-                      <option value="spot-6">Release Site 6 · Shallows at the Plaza</option>
-                    </select>
-                    <button type="button" id="teacher-unlock-one-btn" class="btn-ghost">Release</button>
-                  </div>
-                  <button type="button" id="teacher-reset-all-btn" class="btn-danger-outline">Start new class session (clear all class sites)</button>
-                  <p id="teacher-manage-status" class="muted-small" role="status"></p>
-                </div>
-              </details>
+              <div class="roster-head"><h3>Field sites</h3></div>
+              <ul id="class-roster-list" class="roster-list"></ul>
             </div>
           </aside>
         </div>
 
-        <div id="p4-locked-hint" class="subcard locked-step-placeholder">
-          <strong>Step 2 locked: dialog-based experiment design</strong>
-          <p class="muted-note">Claim an available site to plan your observations with Dr. Pipette.</p>
-        </div>
-
-        <!-- Strictly hidden until student claims a spot on the Swan Creek map -->
         <section id="p4-design-section" class="design-dialogue-grid" hidden aria-labelledby="p4-design-heading">
           <div id="p4-dialogue-card" class="subcard guided-chat-section" data-step-focus="true">
             <div class="subcard-head">
@@ -535,9 +472,9 @@
           <div id="p4-mission-card" class="subcard mission-summary-card">
             <div class="subcard-head">
               <h3>3 · Check your sampling plan</h3>
-              <span id="p4-lock-stamp" class="stamp-badge" hidden>Hypothesis locked · ready for camera</span>
+              <span id="p4-lock-stamp" class="stamp-badge" hidden>Prediction saved</span>
             </div>
-            <p id="mission-spot-line" class="mission-spot-line">Sampling site: please claim on the map above first</p>
+            <p id="mission-spot-line" class="mission-spot-line">Choose a site.</p>
 
             <div class="env-mini-row">
               <div class="form-field">
@@ -626,7 +563,7 @@
         </div>
       </section>
     </section>
-    <p id="ai-status" role="note">Group numbers and site reservations are shared within this class for up to four hours. Classroom Q&amp;A and selected microscopic images will be sent to a third-party AI service for processing. Do not submit personal information such as names or faces. Learning progress is saved only in the current browser.</p>
+    <p id="ai-status" role="note">Your site selection stays in this browser. Classroom Q&amp;A and selected microscopic images will be sent to a third-party AI service for processing. Do not submit personal information such as names or faces. Learning progress is saved only in the current browser.</p>
   </main>
 
   <dialog id="glossary-dialog" class="modal-dialog" aria-labelledby="glossary-title">

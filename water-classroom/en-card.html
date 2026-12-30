@@ -10,12 +10,11 @@
   <title>Is clear water always cleaner? · LabMate</title>
   <link rel="icon" href="./favicon.svg">
   <link rel="stylesheet" href="./water-microscope.css">
-  <script type="module" src="./en-water-microscope.js?build=creek1"></script>
+  <script type="module" src="./en-water-microscope.js?build=paper1"></script>
   <link rel="stylesheet" href="./field.css">
   <link rel="stylesheet" href="./studio.css?build=conn1">
   <link rel="stylesheet" href="./language.css?build=gzbi1">
-  <link rel="stylesheet" href="./spot-ui.css?build=map12">
-  <link rel="stylesheet" href="./en-creek.css?build=creek1">
+  <link rel="stylesheet" href="./field-map.css?build=paper1">
 </head>
 <body>
   <a class="skip-link" href="#workbench">Jump to lab bench</a>
@@ -43,7 +42,7 @@
     <section id="access-banner" class="access-banner" hidden aria-label="Classroom invite code verification">
       <div class="access-banner-copy">
         <strong>Connect this class's multi-device lab bench</strong>
-        <p>Enter the class student invite code, or go to <a href="./login?next=%2Fwater-microscope">Student name login</a>, to synchronize voting and Swan Creek sampling sites with the whole class.</p>
+        <p>Open the lesson link shared by your teacher.</p>
       </div>
       <form id="access-form" class="access-form">
         <label class="visually-hidden" for="access-code-input">Student invite code</label>
@@ -391,78 +390,20 @@
       <section class="stage-panel" data-panel="4" hidden aria-labelledby="p4-heading">
         <div class="panel-header">
           <h2 id="p4-heading">Step 4 · Plan your sampling at Swan Creek</h2>
-          <p class="panel-lead">Choose your group, then select a numbered site on the map or in the list. Check availability before you claim it.</p>
+          <p class="panel-lead">Tap a number or a site name to choose it. Tap another to switch.</p>
         </div>
 
-        <!-- Machine / Group Identity Strip -->
-        <div class="identity-strip subcard">
-          <div class="identity-fields">
-            <div class="form-field compact">
-              <label for="group-label-input">Group number</label>
-              <select id="group-label-input" required aria-describedby="spot-sync-help"><option value="">Choose your group</option><option value="1">Group 1</option><option value="2">Group 2</option><option value="3">Group 3</option><option value="4">Group 4</option><option value="5">Group 5</option><option value="6">Group 6</option></select>
-            </div>
-            <div class="form-field compact">
-              <label for="holder-name-input">Group code</label>
-              <input id="holder-name-input" type="text" maxlength="32" placeholder="Example: Observer A">
-            </div>
-          </div>
-          <div class="sync-indicator-box">
-            <span id="sse-status-pill" class="sync-pill" data-sync="connecting">Connecting to class map…</span>
-            <span id="round-label" class="muted-small">Round 1</span>
-            <span id="spot-sync-help" class="muted-small" role="status">Use the same group number on all devices in your group. Each group can reserve one site.</span>
-          </div>
-        </div>
-
-        <!-- Eco-Zone Filter Pills + Animated Swan Creek Map + Live Roster -->
-        <div class="map-workspace-grid">
+        <div class="field-instruction"><span>Mark your group’s site on the printed map.</span><a class="field-print" href="./Swan-Creek-EN.pdf" target="_blank" rel="noopener">A4 printable map</a></div>
+        <div class="map-workspace-grid" id="p4-map-workspace">
           <div class="map-main-col">
-            <div class="zone-filter-bar" role="group" aria-label="Highlight observation zones">
-              <button type="button" class="zone-pill" data-zone-filter="" aria-pressed="true">All six sites</button>
-              <button type="button" class="zone-pill" data-zone-filter="sediment" aria-pressed="false">Mud and sediment</button>
-              <button type="button" class="zone-pill" data-zone-filter="algae" aria-pressed="false">Algae and moss</button>
-              <button type="button" class="zone-pill" data-zone-filter="clear" aria-pressed="false">Clearer water</button>
-            </div>
             <div id="swan-river-map-host" class="swan-river-map-host"></div>
-            <p class="creek-note"><strong>Check on site.</strong> These zones are estimates. Record what you actually see.</p>
             <p id="map-action-toast" class="feedback-box" role="status"></p>
           </div>
-
-          <!-- Right Column: Selected Spot Inspector & Full Class Live Ownership Roster -->
           <aside class="map-side-col">
-            <h3 class="creek-heading">What to look for</h3>
-            <div id="spot-action-card" class="subcard spot-action-card">
-              <p class="muted-small">Select a numbered site to see its field notes.</p>
-            </div>
-
+            <div id="spot-action-card" class="subcard spot-action-card" role="status" hidden></div>
             <div class="subcard roster-card">
-              <div class="roster-head">
-                <h3>Field sites</h3>
-                <span id="claimed-counter" class="badge-pill">Claimed 0 / 6</span>
-              </div>
-              <ul id="class-roster-list" class="roster-list" aria-live="polite"></ul>
-
-              <details class="teacher-unlock-drawer">
-                <summary>Teacher controls</summary>
-                <div class="teacher-unlock-body">
-                  <div class="form-field compact">
-                    <label for="teacher-code-input">Teacher management passcode</label>
-                    <input id="teacher-code-input" type="password" autocomplete="off" placeholder="Enter TEACHER passcode">
-                  </div>
-                  <div class="teacher-btn-row">
-                    <select id="teacher-unlock-select" aria-label="Select a site to release individually">
-                      <option value="spot-1">Release Site 1 · Upstream</option>
-                      <option value="spot-2">Release Site 2 · Under the Footbridge</option>
-                      <option value="spot-3">Release Site 3 · Midstream Bend</option>
-                      <option value="spot-4">Release Site 4 · Downstream Reach</option>
-                      <option value="spot-5">Release Site 5 · Circular Pool at the Plaza</option>
-                      <option value="spot-6">Release Site 6 · Shallows at the Plaza</option>
-                    </select>
-                    <button type="button" id="teacher-unlock-one-btn" class="btn-ghost">Release this site</button>
-                  </div>
-                  <button type="button" id="teacher-reset-all-btn" class="btn-danger-outline">Start new class session (clear all class sites and blind votes)</button>
-                  <p id="teacher-manage-status" class="muted-small" role="status"></p>
-                </div>
-              </details>
+              <div class="roster-head"><h3>Field sites</h3></div>
+              <ul id="class-roster-list" class="roster-list"></ul>
             </div>
           </aside>
         </div>
@@ -472,7 +413,7 @@
           <div class="subcard-head">
             <div>
               <h3 id="hyp-heading">On-site environment check and research hypothesis for this group's sampling site</h3>
-              <p id="hyp-spot-banner" class="muted-note">First claim an available site on the Swan Creek map above, then fill in your group's on-site check record and hypothesis.</p>
+              <p id="hyp-spot-banner" class="muted-note">Choose a site on the map and record your observations.</p>
             </div>
             <span id="p4-lock-stamp" class="stamp-badge" hidden>Hypothesis ready · awaiting camera</span>
           </div>
@@ -560,7 +501,7 @@
 
               <div class="action-bar">
                 <button type="button" id="p4-ask-coach-btn" class="btn-secondary">Ask Dr. Pipette to comment on hypothesis logic</button>
-                <button type="button" id="p4-lock-verify-btn" class="btn-primary">Confirm on-site record and lock hypothesis</button>
+                <button type="button" id="p4-lock-verify-btn" class="btn-primary">Save your field notes and prediction</button>
               </div>
               <p id="p4-submit-status" class="inline-status" role="status"></p>
               <div id="p4-coach-reply" class="coach-bubble" hidden role="status"></div>
@@ -573,7 +514,7 @@
           <div class="handoff-inner">
             <div>
               <span class="badge-pill">First four parts of investigation ready</span>
-              <h3 id="handoff-title">Sampling site and research hypothesis locked, ready to enter microscope observation!</h3>
+              <h3 id="handoff-title">Field notes saved. Continue to the microscope.</h3>
               <p id="handoff-summary-text"></p>
             </div>
             <div class="handoff-actions">
@@ -602,7 +543,7 @@
         </div>
       </section>
     </section>
-    <p id="ai-status" role="note">Group numbers and site reservations are shared within this class for up to four hours. Classroom Q&amp;A and selected microscopic images will be sent to a third-party AI service for processing. Do not submit personal information such as names or faces. Learning progress is saved only in the current browser.</p>
+    <p id="ai-status" role="note">Your site selection stays in this browser. Classroom Q&amp;A and selected microscopic images will be sent to a third-party AI service for processing. Do not submit personal information such as names or faces. Learning progress is saved only in the current browser.</p>
   </main>
 
   <!-- Glossary Modal -->

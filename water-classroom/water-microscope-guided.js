@@ -1,5 +1,5 @@
 import {fieldSteps,renderSteps,completed} from './field-steps.js?build=lab6';
-import {createSpotSync} from './spot-sync.js?build=map12';
+import {localSites} from './local-sites.js?build=paper1';
 import {dimensionReply, recoverClues} from './p1-progress.js?build=learn9';
 import {scenarioReply, recoverScenario, showShortAnswers, renderRiverGuide} from './p2-progress.js?build=talk8';
 import {designReply,designRequest} from './p4-progress.js?build=talk8';
@@ -11,7 +11,7 @@ import {$, node, download, readJSON, writeJSON, storedToken} from './experiment-
 
 import {WATER_TERMS, SAMPLE_INSPECTIONS, POND_SANDBOX_REGIMES} from './water-microbes-data.js?build=gzbi1';
 import {DIMENSION_LABELS, STARTER_DRILLS, REMEDIATION_DRILLS, CONCISE_MICROBES} from './water-guided-data.js?build=gzbi1';
-import {createSwanRiverMap} from './water-river-map.js?build=map12';
+import {createSwanRiverMap,SWAN_RIVER_SPOTS,renderPicker} from './field-map.js?build=paper1';
 
 const LEGACY_STORAGE_KEY = 'labmate.water_microscope_guided.v1';
 const STORAGE_PREFIX = 'labmate.water_microscope_guided.v2.student.';
@@ -78,7 +78,7 @@ const defaultState = () => ({
   openedSamples: false,
   groupLabel: '',
   holderName: '',
-  focusedSpotId: 'spot-2',
+  focusedSpotId: '',
   zoneFilter: '',
   env: {
     turbidity: '微黄绿有细屑',
@@ -182,68 +182,6 @@ function svgEl(tag, attrs = {}) {
   return item;
 }
 
-const SWAN_RIVER_SPOTS = [
-  {
-    id: 'spot-1',
-    code: '点位1',
-    title: '河道上游（候选）',
-    zone: 'sediment',
-    zone_label: '泥沙/沉积物较多（候选区）',
-    landmark: '图书馆南侧上游缓流岸边',
-    map_prediction: '靠近图书馆一侧的缓流/岸边，可能有泥沙沉积。',
-    sampling_tip: '建议观察缓流岸边底质颜色，可吸取靠近表层沉积物上方的水层，留意勿吸入过多粗砂卡住盖玻片。'
-  },
-  {
-    id: 'spot-2',
-    code: '点位2',
-    title: '连桥下缓流区（候选）',
-    zone: 'algae',
-    zone_label: '附着藻类/苔藓较多（候选区）',
-    landmark: '第一座连桥下阴湿石面与岸边',
-    map_prediction: '桥下光照较弱、流速较慢，石面或岸边可能附着较多藻类/苔藓。',
-    sampling_tip: '建议观察桥下石块或护岸表面是否有绿色绒状/滑腻附着物，可用滴管贴近附着面吸取水样。'
-  },
-  {
-    id: 'spot-3',
-    code: '点位3',
-    title: '中段转弯岸边（候选）',
-    zone: 'sediment',
-    zone_label: '泥沙/沉积物较多（候选区）',
-    landmark: '第二座连桥南侧河道转弯内侧',
-    map_prediction: '河道中段转弯处，流速减缓，内侧岸边或底部可能有较多泥沙/沉积物。',
-    sampling_tip: '转弯内侧常积聚落叶碎屑与细泥，吸取碎屑边缘水滴更容易观察到底栖或食菌微生物。'
-  },
-  {
-    id: 'spot-4',
-    code: '点位4',
-    title: '行政楼前下游（候选）',
-    zone: 'clear',
-    zone_label: '相对清澈水域（候选区）',
-    landmark: '行政楼北侧开阔下游河面',
-    map_prediction: '靠近行政楼的下游河段，河面较开阔、流动性较好，水体相对清澈。',
-    sampling_tip: '观察能否清晰看到水下河床；开阔清水区生物密度可能较低，采样时可多备一份近岸表层水对比。'
-  },
-  {
-    id: 'spot-5',
-    code: '点位5',
-    title: '红鸟广场环形水域（候选）',
-    zone: 'clear',
-    zone_label: '相对清澈水域（候选区）',
-    landmark: '红鸟雕塑周围内圈循环水景',
-    map_prediction: '红鸟雕塑周围的环形水域，水体循环流动、相对清澈，适合观察水质与水生生物。',
-    sampling_tip: '人工循环水景与自然天鹅小河水体条件不同，非常适合与上游河道点位组做跨生境对照！'
-  },
-  {
-    id: 'spot-6',
-    code: '点位6',
-    title: '红鸟广场外围浅水区（候选）',
-    zone: 'algae',
-    zone_label: '附着藻类/苔藓较多（候选区）',
-    landmark: '红鸟广场东南侧外圈浅水台阶带',
-    map_prediction: '广场外围的浅水带，水深较浅、光照充足，可能有较多附着藻类/苔藓（如石面、台阶边缘）。',
-    sampling_tip: '阳光充足的浅水台阶边缘温度回升快，注意观察石缝与台阶边缘是否有丝状或片状藻类附着。'
-  }
-];
 
 const english = document.documentElement.lang.startsWith('en');
 const variant='guided';
@@ -252,10 +190,7 @@ const roundSuffix=lessonRound==='class'?'':'.'+lessonRound;
 const classKey='labmate.owner.'+variant+roundSuffix;
 const record=readJSON(classKey)||{};
 const cachedSite=record.claim?.id;
-const sync=createSpotSync({
-  spots:SWAN_RIVER_SPOTS, state, record, classKey,
-  onUpdate:applySnapshot, notify:setMapToast
-});
+const sites=localSites(SWAN_RIVER_SPOTS,record,classKey);
 const ensureStudent=async()=>({profile:{id:'personal',name:'我',group:''}});
 function logoutStudent(){}
 function markExperimentVisited(){}
@@ -273,7 +208,7 @@ async function apiRequest(path,{body={}}={}){
   if (path === '/api/water/coach' || path === '/api/water/identify') {
     return askClassroom(path,body);
   }
-  return sync.request(path,body);
+  return sites.request(path,body);
 }
 function renderChatLog(containerId, messages = []) {
   const host = $(containerId);
@@ -367,7 +302,7 @@ function updateStageTabsUI() {
   $('tab-sub-1').textContent = doneMap[1] ? '✓ 三角度与小测已完成' : '进行中 · 盲投推导';
   $('tab-sub-2').textContent = lockMap[2] ? '待完成第 1 步后解锁' : doneMap[2] ? '✓ 生物指示已完成' : '已解锁 · 情景推演';
   $('tab-sub-3').textContent = lockMap[3] ? "第 2 步后解锁" : "2 张照片 · 2 段视频";
-  $('tab-sub-4').textContent = lockMap[4] ? '待完成第 3 步后解锁' : doneMap[4] ? '✓ 已锁定出发方案' : '已解锁 · 抢点与猜想';
+  $('tab-sub-4').textContent = lockMap[4] ? '待完成第 3 步后解锁' : doneMap[4] ? '✓ 采样方案已确认' : '已解锁 · 选点与猜想';
 
   for (const tab of document.querySelectorAll('.stage-tab')) {
     const tNum = Number(tab.dataset.stage);
@@ -879,14 +814,13 @@ function renderPart4DesignProgress() {
     if (cue) cue.textContent = picked ? '✓ 已选为目标' : '+ 带入对话';
   }
 
-  $('p4-locked-hint').hidden = !!myClaim;
   $('p4-design-section').hidden = !myClaim;
 
   if (!myClaim) {
     setFocusState($('spot-action-card'), 'focus');
     $('p4-guide-bar').dataset.complete = 'false';
     $('p4-guide-kicker').textContent = '从这里开始 · 1/3';
-    $('p4-guide-text').textContent = !latestSnapshot?.synced ? '先选本组组号。若地图连接不上，请用已连接的电脑代选并输入点位码。' : '先选择本组组号，在下方地图点一个绿色空闲点位，再点击「认领」按钮锁定给本组，认领后自动开启实验设计对话。';
+    $('p4-guide-text').textContent = '点地图编号或地名选点，点另一个就能换。';
     $('p4-step-pill-1').dataset.state = 'active';
     $('p4-step-pill-2').dataset.state = 'locked';
     $('p4-step-pill-3').dataset.state = 'locked';
@@ -945,17 +879,13 @@ function buildProtocolData() {
   if (!isLocked) return null;
 
   const spots = latestSnapshot?.spots || [];
-  const compareSpot = spots.find(s => s.id !== myClaim.id && s.zone !== myClaim.zone && s.claimed)
-    || spots.find(s => s.id !== myClaim.id && s.zone !== myClaim.zone)
+  const compareSpot = spots.find(s => s.id !== myClaim.id && s.zone !== myClaim.zone)
     || spots.find(s => s.id !== myClaim.id)
     || null;
 
-  const groupIdentity = [state.groupLabel, state.holderName].filter(Boolean).join(' · ') || '本组实验台';
+  const groupIdentity = '本组';
   const spotCleanTitle = myClaim.title.replace('（候选）', '');
-  const compareDesc = compareSpot
-    ? `${compareSpot.code}「${compareSpot.title.replace('（候选）', '')}」${compareSpot.claimed ? `（可与 ${compareSpot.holder_display} 交换数据）` : '（跨生境对照点）'}`
-    : '相邻不同流速/光照分区的实验组';
-
+  const compareDesc = compareSpot ? compareSpot.code+' · '+compareSpot.title : '';
   const steps = fieldSteps(myClaim,groupIdentity,targetStr,english);
 
   return {
@@ -994,76 +924,20 @@ function renderExperimentProtocol({scrollIntoView = false} = {}) {
 }
 
 function renderSpotInspectorAndRoster() {
-  const spots = latestSnapshot?.spots || [];
-  const spot = spots.find(s => s.id === state.focusedSpotId) || spots[0];
-  const host = $('spot-action-card');
-  host.replaceChildren();
-
-  if (spot) {
-    const chip = node('span', 'spot-zone-chip', spot.zone_label);
-    chip.dataset.zone = spot.zone;
-    host.append(
-      chip,
-      node('h3', '', `${spot.code} · ${spot.title}`),
-      node('p', 'muted-small', `地标：${spot.landmark}`),
-      node('p', '', spot.map_prediction)
-    );
-    const ours = latestSnapshot?.my_claim;
-    if (spot.pending && !spot.claimed) {
-      host.append(node('p','muted-small','未核实此点是否可选。请重新连接，或请已联网的电脑代选。'));
-    } else if (!spot.claimed && ours && !ours.can_manage) {
-      host.append(node('p','muted-small',english ? 'Use the original device to change your site.' : '如需换点，请在原认领设备操作。'));
-    } else if (!spot.claimed) {
-      const btn = node('button', 'btn-primary', ours ? `改选 ${spot.code}（释放原点）` : `认领 ${spot.code}（锁定给本组）`);
-      btn.type = 'button';
-      btn.addEventListener('click', () => void claimSpot(spot.id));
-      host.append(btn);
-    } else if (spot.is_mine) {
-      host.append(node('p', 'badge-pill', `本组已认领 · ${spot.holder_display}`));
-      const rel = node('button', 'btn-ghost', '释放本组点位');
-      rel.type = 'button';
-      rel.addEventListener('click', () => void releaseSpot(spot.status === 'verified'));
-      if (spot.can_manage) host.append(rel);
-    } else {
-      const warn = node('p', 'feedback-box', `已被【${spot.holder_display}】认领，不可重复选择。`);
-      warn.dataset.tone = 'warn';
-      host.append(warn);
-    }
-  }
-
-  $('claimed-counter').textContent = !latestSnapshot?.synced ? (latestSnapshot?.copy ? '非实时' : '待核对') : `已认领 ${latestSnapshot?.claimed_count || 0} / ${spots.length || 6}`;
-  $('round-label').textContent = `第 ${latestSnapshot?.round_number || 1} 轮课堂采样`;
-
-  const ul = $('class-roster-list');
-  ul.replaceChildren();
-  for (const s of spots) {
-    const li = node('li', 'roster-row');
-    li.dataset.state = s.pending && !s.claimed ? 'unknown' : !s.claimed ? 'free' : s.is_mine ? 'mine' : 'taken';
-    li.append(
-      node('span', '', `${s.code} ${s.title.replace('（候选）', '')}`),
-      node('span', 'roster-owner', s.pending && !s.claimed ? '待核对' : !s.claimed ? '空闲可选' : s.is_mine ? `本组 · ${s.holder_display}` : `已锁 · ${s.holder_display}`)
-    );
-    li.addEventListener('click', () => {
-      state.focusedSpotId = s.id;
-      swanMap?.setSelectedSpot(s.id);
-      renderSpotInspectorAndRoster();
-    });
-    ul.append(li);
-  }
-
-  const myClaim = latestSnapshot?.my_claim || null;
-  if (myClaim) {
-    $('mission-spot-line').textContent = `本组锁定采样点：${myClaim.code}「${myClaim.title.replace('（候选）', '')}」（${myClaim.holder_display}）`;
+  const myClaim=latestSnapshot?.my_claim;
+  renderPicker($('class-roster-list'),$('spot-action-card'),SWAN_RIVER_SPOTS,myClaim,chooseSite);
+  if(myClaim) {
+    $('mission-spot-line').textContent=myClaim.code+' · '+myClaim.title;
     $('p4-lock-stamp').hidden = myClaim.status !== 'verified';
     if (!state.p4History.length) {
       state.p4History = [{
         role: 'assistant',
-        content: `已锁定 ${myClaim.code}「${myClaim.title.replace('（候选）', '')}」（${myClaim.zone_label.replace('（候选区）', '')}）！结合这里的微环境，待会儿上显微镜你们最希望重点寻找哪一两种生物？`
+        content: myClaim.code+' · '+myClaim.title+'。'+myClaim.map_prediction+'你想在显微镜下找哪一两种生物？'
       }];
       renderChatLog('p4-chat-log', state.p4History);
     }
   } else {
-    $('mission-spot-line').textContent = '采样点位：请先在上方天鹅小河地图点击绿色空闲点位认领';
+    $('mission-spot-line').textContent = '';
     $('p4-lock-stamp').hidden = true;
   }
 
@@ -1072,8 +946,9 @@ function renderSpotInspectorAndRoster() {
 
 function applySnapshot(snapshot) {
   if (!snapshot || !Array.isArray(snapshot.spots)) return;
-  if (snapshot.synced || snapshot.copy) {
+  {
     const nextId = snapshot.my_claim?.id || '';
+    state.focusedSpotId=nextId;
     const oldId = state.designSite ?? latestSnapshot?.my_claim?.id ?? cachedSite ?? '';
     if (oldId && nextId===oldId && state.designClaim && state.designClaim!==snapshot.my_claim.reservation) {
       // A different reservation of the same physical site is a new experiment.
@@ -1098,92 +973,34 @@ function applySnapshot(snapshot) {
 }
 
 async function refreshState() {
-  try {
-    const snap = await apiRequest('/api/water/state?variant=guided');
-    if (snap.me) {
-      $('access-banner').hidden = !snap.me.requires_access_code;
-      if (snap.me.profile_name && !state.holderName) {
-        state.holderName = snap.me.profile_name;
-        $('holder-name-input').value = state.holderName;
-      }
-      if (snap.me.profile_group && !state.groupLabel) {
-        state.groupLabel = snap.me.profile_group;
-        $('group-label-input').value = state.groupLabel;
-      }
-    }
-    applySnapshot(snap);
-    return snap;
-  } catch {
-    $('sse-status-pill').dataset.sync = 'polling';
-    return null;
-  }
-}
-
-function mayLeaveSite() {
-  if (!document.querySelector('.fl-frames img,.fl-log p')) return true;
-  return window.confirm(english
-    ? 'Switching sites opens a separate workspace. Export any notes you want to keep first. Continue?'
-    : '换点将切换到另一份记录。请先导出需要保留的问答。继续换点吗？');
+  const snap=sites.snapshot();
+  applySnapshot(snap);
+  return snap;
 }
 
 function switchDesign(nextId,oldId) {
   if (oldId === nextId) return;
   state.siteDrafts ||= {};
-  if (oldId) state.siteDrafts[(state.designGroup||state.groupLabel)+'/'+oldId] = {history: state.p4History, slots: state.designSlots, env: state.env};
-  const draft = state.siteDrafts[state.groupLabel+'/'+nextId];
+  if (oldId) state.siteDrafts[oldId] = {history: state.p4History, slots: state.designSlots, env: state.env, checks: state.protocolChecks, generated:state.protocolGenerated, text:$('p4-chat-input').value};
+  const draft = state.siteDrafts[nextId] || state.siteDrafts[state.groupLabel+'/'+nextId];
   const fresh = defaultState();
   state.p4History = draft ? [...draft.history] : [];
   state.designSlots = draft ? {...draft.slots} : fresh.designSlots;
   state.env = draft ? {...draft.env} : fresh.env;
   for (const key of ['turbidity','light','algae']) $('env-'+key+'-select').value = state.env[key];
-  state.protocolGenerated = false;
-  state.protocolChecks = {};
+  state.protocolGenerated = !!draft?.generated;
+  state.protocolChecks = {...draft?.checks};
   if (state.doneStages) delete state.doneStages[5];
-  $('p4-chat-input').value = '';
+  $('p4-chat-input').value = draft?.text || '';
   $('p4-submit-status').textContent = '';
   $('field-lab').dispatchEvent(new Event('lab-clear'));
   renderChatLog('p4-chat-log', state.p4History);
   syncMissionInputsFromSlots();
 }
 
-async function claimSpot(spotId) {
-  if (latestSnapshot?.my_claim && !mayLeaveSite()) return;
-  state.groupLabel = $('group-label-input').value.trim();
-  state.holderName = $('holder-name-input').value.trim();
-  if (!state.groupLabel) {
-    setMapToast(english ? 'Choose your group first.' : '请先在地图上方选择本组组号。', 'warn');
-    $('group-label-input').focus();
-    return;
-  }
-  saveLocal();
-  try {
-    const res = await apiRequest('/api/water/spots/claim', {
-      method: 'POST',
-      body: {spot_id: spotId, group_label: state.groupLabel, holder_name: state.holderName}
-    });
-    state.focusedSpotId = spotId;
-    const sp = res.my_claim;
-    applySnapshot(res);
-    setMapToast(`已认领 ${sp?.code || spotId}！下方实验设计对话已开启 ↓`, 'ok');
-    $('p4-design-section')?.scrollIntoView({behavior: 'smooth', block: 'center'});
-    $('p4-chat-input')?.focus();
-  } catch (err) {
-    if (err.status === 401) $('access-banner').hidden = false;
-    if (err.data?.spots) applySnapshot(err.data);
-    setMapToast(err.message, 'warn');
-  }
-}
-
-async function releaseSpot(reopen = false) {
-  if (!mayLeaveSite()) return;
-  try {
-    const res = await apiRequest('/api/water/spots/release', {method: 'POST', body: {reopen}});
-    applySnapshot(res);
-    setMapToast(english ? 'Site released. You can now choose another site.' : '已释放点位，可在地图上重新认领其他空闲点位。','info');
-  } catch (err) {
-    if (err.data?.spots) applySnapshot(err.data);
-    setMapToast(err.message, 'warn');
-  }
+function chooseSite(id) {
+  if(record.claim?.id===id)return;
+  applySnapshot(sites.select(id));
 }
 
 function exportGuidedMarkdown() {
@@ -1193,7 +1010,7 @@ function exportGuidedMarkdown() {
     '# 校园水体微观生态观察 × 显微镜水质检测 · 本组完整实验执行方案',
     '',
     `- **实验小组与成员**：${[state.groupLabel, state.holderName].filter(Boolean).join(' · ') || '未填写'}`,
-    `- **认领采样点位**：${mySpot ? `${mySpot.code} · ${mySpot.title}（${mySpot.landmark}）` : '尚未认领'}`,
+    `- **采样点位**：${mySpot ? `${mySpot.code} · ${mySpot.title}（${mySpot.landmark}）` : '尚未选择'}`,
     `- **现场环境核对基准**：${state.env.turbidity} ｜ ${state.env.light} ｜ ${state.env.algae}`,
     plan ? `- **推荐跨生境对照点位**：${plan.compareDesc}` : '',
     '',
@@ -1220,21 +1037,19 @@ function exportGuidedMarkdown() {
 async function resetCurrentStudentRecord() {
   if (!studentProfile?.id) return;
   const ok = window.confirm(english
-    ? 'Clear the answers and progress on this device? Your group keeps its site. Release it separately on the map.'
-    : '清空本机问答和学习进度？本组的采样点将保留。如需释放，请在地图上单独操作。');
+    ? 'Clear answers, progress and the selected site on this device?'
+    : '清空本机问答、选点和学习进度？');
   if (!ok) return;
   try {
     const snap = await apiRequest('/api/water/progress', {
       method: 'POST',
-      body: {variant: 'guided', reset: true, release_spot: false}
+      body: {variant: 'guided', reset: true}
     });
     try { localStorage.removeItem(activeStorageKey); } catch {}
     hydrateStudentState(null);
     state.holderName = studentProfile.name || '';
-    state.groupLabel = snap.my_claim ? $('group-label-input').value : '';
+    state.groupLabel = '';
     state.designSite = snap.my_claim?.id || '';
-    $('group-label-input').value = state.groupLabel;
-    $('holder-name-input').value = state.holderName;
     syncMissionInputsFromSlots();
     renderLens();
     renderPart1();
@@ -1577,17 +1392,9 @@ async function init() {
     }
   });
 
-  $('group-label-input').value = state.groupLabel;
-  $('holder-name-input').value = state.holderName;
-  $('holder-name-input').addEventListener('input', e => { state.holderName = e.target.value; saveLocal(); });
 
   swanMap = createSwanRiverMap($('swan-river-map-host'), {
-    onSelectSpot(spotId) {
-      state.focusedSpotId = spotId;
-      saveLocal();
-      swanMap.setSelectedSpot(spotId);
-      renderSpotInspectorAndRoster();
-    }
+    onSelectSpot: chooseSite
   });
 
   for (const pill of document.querySelectorAll('[data-zone-filter]')) {
@@ -1722,17 +1529,7 @@ async function init() {
     state.designSlots = {target_organisms: target, prediction: pred, reasoning: reason};
     saveLocal();
     try {
-      const snap = await apiRequest('/api/water/spots/verify', {
-        method: 'POST',
-        body: {
-          env: state.env,
-          hypothesis: {
-            question: `在所选采样点观察【${target}】：预测${pred}`,
-            predicted_organisms: target,
-            reasoning: reason
-          }
-        }
-      });
+      const snap = sites.confirmPlan();
       state.protocolGenerated = true;
       saveLocal();
       applySnapshot(snap);
@@ -1744,34 +1541,6 @@ async function init() {
       if (err.status === 401) $('access-banner').hidden = false;
       status.classList.add('error');
       status.textContent = err.message;
-    }
-  });
-
-  $('teacher-unlock-one-btn').addEventListener('click', async () => {
-    try {
-      const snap = await apiRequest('/api/water/teacher/reset', {
-        method: 'POST',
-        teacherToken: $('teacher-code-input').value.trim(),
-        body: {action: 'unlock_spot', spot_id: $('teacher-unlock-select').value}
-      });
-      applySnapshot(snap);
-      $('teacher-manage-status').textContent = '已释放该点位。';
-    } catch (err) {
-      $('teacher-manage-status').textContent = err.message;
-    }
-  });
-
-  $('teacher-reset-all-btn').addEventListener('click', async () => {
-    try {
-      const snap = await apiRequest('/api/water/teacher/reset', {
-        method: 'POST',
-        teacherToken: $('teacher-code-input').value.trim(),
-        body: {action: 'reset_classroom'}
-      });
-      applySnapshot(snap);
-      $('teacher-manage-status').textContent = `已开启第 ${snap.round_number} 轮新班级课堂。`;
-    } catch (err) {
-      $('teacher-manage-status').textContent = err.message;
     }
   });
 
@@ -1793,7 +1562,7 @@ async function init() {
 
   if (initialSnap) applySnapshot(initialSnap);
   await refreshState();
-  void sync.start();
+
 }
 
 void init();

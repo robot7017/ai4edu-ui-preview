@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Sampling map · LabMate</title>
+<link rel="preload" as="image" href="./media/swan-creek.webp">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f8f5;color:#103947;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1130px;margin:auto;padding:clamp(12px,3vw,32px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:1em}
+header a{display:grid;place-items:center;border:1px solid #bed2ca;border-radius:8px;padding:0 15px;color:#1d5342;min-height:44px;text-decoration:none;font-weight:600}
+header a:hover,header a:focus-visible{background:#e6f1e9}
+b{font-size:12px;letter-spacing:.14em;color:#37604f}
+h1{margin:3px 0 6px;font-size:clamp(25px,4vw,33px);line-height:1.22}
+.roster-card{background:white;border-radius:12px}
+.roster-list{list-style:none}
+.spot-zone-chip{font-weight:700}
+@media print{header a,.field-instruction a,.map-side-col{display:none!important}.map-workspace-grid{display:block!important}body{background:white}}
+</style>
+<link rel="stylesheet" href="./field-map.css?build=paper1">
+<script type="module" src="./map-page.js?build=paper1"></script>
+</head>
+<body>
+<main data-panel="4">
+<header><div><b>LABMATE / HKUST(GZ)</b><h1>Sampling map</h1></div><a href="./map.html" lang="zh-CN">中文</a></header>
+<div class="field-instruction"><span>Tap a number or site name to select or switch sites. Tick your choice on the printed map.</span><a class="field-print" href="./Swan-Creek-EN.pdf" target="_blank" rel="noopener">A4 printable map</a></div>
+        <div class="map-workspace-grid" id="p4-map-workspace">
+          <div class="map-main-col">
+            <div id="swan-river-map-host" class="swan-river-map-host"></div>
+            <p id="map-action-toast" class="feedback-box" role="status"></p>
+          </div>
+          <aside class="map-side-col">
+            <div id="spot-action-card" class="subcard spot-action-card" role="status" hidden></div>
+            <div class="subcard roster-card">
+              <div class="roster-head"><h3>Field sites</h3></div>
+              <ul id="class-roster-list" class="roster-list"></ul>
+            </div>
+          </aside>
+        </div>
+</main>
+</body>
+</html>

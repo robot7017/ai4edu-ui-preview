@@ -10,11 +10,11 @@
   <title>清澈的水一定更干净吗？· 校园水体微观生态与显微镜检测 · LabMate</title>
   <link rel="icon" href="./favicon.svg">
   <link rel="stylesheet" href="./water-microscope.css">
-  <script type="module" src="./water-microscope.js?build=map12"></script>
+  <script type="module" src="./water-microscope.js?build=paper1"></script>
   <link rel="stylesheet" href="./field.css">
   <link rel="stylesheet" href="./studio.css?build=conn1">
   <link rel="stylesheet" href="./language.css?build=gzbi1">
-  <link rel="stylesheet" href="./spot-ui.css?build=map12">
+  <link rel="stylesheet" href="./field-map.css?build=paper1">
 </head>
 <body>
   <a class="skip-link" href="#workbench">跳到实验工作台</a>
@@ -42,7 +42,7 @@
     <section id="access-banner" class="access-banner" hidden aria-label="课堂邀请码验证">
       <div class="access-banner-copy">
         <strong>连接本堂课多机协同实验台</strong>
-        <p>输入课堂学生邀请码，或前往 <a href="./login?next=%2Fwater-microscope">学生姓名登录</a>，即可与全班机器同步投票与天鹅小河采样点位。</p>
+        <p>请使用老师分享的课堂链接。</p>
       </div>
       <form id="access-form" class="access-form">
         <label class="visually-hidden" for="access-code-input">学生邀请码</label>
@@ -390,79 +390,20 @@
       <section class="stage-panel" data-panel="4" hidden aria-labelledby="p4-heading">
         <div class="panel-header">
           <h2 id="p4-heading">第 4 步 · 采样与提出假设（港科广红鸟广场—天鹅小河地图）</h2>
-          <p class="panel-lead">请先选择本组组号，在动态地图上点击候选点位（点位 1～6）认领，记录到场核实环境并提出假设。</p>
+          <p class="panel-lead">点地图编号或地名选点，点另一个就能换。</p>
         </div>
 
-        <!-- Machine / Group Identity Strip -->
-        <div class="identity-strip subcard">
-          <div class="identity-fields">
-            <div class="form-field compact">
-              <label for="group-label-input">本组组号（必选）</label>
-              <select id="group-label-input" required aria-describedby="spot-sync-help"><option value="">请选择小组</option><option value="1">第 1 组</option><option value="2">第 2 组</option><option value="3">第 3 组</option><option value="4">第 4 组</option><option value="5">第 5 组</option><option value="6">第 6 组</option></select>
-            </div>
-            <div class="form-field compact">
-              <label for="holder-name-input">组内代号</label>
-              <input id="holder-name-input" type="text" maxlength="32" placeholder="例如：观察员 A">
-            </div>
-          </div>
-          <div class="sync-indicator-box">
-            <span id="sse-status-pill" class="sync-pill" data-sync="connecting">正在同步全班选点…</span>
-            <span id="round-label" class="muted-small">第 1 轮课堂采样</span>
-            <span id="spot-sync-help" class="muted-small" role="status">同组选同一组号。每组限一个点，每个点限一组。</span>
-          </div>
-        </div>
-
-        <!-- Eco-Zone Filter Pills + Animated Swan River Map + Live Roster -->
-        <div class="map-workspace-grid">
+        <div class="field-instruction"><span>在纸质地图上勾选本组的采样点。</span><a class="field-print" href="./Swan-Creek-ZH.pdf" target="_blank" rel="noopener">A4 打印地图</a></div>
+        <div class="map-workspace-grid" id="p4-map-workspace">
           <div class="map-main-col">
-            <div class="zone-filter-bar" role="group" aria-label="按候选生态观察分区高亮地图点位">
-              <span class="filter-label">高亮候选分区：</span>
-              <button type="button" class="zone-pill" data-zone-filter="" aria-pressed="true">全部点位 (6)</button>
-              <button type="button" class="zone-pill zone-pill--sediment" data-zone-filter="sediment" aria-pressed="false">泥沙/沉积物较多 (点位1, 3)</button>
-              <button type="button" class="zone-pill zone-pill--algae" data-zone-filter="algae" aria-pressed="false">附着藻类/苔藓较多 (点位2, 6)</button>
-              <button type="button" class="zone-pill zone-pill--clear" data-zone-filter="clear" aria-pressed="false">相对清澈水域 (点位4, 5)</button>
-            </div>
-
-            <!-- Animated Illustrated Map Host -->
             <div id="swan-river-map-host" class="swan-river-map-host"></div>
             <p id="map-action-toast" class="feedback-box" role="status"></p>
           </div>
-
-          <!-- Right Column: Selected Spot Inspector & Full Class Live Ownership Roster -->
           <aside class="map-side-col">
-            <div id="spot-action-card" class="subcard spot-action-card">
-              <p class="muted-small">点击左侧动态地图上的任意水滴点位（点位1～点位6），查看微环境提示并认领。</p>
-            </div>
-
+            <div id="spot-action-card" class="subcard spot-action-card" role="status" hidden></div>
             <div class="subcard roster-card">
-              <div class="roster-head">
-                <h3>采样点位一览</h3>
-                <span id="claimed-counter" class="badge-pill">已认领 0 / 6</span>
-              </div>
-              <ul id="class-roster-list" class="roster-list" aria-live="polite"></ul>
-
-              <details class="teacher-unlock-drawer">
-                <summary>教师课堂点位管理（解锁 / 新班级重置）</summary>
-                <div class="teacher-unlock-body">
-                  <div class="form-field compact">
-                    <label for="teacher-code-input">教师管理口令</label>
-                    <input id="teacher-code-input" type="password" autocomplete="off" placeholder="输入 TEACHER 口令">
-                  </div>
-                  <div class="teacher-btn-row">
-                    <select id="teacher-unlock-select" aria-label="选择要单独释放的点位">
-                      <option value="spot-1">释放 点位1 河道上游</option>
-                      <option value="spot-2">释放 点位2 连桥下缓流区</option>
-                      <option value="spot-3">释放 点位3 中段转弯岸边</option>
-                      <option value="spot-4">释放 点位4 行政楼前下游</option>
-                      <option value="spot-5">释放 点位5 红鸟广场环形水域</option>
-                      <option value="spot-6">释放 点位6 红鸟广场外围浅水区</option>
-                    </select>
-                    <button type="button" id="teacher-unlock-one-btn" class="btn-ghost">释放该点位</button>
-                  </div>
-                  <button type="button" id="teacher-reset-all-btn" class="btn-danger-outline">开启新班级场次（清空全班点位与盲投）</button>
-                  <p id="teacher-manage-status" class="muted-small" role="status"></p>
-                </div>
-              </details>
+              <div class="roster-head"><h3>采样点</h3></div>
+              <ul id="class-roster-list" class="roster-list"></ul>
             </div>
           </aside>
         </div>
@@ -472,7 +413,7 @@
           <div class="subcard-head">
             <div>
               <h3 id="hyp-heading">本组采样点现场环境核实与研究假设</h3>
-              <p id="hyp-spot-banner" class="muted-note">请先在上方天鹅小河地图认领一个空闲点位，再填写本组现场核实记录与假设。</p>
+              <p id="hyp-spot-banner" class="muted-note">在地图上选择采样点，再记录观察。</p>
             </div>
             <span id="p4-lock-stamp" class="stamp-badge" hidden>假设已就位 · 待上镜</span>
           </div>
@@ -560,7 +501,7 @@
 
               <div class="action-bar">
                 <button type="button" id="p4-ask-coach-btn" class="btn-secondary">请 Dr. Pipette 点评假设逻辑</button>
-                <button type="button" id="p4-lock-verify-btn" class="btn-primary">确认现场记录并锁定假设</button>
+                <button type="button" id="p4-lock-verify-btn" class="btn-primary">确认现场记录并确认假设</button>
               </div>
               <p id="p4-submit-status" class="inline-status" role="status"></p>
               <div id="p4-coach-reply" class="coach-bubble" hidden role="status"></div>
@@ -573,7 +514,7 @@
           <div class="handoff-inner">
             <div>
               <span class="badge-pill">前四部分探究准备就绪</span>
-              <h3 id="handoff-title">采样点与研究假设已锁定，准备进入显微镜观察！</h3>
+              <h3 id="handoff-title">采样点与研究假设已确认，准备进入显微镜观察！</h3>
               <p id="handoff-summary-text"></p>
             </div>
             <div class="handoff-actions">
@@ -602,7 +543,7 @@
         </div>
       </section>
     </section>
-    <p id="ai-status" role="note">组号和点位在本课堂内共享，单次占用最长 4 小时。课堂问答和选中的显微画面会发送给第三方 AI 服务处理。请勿提交姓名、人脸等个人信息。学习进度仅保存在当前浏览器。</p>
+    <p id="ai-status" role="note">选点仅保存在本机。课堂问答和选中的显微画面会发送给第三方 AI 服务处理。请勿提交姓名、人脸等个人信息。学习进度仅保存在当前浏览器。</p>
   </main>
 
   <!-- Glossary Modal -->

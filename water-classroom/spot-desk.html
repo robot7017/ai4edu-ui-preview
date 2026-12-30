@@ -2,33 +2,12 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="robots" content="noindex,nofollow">
-<title>全班选点台 · LabMate</title>
-<link rel="stylesheet" href="./spot-ui.css?build=map12">
-<script type="module" src="./spot-desk.js?build=map12"></script>
+<title>采样地图 · LabMate</title>
+<script>
+  location.replace(new URLSearchParams(location.search).get('lang') === 'en' ? './map-en.html' : './map.html');
+</script>
 </head>
-<body class="desk">
-<main>
-<header><strong>LabMate　/　天鹅小河</strong><button id="language" type="button">English</button></header>
-<h1 id="title">全班选点台</h1>
-<p id="intro"></p>
-<section class="code-block">
- <div><div id="code-label"></div><output id="code" aria-live="polite">—</output></div>
- <div><span id="desk-state" role="status">正在读取全班点位…</span> <button id="reload">刷新</button></div>
-</section>
-<p id="help"></p>
-<section class="seating"><h2 id="seats"></h2><ol id="list"></ol></section>
-<section class="reserve">
- <h2 id="book-title"></h2>
- <div class="book-row">
-  <label><span id="team-label"></span><select id="team" required></select></label>
-  <label><span id="site-label"></span><select id="site" required></select></label>
-  <button disabled id="book" type="button"></button>
- </div>
- <p id="result" role="status"></p>
- <p id="limits"></p>
-</section>
-</main>
-</body></html>
+<body><a href="./map.html">打开采样地图</a> · <a href="./map-en.html">Open sampling map</a></body>
+</html>

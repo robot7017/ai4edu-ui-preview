@@ -1,4 +1,4 @@
-import {createSpotSync} from './spot-sync.js?build=map12';
+import {localSites} from './local-sites.js?build=paper1';
 import {askClassroom} from './en-classroom-request.js?build=talk8';
 import {buildPondSandboxSvg,buildStorySvg} from './en-visuals.js?build=gzbi1';
 import {sampleIds, mountSamples, mountLab} from './en-field.js?build=talk8';
@@ -16,7 +16,7 @@ import {
   MICROBES_GUIDE,
   PART3_QUIZ
 } from './en-water-microbes-data.js?build=gzbi1';
-import {createSwanRiverMap,SWAN_RIVER_SPOTS,siteRow} from './en-water-river-map.js?build=creek1';
+import {createSwanRiverMap,SWAN_RIVER_SPOTS,renderPicker} from './field-map.js?build=paper1';
 
 const LEGACY_STORAGE_KEY = 'labmate.water_microscope.v1';
 const STORAGE_PREFIX = 'labmate.water_microscope.v2.student.';
@@ -57,7 +57,7 @@ const defaultLocalState = () => ({
   p3Answers: {},
   groupLabel: '',
   holderName: '',
-  focusedSpotId: 'spot-2',
+  focusedSpotId: '',
   zoneFilter: '',
   env: {
     matches_map: "On-site check basically matches map candidate guesses",
@@ -115,11 +115,7 @@ const variant='card';
 const mapRound=new URLSearchParams(location.search).get('round')||'class';
 const classKey='labmate.owner.'+variant+(mapRound==='class'?'':'.'+mapRound);
 const record=readJSON(classKey)||{};
-const sync = createSpotSync({
-  spots: SWAN_RIVER_SPOTS, state, record, classKey,
-  onUpdate: snapshot => applyServerSnapshot(snapshot),
-  notify: (message, tone) => setMapToast(message, tone)
-});
+const sites=localSites(SWAN_RIVER_SPOTS,record,classKey);
 const ensureStudent=async()=>({profile:{id:'personal',name:"Me",group:''}});
 function logoutStudent(){}
 function markExperimentVisited(){}
@@ -128,7 +124,7 @@ async function apiRequest(path,{body={}}={}){
   if(['/api/water/dialogue','/api/water/coach','/api/water/identify'].includes(path)){
     return askClassroom(path,body);
   }
-  return sync.request(path, body);
+  return sites.request(path, body);
 }
 function setupTerms() {
   const dl = $('glossary-list');
@@ -459,7 +455,7 @@ function renderMicrobesExplorer() {
 
 /* ==================== Part 4: Multi-Machine Swan Creek Map & Hypothesis ==================== */
 let latestServerSnapshot = null;
-let clearSiteNotes;
+let switchSiteNotes;
 let syncedSiteId = null;
 let siteRevision = 0;
 
@@ -474,83 +470,16 @@ function setMapToast(message = '', tone = 'info') {
   box.dataset.tone = tone === 'warn' ? 'warn' : tone === 'ok' ? 'ok' : '';
 }
 
-function renderSelectedSpotCard() {
-  const host = $('spot-action-card');
-  host.replaceChildren();
-  const spots = latestServerSnapshot?.spots || [];
-  const spot = spots.find(s => s.id === state.focusedSpotId) || spots[0];
-  if (!spot) {
-    host.append(node('p', 'muted-small', "Loading Swan Creek—Red Bird Plaza candidate sites…"));
-    return;
-  }
-
-  const zoneChip = node('span', 'spot-zone-chip', spot.zone_label);
-  zoneChip.dataset.zone = spot.zone;
-  host.append(
-    zoneChip,
-    node('h3', '', `${spot.code} · ${spot.title}`),
-    node('p', 'muted-small', `${spot.landmark}`),
-    node('p', '', `${spot.map_prediction}`),
-    node('p', 'creek-tip', spot.sampling_tip)
-  );
-
-  const mine = latestServerSnapshot.my_claim;
-  if (spot.pending && !spot.claimed) {
-    host.append(node('p','muted-small','Availability unknown. Reconnect or use the booking desk on a connected computer.'));
-  } else if (!spot.claimed && mine && !mine.can_manage) {
-    host.append(node('p', 'muted-note', `Your group has ${mine.code}. Only the device that claimed it can change sites.`));
-  } else if (!spot.claimed) {
-    const claimBtn = node('button', 'btn-primary', mine
-      ? `Switch to ${spot.code}`
-      : `Claim ${spot.code}`);
-    if (mine) host.append(node('p', 'muted-note', 'Save your notes before switching. A successful change clears the previous site’s hypothesis and photos.'));
-    claimBtn.type = 'button';
-    claimBtn.addEventListener('click', () => void claimSpot(spot.id));
-    host.append(claimBtn);
-  } else if (spot.is_mine) {
-    const statusText = spot.status === 'verified'
-      ? `✅ This group (${spot.holder_display}) has confirmed field records and locked the hypothesis`
-      : `🚩 This group (${spot.holder_display}) has claimed this site`;
-    host.append(node('p', 'badge-pill', statusText));
-    if (!spot.can_manage) {
-      host.append(node('p', 'muted-note', "You can record your experiment here. Only the device that claimed this site can release or change it."));
-      return;
-    }
-    const releaseBtn = node('button', 'btn-ghost', spot.status === 'verified' ? "Unlock and choose a site again" : "Release this site and choose another observation point");
-    releaseBtn.type = 'button';
-    releaseBtn.addEventListener('click', () => void releaseMySpot(spot.status === 'verified'));
-    host.append(releaseBtn);
-  } else {
-    const lockedMsg = node('p', 'feedback-box', `${spot.holder_display} has reserved this site. You can still use it for comparison.`);
-    lockedMsg.dataset.tone = 'warn';
-    host.append(lockedMsg);
-  }
-}
-
 function renderClassRosterAndCompareOptions() {
   const spots = latestServerSnapshot?.spots || [];
-  $('claimed-counter').textContent = !latestServerSnapshot?.synced ? (latestServerSnapshot?.copy ? 'Saved' : 'Not verified') : `Claimed ${latestServerSnapshot?.claimed_count || 0} / ${spots.length || 6}`;
-  $('round-label').textContent = `Round ${latestServerSnapshot?.round_number || 1}`;
-
-  const ul = $('class-roster-list');
-  const oldFocus = ul.contains(document.activeElement) ? document.activeElement.dataset.spot : '';
-  ul.replaceChildren(...spots.map(spot => siteRow(spot,state.focusedSpotId,id=>{
-    state.focusedSpotId=id;
-    swanMap?.setSelectedSpot(id);
-    saveLocal();
-    renderSelectedSpotCard();
-  })));
-  if(oldFocus)ul.querySelector('[data-spot="'+oldFocus+'"]')?.focus({preventScroll:true});
-
-  // Populate cross-habitat comparison dropdown
   const mySpot = latestServerSnapshot?.my_claim || null;
+  renderPicker($('class-roster-list'),$('spot-action-card'),spots,mySpot,chooseSite);
   const compareSelect = $('hyp-compare-select');
   const prevVal = state.hypothesis.compare_spot_id || compareSelect.value;
   compareSelect.replaceChildren();
   for (const spot of spots) {
     if (mySpot && spot.id === mySpot.id) continue;
-    const peerNote = spot.pending && !spot.claimed ? ' — Not verified' : spot.claimed ? ` — claimed by ${spot.holder_display}, can be compared across groups!` : " — not yet claimed";
-    const opt = node('option', '', `${spot.code} ${spot.title.replace("(candidate)", '')} (${spot.zone_label.replace("(Candidate area)", '')})${peerNote}`);
+    const opt = node('option', '', `${spot.code} ${spot.title.replace("(candidate)", '')} (${spot.zone_label.replace("(Candidate area)", '')})`);
     opt.value = spot.id;
     compareSelect.append(opt);
   }
@@ -563,7 +492,7 @@ function renderClassRosterAndCompareOptions() {
 
   // Update hypothesis header banner
   if (mySpot) {
-    $('hyp-spot-banner').textContent = `Current site locked by this group: ${mySpot.code} \"${mySpot.title}\" (${mySpot.zone_label}) · Claim identity: ${mySpot.holder_display}`;
+    $('hyp-spot-banner').textContent = mySpot.code+' · '+mySpot.title;
     $('p4-lock-stamp').hidden = mySpot.status !== 'verified';
     $('handoff-summary-card').hidden = mySpot.status !== 'verified';
     if (mySpot.status === 'verified') {
@@ -571,7 +500,7 @@ function renderClassRosterAndCompareOptions() {
       $('handoff-summary-text').textContent = `Research question: ${state.hypothesis.question} | Predicted observation target: ${state.hypothesis.predicted_organisms || "To be added"}`;
     }
   } else {
-    $('hyp-spot-banner').textContent = "Choose an available site on the map first.";
+    $('hyp-spot-banner').textContent = 'Select a site on the map.';
     $('p4-lock-stamp').hidden = true;
     $('handoff-summary-card').hidden = true;
   }
@@ -588,16 +517,12 @@ function applyServerSnapshot(snapshot, {connectionLabel = ''} = {}) {
     me: snapshot.me || latestServerSnapshot?.me || {holder_id: myHolderId}
   };
 
-  // Only a confirmed change of this group's claim invalidates the sample.
-  // Offline snapshots and other groups' updates must leave the draft intact.
-  if (snapshot.synced || snapshot.copy) {
-    syncedSiteId = current;
-    if (previous && previous !== current) {
-      siteRevision++;
-      clearSiteNotes();
-    }
-    if (current && current !== previous) state.focusedSpotId = current;
+  syncedSiteId = current;
+  if (previous && previous !== current) {
+    siteRevision++;
+    switchSiteNotes(previous, current);
   }
+  state.focusedSpotId = current || '';
   if (state.stage === 5) showSampleSite();
 
   renderVoteBoard(snapshot.blind_votes);
@@ -605,70 +530,18 @@ function applyServerSnapshot(snapshot, {connectionLabel = ''} = {}) {
     selectedSpotId: state.focusedSpotId,
     connectionLabel
   });
-  renderSelectedSpotCard();
   renderClassRosterAndCompareOptions();
 }
 
 async function refreshWaterState() {
-  try {
-    const snap = await apiRequest('/api/water/state?variant=card');
-    if (snap.me) {
-      $('access-banner').hidden = !snap.me.requires_access_code;
-      if (snap.me.profile_name && !state.holderName) {
-        state.holderName = snap.me.profile_name;
-        $('holder-name-input').value = state.holderName;
-      }
-    }
-    applyServerSnapshot(snap);
-  } catch (error) {
-    setMapToast(error.message, 'warn');
-  }
+  applyServerSnapshot(sites.snapshot());
 }
-
-async function claimSpot(spotId) {
-  state.groupLabel = $('group-label-input').value.trim();
-  state.holderName = $('holder-name-input').value.trim();
-  if (!/^[1-6]$/.test(state.groupLabel)) {
-    setMapToast("Choose your group number above the map first.", 'warn');
-    $('group-label-input').focus();
-    return;
-  }
+function chooseSite(id) {
+  if(record.claim?.id===id)return;
+  applyServerSnapshot(sites.select(id));
   saveLocal();
-  try {
-    const result = await apiRequest('/api/water/spots/claim', {
-      method: 'POST',
-      body: {
-        spot_id: spotId,
-        group_label: state.groupLabel,
-        holder_name: state.holderName
-      }
-    });
-    state.focusedSpotId = spotId;
-    applyServerSnapshot(result);
-    const claimed = result.spots?.find(s => s.id === spotId);
-    setMapToast(`Successfully locked ${claimed?.code || spotId} \"${claimed?.title || ''}\" for this group!`, 'ok');
-  } catch (error) {
-    if (error.data?.spots) applyServerSnapshot(error.data);
-    setMapToast(error.message, 'warn');
-  }
 }
 
-async function releaseMySpot(reopen = false) {
-  if (!latestServerSnapshot?.my_claim?.can_manage) return;
-  try {
-    const result = await apiRequest('/api/water/spots/release', {
-      method: 'POST',
-      body: {reopen}
-    });
-    applyServerSnapshot(result);
-    setMapToast("Original sampling site released, now you can choose a free candidate site again on the map.", 'info');
-  } catch (error) {
-    if (error.data?.spots) applyServerSnapshot(error.data);
-    setMapToast(error.message, 'warn');
-  }
-}
-
-/* ==================== Export Markdown Report ==================== */
 function exportMarkdownSummary() {
   const mySpot = latestServerSnapshot?.my_claim;
   const lines = [
@@ -686,7 +559,7 @@ function exportMarkdownSummary() {
     `- Field guide viewed (${Object.keys(state.visitedMicrobes).length}/${MICROBES_GUIDE.length}): ${Object.keys(state.visitedMicrobes).map(id => MICROBES_GUIDE.find(m => m.id === id)?.name || id).join('、')}`,
     '',
     "## 3. HKUST-GZ Red Bird Plaza—Swan Creek sampling sites and field environment check",
-    `- Locked observation site: ${mySpot ? `${mySpot.code} ${mySpot.title} (${mySpot.zone_label})` : "Not yet locked"}`,
+    `- Selected site: ${mySpot ? `${mySpot.code} ${mySpot.title} (${mySpot.zone_label})` : "Not selected"}`,
     `- Compare with map guess: ${state.env.matches_map}`,
     `- Water color and silt: ${state.env.turbidity} | Light: ${state.env.light} | Water flow: ${state.env.flow} | Attached algae/moss: ${state.env.algae}`,
     state.env.field_note ? `- Additional field notes: ${state.env.field_note}` : '',
@@ -865,16 +738,9 @@ async function init() {
   renderQuestionCards('p3-quiz-host', PART3_QUIZ, 'p3Answers');
 
   // Part 4 wiring: Animated Swan Creek Map + Sync + Hypothesis
-  $('holder-name-input').value = state.holderName;
-  $('holder-name-input').addEventListener('input', e => { state.holderName = e.target.value; saveLocal(); });
 
   swanMap = createSwanRiverMap($('swan-river-map-host'), {
-    onSelectSpot(spotId) {
-      state.focusedSpotId = spotId;
-      saveLocal();
-      swanMap.setSelectedSpot(spotId);
-      renderSelectedSpotCard();
-    }
+    onSelectSpot: chooseSite
   });
 
   for (const pill of document.querySelectorAll('[data-zone-filter]')) {
@@ -945,23 +811,33 @@ async function init() {
     });
   };
   refreshPhotos();
-  clearSiteNotes = () => {
-    const fresh = defaultLocalState();
-    state.hypothesis = fresh.hypothesis;
-    state.env = fresh.env;
-    state.p4CoachReply = '';
-    state.photos = [];
+  // Keep photo previews in memory while switching. Avoid duplicating large files in storage.
+  const sitePhotos = new Map();
+  switchSiteNotes = (previous, current) => {
+    state.siteNotes ||= {};
+    state.siteNotes[previous] = {
+      hypothesis: state.hypothesis, env: state.env, p4CoachReply: state.p4CoachReply,
+      completed: [4, 5].filter(n => state.doneStages[n])
+    };
+    sitePhotos.set(previous, state.photos);
+    const next = state.siteNotes[current] || defaultLocalState();
+    state.hypothesis = next.hypothesis;
+    state.env = next.env;
+    state.p4CoachReply = next.p4CoachReply;
+    state.photos = sitePhotos.get(current) || [];
     for (const [id, key] of envBindings) $(id).value = state.env[key];
     for (const [id, key] of hypBindings) $(id).value = state.hypothesis[key];
-    $('p4-coach-reply').hidden = true;
-    $('p4-coach-reply').replaceChildren();
+    const bubble = $('p4-coach-reply');
+    bubble.hidden = !state.p4CoachReply;
+    if (state.p4CoachReply) bubble.replaceChildren(node('strong', '', "Dr. Pipette hypothesis coach feedback"), node('p', '', state.p4CoachReply));
+    else bubble.replaceChildren();
     $('p4-submit-status').textContent = '';
     $('field-photo-error').textContent = '';
     $('field-photo-input').value = '';
     refreshPhotos();
     for (const stage of [4, 5]) {
-      delete state.doneStages[stage];
-      document.querySelector(`.stage-tab[data-stage="${stage}"]`).dataset.done = 'false';
+      state.doneStages[stage] = !!next.completed?.includes(stage);
+      document.querySelector(`.stage-tab[data-stage="${stage}"]`).dataset.done = String(state.doneStages[stage]);
     }
     $('field-lab').dispatchEvent(new Event('lab-clear'));
     $('tab-sub-5').textContent="After sampling · upload and follow up";
@@ -1024,24 +900,21 @@ async function init() {
     const status = $('p4-submit-status');
     status.classList.remove('error');
     const site = latestServerSnapshot?.my_claim;
-    if (!site?.is_mine || !/^[1-6]$/.test($('group-label-input').value)) {
+    if (!site) {
       status.classList.add('error');
-      status.textContent = "Choose a group and make sure your group has a sampling site first.";
+      status.textContent = "Choose a sampling site first.";
       return;
     }
     const revision = siteRevision;
-    status.textContent = "Checking your group’s sampling site…";
+    status.textContent = "Saving…";
     try {
-      const snap = await apiRequest('/api/water/spots/verify', {
-        method: 'POST',
-        body: {spot_id: site.id, env: {...state.env}, hypothesis: {...state.hypothesis}}
-      });
+      const snap = sites.confirmPlan();
       if (revision !== siteRevision) return;
       applyServerSnapshot(snap);
       if (snap.my_claim?.id !== site.id || snap.my_claim.status !== 'verified') return;
       state.doneStages[4] = true;
       saveLocal();
-      status.textContent = "✅ This group's hypothesis is locked in.";
+      status.textContent = "✅ Your prediction is saved.";
     } catch (err) {
       if (revision !== siteRevision) return;
       if (err.data?.spots) applyServerSnapshot(err.data);
@@ -1066,7 +939,7 @@ async function init() {
   setStage(state.stage, {scroll: false});
   if(location.pathname==='/observe') $('workbench').scrollIntoView({block:'start'});
   await refreshWaterState();
-  void sync.start();
+
 }
 
 void init();

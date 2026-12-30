@@ -1,5 +1,5 @@
 import {fieldSteps,renderSteps,completed} from './field-steps.js?build=lab6';
-import {createSpotSync} from './spot-sync.js?build=map12';
+import {localSites} from './local-sites.js?build=paper1';
 import {dimensionReply, recoverClues} from './p1-progress.js?build=learn9';
 import {scenarioReply, recoverScenario, showShortAnswers, renderRiverGuide} from './p2-progress.js?build=talk8';
 import {designReply,designRequest} from './p4-progress.js?build=talk8';
@@ -11,7 +11,7 @@ import {$, node, download, readJSON, writeJSON, storedToken} from './en-experime
 
 import {WATER_TERMS, SAMPLE_INSPECTIONS, POND_SANDBOX_REGIMES} from './en-water-microbes-data.js?build=gzbi1';
 import {DIMENSION_LABELS, STARTER_DRILLS, REMEDIATION_DRILLS, CONCISE_MICROBES} from './en-water-guided-data.js?build=creek1';
-import {createSwanRiverMap,SWAN_RIVER_SPOTS,siteRow} from './en-water-river-map.js?build=creek1';
+import {createSwanRiverMap,SWAN_RIVER_SPOTS,renderPicker} from './field-map.js?build=paper1';
 
 const LEGACY_STORAGE_KEY = 'labmate.water_microscope_guided.v1';
 const STORAGE_PREFIX = 'labmate.water_microscope_guided.v2.student.';
@@ -78,7 +78,7 @@ const defaultState = () => ({
   openedSamples: false,
   groupLabel: '',
   holderName: '',
-  focusedSpotId: 'spot-2',
+  focusedSpotId: '',
   zoneFilter: '',
   env: {
     turbidity: "Slightly yellow-green with fine debris",
@@ -190,10 +190,7 @@ const roundSuffix=lessonRound==='class'?'':'.'+lessonRound;
 const classKey='labmate.owner.'+variant+roundSuffix;
 const record=readJSON(classKey)||{};
 const cachedSite=record.claim?.id;
-const sync=createSpotSync({
-  spots:SWAN_RIVER_SPOTS, state, record, classKey,
-  onUpdate:applySnapshot, notify:setMapToast
-});
+const sites=localSites(SWAN_RIVER_SPOTS,record,classKey);
 const ensureStudent=async()=>({profile:{id:'personal',name:"Me",group:''}});
 function logoutStudent(){}
 function markExperimentVisited(){}
@@ -211,7 +208,7 @@ async function apiRequest(path,{body={}}={}){
   if (path === '/api/water/coach' || path === '/api/water/identify') {
     return askClassroom(path,body);
   }
-  return sync.request(path,body);
+  return sites.request(path,body);
 }
 function renderChatLog(containerId, messages = []) {
   const host = $(containerId);
@@ -305,7 +302,7 @@ function updateStageTabsUI() {
   $('tab-sub-1').textContent = doneMap[1] ? "✓ Three aspects and quiz completed" : "In progress · blind vote reasoning";
   $('tab-sub-2').textContent = lockMap[2] ? "Unlocks after step 1" : doneMap[2] ? "✓ Bioindicator completed" : "Unlocked · Scenario reasoning";
   $('tab-sub-3').textContent = lockMap[3] ? "After Step 2" : "2 photos · 2 videos";
-  $('tab-sub-4').textContent = lockMap[4] ? "Unlocks after step 3" : doneMap[4] ? "✓ Departure plan locked" : "Unlocked · Site claim and guess";
+  $('tab-sub-4').textContent = lockMap[4] ? "Unlocks after step 3" : doneMap[4] ? "✓ Plan ready" : "Unlocked · Choose a site and predict";
 
   for (const tab of document.querySelectorAll('.stage-tab')) {
     const tNum = Number(tab.dataset.stage);
@@ -817,14 +814,13 @@ function renderPart4DesignProgress() {
     if (cue) cue.textContent = picked ? "✓ Selected as target" : "+ Add to dialogue";
   }
 
-  $('p4-locked-hint').hidden = !!myClaim;
   $('p4-design-section').hidden = !myClaim;
 
   if (!myClaim) {
     setFocusState($('spot-action-card'), 'focus');
     $('p4-guide-bar').dataset.complete = 'false';
     $('p4-guide-kicker').textContent = "Start here · 1/3";
-    $('p4-guide-text').textContent = !latestSnapshot?.synced ? 'Choose a group. If the map stays offline, book on a connected computer and enter its map code.' : "Choose your group, then select a numbered site on the map or in the list. Check availability before you claim it.";
+    $('p4-guide-text').textContent = 'Tap a number or a site name to choose it. Tap another to switch.';
     $('p4-step-pill-1').dataset.state = 'active';
     $('p4-step-pill-2').dataset.state = 'locked';
     $('p4-step-pill-3').dataset.state = 'locked';
@@ -883,17 +879,13 @@ function buildProtocolData() {
   if (!isLocked) return null;
 
   const spots = latestSnapshot?.spots || [];
-  const compareSpot = spots.find(s => s.id !== myClaim.id && s.zone !== myClaim.zone && s.claimed)
-    || spots.find(s => s.id !== myClaim.id && s.zone !== myClaim.zone)
+  const compareSpot = spots.find(s => s.id !== myClaim.id && s.zone !== myClaim.zone)
     || spots.find(s => s.id !== myClaim.id)
     || null;
 
-  const groupIdentity = [state.groupLabel, state.holderName].filter(Boolean).join(' · ') || "Group bench";
+  const groupIdentity = 'Our group';
   const spotCleanTitle = myClaim.title.replace("(candidate)", '');
-  const compareDesc = compareSpot
-    ? `${compareSpot.code}「${compareSpot.title.replace("(candidate)", '')}」${compareSpot.claimed ? `(can exchange data with ${compareSpot.holder_display})` : "(cross-habitat control site)"}`
-    : "Experimental groups in adjacent flow speed or light zones";
-
+  const compareDesc = compareSpot ? compareSpot.code+' · '+compareSpot.title : '';
   const steps = fieldSteps(myClaim,groupIdentity,targetStr,english);
 
   return {
@@ -932,70 +924,20 @@ function renderExperimentProtocol({scrollIntoView = false} = {}) {
 }
 
 function renderSpotInspectorAndRoster() {
-  const spots = latestSnapshot?.spots || [];
-  const spot = spots.find(s => s.id === state.focusedSpotId) || spots[0];
-  const host = $('spot-action-card');
-  host.replaceChildren();
-
-  if (spot) {
-    const chip = node('span', 'spot-zone-chip', spot.zone_label);
-    chip.dataset.zone = spot.zone;
-    host.append(
-      chip,
-      node('h3', '', `${spot.code} · ${spot.title}`),
-      node('p', 'muted-small', `${spot.landmark}`),
-      node('p', '', spot.map_prediction),
-      node('p', 'creek-tip', spot.sampling_tip)
-    );
-    const ours = latestSnapshot?.my_claim;
-    if (spot.pending && !spot.claimed) {
-      host.append(node('p','muted-small','Availability unknown. Reconnect or use the booking desk on a connected computer.'));
-    } else if (!spot.claimed && ours && !ours.can_manage) {
-      host.append(node('p','muted-small',english ? 'Use the original device to change your site.' : '如需换点，请在原认领设备操作。'));
-    } else if (!spot.claimed) {
-      const btn = node('button', 'btn-primary', ours ? `Switch to ${spot.code}` : `Claim ${spot.code}`);
-      btn.type = 'button';
-      btn.addEventListener('click', () => void claimSpot(spot.id));
-      host.append(btn);
-    } else if (spot.is_mine) {
-      host.append(node('p', 'badge-pill', `Reserved for ${spot.holder_display}`));
-      const rel = node('button', 'btn-ghost', "Release our site");
-      rel.type = 'button';
-      rel.addEventListener('click', () => void releaseSpot(spot.status === 'verified'));
-      if (spot.can_manage) host.append(rel);
-    } else {
-      const warn = node('p', 'feedback-box', `${spot.holder_display} has reserved this site. Choose another site.`);
-      warn.dataset.tone = 'warn';
-      host.append(warn);
-    }
-  }
-
-  $('claimed-counter').textContent = !latestSnapshot?.synced ? (latestSnapshot?.copy ? 'Saved' : 'Not verified') : `Claimed ${latestSnapshot?.claimed_count || 0} / ${spots.length || 6}`;
-  $('round-label').textContent = `Round ${latestSnapshot?.round_number || 1}`;
-
-  const ul = $('class-roster-list');
-  const oldFocus = ul.contains(document.activeElement) ? document.activeElement.dataset.spot : '';
-  ul.replaceChildren(...spots.map(spot => siteRow(spot,state.focusedSpotId,id=>{
-    state.focusedSpotId=id;
-    swanMap?.setSelectedSpot(id);
-    saveLocal();
-    renderSpotInspectorAndRoster();
-  })));
-  if(oldFocus)ul.querySelector('[data-spot="'+oldFocus+'"]')?.focus({preventScroll:true});
-
-  const myClaim = latestSnapshot?.my_claim || null;
-  if (myClaim) {
-    $('mission-spot-line').textContent = `This group locked sampling site: ${myClaim.code} \"${myClaim.title.replace("(candidate)", '')}\" (${myClaim.holder_display})`;
+  const myClaim=latestSnapshot?.my_claim;
+  renderPicker($('class-roster-list'),$('spot-action-card'),SWAN_RIVER_SPOTS,myClaim,chooseSite);
+  if(myClaim) {
+    $('mission-spot-line').textContent=myClaim.code+' · '+myClaim.title;
     $('p4-lock-stamp').hidden = myClaim.status !== 'verified';
     if (!state.p4History.length) {
       state.p4History = [{
         role: 'assistant',
-        content: `Locked ${myClaim.code} \"${myClaim.title.replace("(candidate)", '')}\" (${myClaim.zone_label.replace("(Candidate area)", '')})! Considering the microenvironment here, which one or two organisms do you most hope to find under the microscope?`
+        content: myClaim.code+' · '+myClaim.title+'. '+myClaim.map_prediction+' What would you look for under the microscope?'
       }];
       renderChatLog('p4-chat-log', state.p4History);
     }
   } else {
-    $('mission-spot-line').textContent = "Choose a site on the map to start your field notes.";
+    $('mission-spot-line').textContent = '';
     $('p4-lock-stamp').hidden = true;
   }
 
@@ -1004,8 +946,9 @@ function renderSpotInspectorAndRoster() {
 
 function applySnapshot(snapshot) {
   if (!snapshot || !Array.isArray(snapshot.spots)) return;
-  if (snapshot.synced || snapshot.copy) {
+  {
     const nextId = snapshot.my_claim?.id || '';
+    state.focusedSpotId=nextId;
     const oldId = state.designSite ?? latestSnapshot?.my_claim?.id ?? cachedSite ?? '';
     if (oldId && nextId===oldId && state.designClaim && state.designClaim!==snapshot.my_claim.reservation) {
       // A different reservation of the same physical site is a new experiment.
@@ -1030,92 +973,34 @@ function applySnapshot(snapshot) {
 }
 
 async function refreshState() {
-  try {
-    const snap = await apiRequest('/api/water/state?variant=guided');
-    if (snap.me) {
-      $('access-banner').hidden = !snap.me.requires_access_code;
-      if (snap.me.profile_name && !state.holderName) {
-        state.holderName = snap.me.profile_name;
-        $('holder-name-input').value = state.holderName;
-      }
-      if (snap.me.profile_group && !state.groupLabel) {
-        state.groupLabel = snap.me.profile_group;
-        $('group-label-input').value = state.groupLabel;
-      }
-    }
-    applySnapshot(snap);
-    return snap;
-  } catch {
-    $('sse-status-pill').dataset.sync = 'polling';
-    return null;
-  }
-}
-
-function mayLeaveSite() {
-  if (!document.querySelector('.fl-frames img,.fl-log p')) return true;
-  return window.confirm(english
-    ? 'Switching sites opens a separate workspace. Export any notes you want to keep first. Continue?'
-    : '换点将切换到另一份记录。请先导出需要保留的问答。继续换点吗？');
+  const snap=sites.snapshot();
+  applySnapshot(snap);
+  return snap;
 }
 
 function switchDesign(nextId,oldId) {
   if (oldId === nextId) return;
   state.siteDrafts ||= {};
-  if (oldId) state.siteDrafts[(state.designGroup||state.groupLabel)+'/'+oldId] = {history: state.p4History, slots: state.designSlots, env: state.env};
-  const draft = state.siteDrafts[state.groupLabel+'/'+nextId];
+  if (oldId) state.siteDrafts[oldId] = {history: state.p4History, slots: state.designSlots, env: state.env, checks: state.protocolChecks, generated:state.protocolGenerated, text:$('p4-chat-input').value};
+  const draft = state.siteDrafts[nextId] || state.siteDrafts[state.groupLabel+'/'+nextId];
   const fresh = defaultState();
   state.p4History = draft ? [...draft.history] : [];
   state.designSlots = draft ? {...draft.slots} : fresh.designSlots;
   state.env = draft ? {...draft.env} : fresh.env;
   for (const key of ['turbidity','light','algae']) $('env-'+key+'-select').value = state.env[key];
-  state.protocolGenerated = false;
-  state.protocolChecks = {};
+  state.protocolGenerated = !!draft?.generated;
+  state.protocolChecks = {...draft?.checks};
   if (state.doneStages) delete state.doneStages[5];
-  $('p4-chat-input').value = '';
+  $('p4-chat-input').value = draft?.text || '';
   $('p4-submit-status').textContent = '';
   $('field-lab').dispatchEvent(new Event('lab-clear'));
   renderChatLog('p4-chat-log', state.p4History);
   syncMissionInputsFromSlots();
 }
 
-async function claimSpot(spotId) {
-  if (latestSnapshot?.my_claim && !mayLeaveSite()) return;
-  state.groupLabel = $('group-label-input').value.trim();
-  state.holderName = $('holder-name-input').value.trim();
-  if (!state.groupLabel) {
-    setMapToast(english ? 'Choose your group first.' : '请先在地图上方选择本组组号。', 'warn');
-    $('group-label-input').focus();
-    return;
-  }
-  saveLocal();
-  try {
-    const res = await apiRequest('/api/water/spots/claim', {
-      method: 'POST',
-      body: {spot_id: spotId, group_label: state.groupLabel, holder_name: state.holderName}
-    });
-    state.focusedSpotId = spotId;
-    const sp = res.my_claim;
-    applySnapshot(res);
-    setMapToast(`Claimed ${sp?.code || spotId}! The experiment design dialogue below is now open ↓`, 'ok');
-    $('p4-design-section')?.scrollIntoView({behavior: 'smooth', block: 'center'});
-    $('p4-chat-input')?.focus();
-  } catch (err) {
-    if (err.status === 401) $('access-banner').hidden = false;
-    if (err.data?.spots) applySnapshot(err.data);
-    setMapToast(err.message, 'warn');
-  }
-}
-
-async function releaseSpot(reopen = false) {
-  if (!mayLeaveSite()) return;
-  try {
-    const res = await apiRequest('/api/water/spots/release', {method: 'POST', body: {reopen}});
-    applySnapshot(res);
-    setMapToast(english ? 'Site released. You can now choose another site.' : '已释放点位，可在地图上重新认领其他空闲点位。','info');
-  } catch (err) {
-    if (err.data?.spots) applySnapshot(err.data);
-    setMapToast(err.message, 'warn');
-  }
+function chooseSite(id) {
+  if(record.claim?.id===id)return;
+  applySnapshot(sites.select(id));
 }
 
 function exportGuidedMarkdown() {
@@ -1125,7 +1010,7 @@ function exportGuidedMarkdown() {
     "# Campus water microscopic ecology observation × microscope water quality testing · Complete experiment execution plan for this group",
     '',
     `- **Experiment group and members**: ${[state.groupLabel, state.holderName].filter(Boolean).join(' · ') || "Not filled"}`,
-    `- **Claimed sampling site**: ${mySpot ? `${mySpot.code} · ${mySpot.title} (${mySpot.landmark})` : "Not yet claimed"}`,
+    `- **Sampling site**: ${mySpot ? `${mySpot.code} · ${mySpot.title} (${mySpot.landmark})` : "Not yet selected"}`,
     `- **On-site environment reference**: ${state.env.turbidity} | ${state.env.light} | ${state.env.algae}`,
     plan ? `- **Recommended cross-habitat comparison sites**: ${plan.compareDesc}` : '',
     '',
@@ -1152,21 +1037,19 @@ function exportGuidedMarkdown() {
 async function resetCurrentStudentRecord() {
   if (!studentProfile?.id) return;
   const ok = window.confirm(english
-    ? 'Clear the answers and progress on this device? Your group keeps its site. Release it separately on the map.'
-    : '清空本机问答和学习进度？本组的采样点将保留。如需释放，请在地图上单独操作。');
+    ? 'Clear answers, progress and the selected site on this device?'
+    : '清空本机问答、选点和学习进度？');
   if (!ok) return;
   try {
     const snap = await apiRequest('/api/water/progress', {
       method: 'POST',
-      body: {variant: 'guided', reset: true, release_spot: false}
+      body: {variant: 'guided', reset: true}
     });
     try { localStorage.removeItem(activeStorageKey); } catch {}
     hydrateStudentState(null);
     state.holderName = studentProfile.name || '';
-    state.groupLabel = snap.my_claim ? $('group-label-input').value : '';
+    state.groupLabel = '';
     state.designSite = snap.my_claim?.id || '';
-    $('group-label-input').value = state.groupLabel;
-    $('holder-name-input').value = state.holderName;
     syncMissionInputsFromSlots();
     renderLens();
     renderPart1();
@@ -1509,17 +1392,9 @@ async function init() {
     }
   });
 
-  $('group-label-input').value = state.groupLabel;
-  $('holder-name-input').value = state.holderName;
-  $('holder-name-input').addEventListener('input', e => { state.holderName = e.target.value; saveLocal(); });
 
   swanMap = createSwanRiverMap($('swan-river-map-host'), {
-    onSelectSpot(spotId) {
-      state.focusedSpotId = spotId;
-      saveLocal();
-      swanMap.setSelectedSpot(spotId);
-      renderSpotInspectorAndRoster();
-    }
+    onSelectSpot: chooseSite
   });
 
   for (const pill of document.querySelectorAll('[data-zone-filter]')) {
@@ -1654,17 +1529,7 @@ async function init() {
     state.designSlots = {target_organisms: target, prediction: pred, reasoning: reason};
     saveLocal();
     try {
-      const snap = await apiRequest('/api/water/spots/verify', {
-        method: 'POST',
-        body: {
-          env: state.env,
-          hypothesis: {
-            question: `At the selected sampling site, observe  [${target}] : predict ${pred}`,
-            predicted_organisms: target,
-            reasoning: reason
-          }
-        }
-      });
+      const snap = sites.confirmPlan();
       state.protocolGenerated = true;
       saveLocal();
       applySnapshot(snap);
@@ -1676,34 +1541,6 @@ async function init() {
       if (err.status === 401) $('access-banner').hidden = false;
       status.classList.add('error');
       status.textContent = err.message;
-    }
-  });
-
-  $('teacher-unlock-one-btn').addEventListener('click', async () => {
-    try {
-      const snap = await apiRequest('/api/water/teacher/reset', {
-        method: 'POST',
-        teacherToken: $('teacher-code-input').value.trim(),
-        body: {action: 'unlock_spot', spot_id: $('teacher-unlock-select').value}
-      });
-      applySnapshot(snap);
-      $('teacher-manage-status').textContent = "Site released.";
-    } catch (err) {
-      $('teacher-manage-status').textContent = err.message;
-    }
-  });
-
-  $('teacher-reset-all-btn').addEventListener('click', async () => {
-    try {
-      const snap = await apiRequest('/api/water/teacher/reset', {
-        method: 'POST',
-        teacherToken: $('teacher-code-input').value.trim(),
-        body: {action: 'reset_classroom'}
-      });
-      applySnapshot(snap);
-      $('teacher-manage-status').textContent = `Round ${snap.round_number} new class classroom started.`;
-    } catch (err) {
-      $('teacher-manage-status').textContent = err.message;
     }
   });
 
@@ -1725,7 +1562,7 @@ async function init() {
 
   if (initialSnap) applySnapshot(initialSnap);
   await refreshState();
-  void sync.start();
+
 }
 
 void init();
