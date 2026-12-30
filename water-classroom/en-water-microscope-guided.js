@@ -10,8 +10,8 @@ import {mountSamples, mountLab} from './en-field.js?build=talk8';
 import {$, node, download, readJSON, writeJSON, storedToken} from './en-experiment-ui.js?build=gzbi1';
 
 import {WATER_TERMS, SAMPLE_INSPECTIONS, POND_SANDBOX_REGIMES} from './en-water-microbes-data.js?build=gzbi1';
-import {DIMENSION_LABELS, STARTER_DRILLS, REMEDIATION_DRILLS, CONCISE_MICROBES} from './en-water-guided-data.js?build=gzbi1';
-import {createSwanRiverMap} from './en-water-river-map.js?build=map12';
+import {DIMENSION_LABELS, STARTER_DRILLS, REMEDIATION_DRILLS, CONCISE_MICROBES} from './en-water-guided-data.js?build=creek1';
+import {createSwanRiverMap,SWAN_RIVER_SPOTS,siteRow} from './en-water-river-map.js?build=creek1';
 
 const LEGACY_STORAGE_KEY = 'labmate.water_microscope_guided.v1';
 const STORAGE_PREFIX = 'labmate.water_microscope_guided.v2.student.';
@@ -182,68 +182,6 @@ function svgEl(tag, attrs = {}) {
   return item;
 }
 
-const SWAN_RIVER_SPOTS = [
-  {
-    id: 'spot-1',
-    code: "Site 1",
-    title: "Upstream of the river channel (candidate)",
-    zone: 'sediment',
-    zone_label: "More mud/sediment (candidate area)",
-    landmark: "Slow-flow bank upstream on the south side of the library",
-    map_prediction: "Slow-flow bank or shore near the library side, possibly with sediment deposition.",
-    sampling_tip: "Suggest observing the substrate color at the slow-flow bank; you can draw water from the layer just above the surface sediment, being careful not to suck in too much coarse sand and jam the coverslip."
-  },
-  {
-    id: 'spot-2',
-    code: "Site 2",
-    title: "Slow-flow area under the connecting bridge (candidate)",
-    zone: 'algae',
-    zone_label: "More attached algae/moss (candidate area)",
-    landmark: "Damp stone surfaces and bank under the first connecting bridge",
-    map_prediction: "Under the bridge, light is weaker and flow is slower; stones or banks may have more attached algae/moss.",
-    sampling_tip: "Suggest checking whether stones or revetment surfaces under the bridge have green fuzzy/slippery attachments; use a dropper close to the attachment surface to collect water samples."
-  },
-  {
-    id: 'spot-3',
-    code: "Site 3",
-    title: "Mid-channel bend bank (candidate)",
-    zone: 'sediment',
-    zone_label: "More mud/sediment (candidate area)",
-    landmark: "Inner side of the river bend south of the second connecting bridge",
-    map_prediction: "At the mid-channel bend, flow slows down; the inner bank or bottom may have more mud/sediment.",
-    sampling_tip: "The inner side of the bend often accumulates fallen leaves and fine mud; drawing water from the edge of debris makes it easier to observe benthic or bacteria-eating microorganisms."
-  },
-  {
-    id: 'spot-4',
-    code: "Site 4",
-    title: "Downstream in front of the administration building (candidate)",
-    zone: 'clear',
-    zone_label: "Relatively clear water area (candidate area)",
-    landmark: "Open downstream river surface north of the administration building",
-    map_prediction: "Downstream reach near the administration building, with a broader river surface and better flow, relatively clear water.",
-    sampling_tip: "Observe whether the underwater riverbed is clearly visible; open clear-water areas may have lower organism density, so prepare an extra near-shore surface water sample for comparison."
-  },
-  {
-    id: 'spot-5',
-    code: "Site 5",
-    title: "Red Bird Plaza circular water area (candidate)",
-    zone: 'clear',
-    zone_label: "Relatively clear water area (candidate area)",
-    landmark: "Inner circulating waterscape around the Red Bird sculpture",
-    map_prediction: "The circular water area around the Red Bird sculpture has circulating flow and is relatively clear, suitable for observing water quality and aquatic organisms.",
-    sampling_tip: "The artificial circulating waterscape has different conditions from the natural Swan River water body, making it very suitable for cross-habitat comparison with upstream river sites!"
-  },
-  {
-    id: 'spot-6',
-    code: "Site 6",
-    title: "Shallow water area outside Red Bird Plaza (candidate)",
-    zone: 'algae',
-    zone_label: "More attached algae/moss (candidate area)",
-    landmark: "Outer shallow water step zone on the southeast side of Red Bird Plaza",
-    map_prediction: "The shallow water zone outside the plaza has shallower depth and sufficient light, possibly with more attached algae/moss (such as on stones and step edges).",
-    sampling_tip: "Warm shallow steps beside sunny water heat up quickly. Watch for thread-like or sheet-like algae on cracks and edges."
-  }
-];
 
 const english = document.documentElement.lang.startsWith('en');
 const variant='guided';
@@ -836,7 +774,7 @@ function renderSamples() {
   $('p3-next-stage-btn').disabled=!state.openedSamples;
 }
 
-/* ==================== PART 4: Multi-Machine Swan River Map + Guided Design ==================== */
+/* ==================== PART 4: Multi-Machine Swan Creek Map + Guided Design ==================== */
 let latestSnapshot = null;
 let sseSource = null;
 let pollTimer = null;
@@ -886,7 +824,7 @@ function renderPart4DesignProgress() {
     setFocusState($('spot-action-card'), 'focus');
     $('p4-guide-bar').dataset.complete = 'false';
     $('p4-guide-kicker').textContent = "Start here · 1/3";
-    $('p4-guide-text').textContent = !latestSnapshot?.synced ? 'Choose a group. If the map stays offline, book on a connected computer and enter its map code.' : "Click a green empty site on the Swan River map below, then click the claim button to lock it for your group. After claiming, the experiment design dialogue opens automatically.";
+    $('p4-guide-text').textContent = !latestSnapshot?.synced ? 'Choose a group. If the map stays offline, book on a connected computer and enter its map code.' : "Choose your group, then select a numbered site on the map or in the list. Check availability before you claim it.";
     $('p4-step-pill-1').dataset.state = 'active';
     $('p4-step-pill-2').dataset.state = 'locked';
     $('p4-step-pill-3').dataset.state = 'locked';
@@ -1005,8 +943,9 @@ function renderSpotInspectorAndRoster() {
     host.append(
       chip,
       node('h3', '', `${spot.code} · ${spot.title}`),
-      node('p', 'muted-small', `Landmark: ${spot.landmark}`),
-      node('p', '', spot.map_prediction)
+      node('p', 'muted-small', `${spot.landmark}`),
+      node('p', '', spot.map_prediction),
+      node('p', 'creek-tip', spot.sampling_tip)
     );
     const ours = latestSnapshot?.my_claim;
     if (spot.pending && !spot.claimed) {
@@ -1014,42 +953,35 @@ function renderSpotInspectorAndRoster() {
     } else if (!spot.claimed && ours && !ours.can_manage) {
       host.append(node('p','muted-small',english ? 'Use the original device to change your site.' : '如需换点，请在原认领设备操作。'));
     } else if (!spot.claimed) {
-      const btn = node('button', 'btn-primary', ours ? `Move to ${spot.code} and release previous site` : `Claim ${spot.code} for this group`);
+      const btn = node('button', 'btn-primary', ours ? `Switch to ${spot.code}` : `Claim ${spot.code}`);
       btn.type = 'button';
       btn.addEventListener('click', () => void claimSpot(spot.id));
       host.append(btn);
     } else if (spot.is_mine) {
-      host.append(node('p', 'badge-pill', `Claimed by this group · ${spot.holder_display}`));
+      host.append(node('p', 'badge-pill', `Reserved for ${spot.holder_display}`));
       const rel = node('button', 'btn-ghost', "Release our site");
       rel.type = 'button';
       rel.addEventListener('click', () => void releaseSpot(spot.status === 'verified'));
       if (spot.can_manage) host.append(rel);
     } else {
-      const warn = node('p', 'feedback-box', `Already claimed by ${spot.holder_display}, cannot be chosen again.`);
+      const warn = node('p', 'feedback-box', `${spot.holder_display} has reserved this site. Choose another site.`);
       warn.dataset.tone = 'warn';
       host.append(warn);
     }
   }
 
   $('claimed-counter').textContent = !latestSnapshot?.synced ? (latestSnapshot?.copy ? 'Saved' : 'Not verified') : `Claimed ${latestSnapshot?.claimed_count || 0} / ${spots.length || 6}`;
-  $('round-label').textContent = `Round ${latestSnapshot?.round_number || 1} classroom sampling`;
+  $('round-label').textContent = `Round ${latestSnapshot?.round_number || 1}`;
 
   const ul = $('class-roster-list');
-  ul.replaceChildren();
-  for (const s of spots) {
-    const li = node('li', 'roster-row');
-    li.dataset.state = s.pending && !s.claimed ? 'unknown' : !s.claimed ? 'free' : s.is_mine ? 'mine' : 'taken';
-    li.append(
-      node('span', '', `${s.code} ${s.title.replace("(candidate)", '')}`),
-      node('span', 'roster-owner', s.pending && !s.claimed ? 'Not verified' : !s.claimed ? "Available" : s.is_mine ? `This group · ${s.holder_display}` : `Locked · ${s.holder_display}`)
-    );
-    li.addEventListener('click', () => {
-      state.focusedSpotId = s.id;
-      swanMap?.setSelectedSpot(s.id);
-      renderSpotInspectorAndRoster();
-    });
-    ul.append(li);
-  }
+  const oldFocus = ul.contains(document.activeElement) ? document.activeElement.dataset.spot : '';
+  ul.replaceChildren(...spots.map(spot => siteRow(spot,state.focusedSpotId,id=>{
+    state.focusedSpotId=id;
+    swanMap?.setSelectedSpot(id);
+    saveLocal();
+    renderSpotInspectorAndRoster();
+  })));
+  if(oldFocus)ul.querySelector('[data-spot="'+oldFocus+'"]')?.focus({preventScroll:true});
 
   const myClaim = latestSnapshot?.my_claim || null;
   if (myClaim) {
@@ -1063,7 +995,7 @@ function renderSpotInspectorAndRoster() {
       renderChatLog('p4-chat-log', state.p4History);
     }
   } else {
-    $('mission-spot-line').textContent = "Sampling site: Please first click a green available site on the Swan River map above to claim";
+    $('mission-spot-line').textContent = "Choose a site on the map to start your field notes.";
     $('p4-lock-stamp').hidden = true;
   }
 
@@ -1214,7 +1146,7 @@ function exportGuidedMarkdown() {
     }
   }
 
-  download(lines.join('\n'), `Swan River microscope complete experiment plan_${state.holderName || "This group"}.md`, 'text/markdown;charset=utf-8');
+  download(lines.join('\n'), `Swan Creek microscope complete experiment plan_${state.holderName || "This group"}.md`, 'text/markdown;charset=utf-8');
 }
 
 async function resetCurrentStudentRecord() {

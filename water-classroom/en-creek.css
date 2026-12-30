@@ -1,0 +1,104 @@
+/* The guide uses the colours of the printed HKUST(GZ) field map. */
+[data-panel="4"] {
+  --creek-ink: #0c3346;
+  --creek-silt: #88451e;
+  --creek-green: #1f6b37;
+  --creek-blue: #05659c;
+}
+[data-panel="4"] :is(.map-workspace-grid,.map-main-col,.map-side-col,.identity-fields,.sync-indicator-box,.form-field,.roster-card,.roster-list,.creek-row) {
+  min-width:0;
+  overflow-wrap:normal;
+  word-break:normal;
+}
+[data-panel="4"] .identity-strip {align-items:center;gap:12px 22px}
+[data-panel="4"] .identity-fields {flex:1 1 385px}
+[data-panel="4"] .identity-fields .compact {flex:1 1 150px; min-width:0}
+[data-panel="4"] .identity-fields :is(select,input) {width:100%;min-width:0;min-height:44px}
+[data-panel="4"] .sync-indicator-box {flex:1 1 380px;text-align:right}
+[data-panel="4"] .map-workspace-grid {display:grid;grid-template-columns:minmax(0,1.8fr) minmax(318px,1fr);align-items:start;gap:18px}
+[data-panel="4"] .zone-filter-bar {
+  display:grid;grid-template-columns:auto auto auto auto;gap:6px;margin:0 0 10px;
+}
+[data-zone="sediment"],[data-zone-filter="sediment"] {--zone:var(--creek-silt)}
+[data-zone="algae"],[data-zone-filter="algae"] {--zone:var(--creek-green)}
+[data-zone="clear"],[data-zone-filter="clear"] {--zone:var(--creek-blue)}
+[data-panel="4"] .zone-pill {
+  display:flex;justify-content:center;align-items:center;gap:6px;min-height:44px;padding:6px 8px;
+  border-radius:8px;border:1px solid #cbd7d9;background:white;color:var(--creek-ink);
+  font:650 14px/1.25 system-ui,sans-serif;text-wrap:balance;letter-spacing:normal;
+}
+.zone-pill:not([data-zone-filter=""])::before {
+  content:"";background:var(--zone);flex:none;width:10px;height:10px;border-radius:50%;
+}
+[data-panel="4"] .zone-pill[aria-pressed="true"] {background:var(--zone,var(--creek-ink));border-color:transparent;color:white}
+.zone-pill[aria-pressed="true"]::before {box-shadow:0 0 0 1.5px white}
+.creek-frame {position:relative;isolation:isolate;width:100%;aspect-ratio:1080/1086;overflow:hidden;border-radius:12px;background:#e7f0e9}
+.creek-frame .creek-art,.creek-frame .creek-flow {
+  position:absolute;display:block;inset:0 auto auto 0;width:134.166667%;max-width:none;height:100%;pointer-events:none;
+}
+.creek-frame .creek-flow {opacity:.52}
+.creek-overlay {position:absolute;inset:0;display:block;width:100%;height:100%;user-select:none;touch-action:manipulation;letter-spacing:normal}
+.creek-pin {cursor:pointer;transition:opacity .18s}
+.creek-pin:focus-visible {outline:4px solid #fff;outline-offset:3px}
+.creek-pin:focus-visible,.creek-pin:hover {opacity:1;filter:drop-shadow(0 3px 5px #0c334666)}
+.creek-note {border-left:3px solid #a75c32;font-size:14px;line-height:1.45;color:#65412c;margin:10px 0 0;padding:9px 12px;background:#fbf4ec;border-radius:0 7px 7px 0}
+#map-action-toast:empty {display:none}
+#map-action-toast:not(:empty){margin-top:10px}
+.map-side-col {grid-template-columns:minmax(0,1fr);gap:0;align-content:start}
+.map-side-col .creek-heading,.map-side-col .roster-head {
+  display:flex;min-height:44px;align-items:center;gap:6px;flex-wrap:wrap;color:white;
+  border-radius:10px 10px 0 0;background:var(--creek-ink);margin:0;padding:10px 15px;
+}
+.map-side-col .roster-head h3,.map-side-col h3.creek-heading {font:700 17px/1.26 system-ui,sans-serif;color:white;letter-spacing:0}
+.map-side-col .roster-head h3{margin:0}
+.map-side-col #spot-action-card {border:1px solid #cbd9dc;border-top:0;box-shadow:none;border-radius:0 0 10px 10px;gap:9px;margin:0 0 14px;padding:15px;scroll-margin-block:16px}
+.map-side-col #spot-action-card :is(h3,p){margin:0;line-height:1.38;color:var(--creek-ink)}
+.map-side-col #spot-action-card h3{font-size:19px;line-height:1.26}
+.map-side-col #spot-action-card .muted-small{color:#4c636b;font-size:14px}
+.map-side-col #spot-action-card .spot-zone-chip {justify-self:start;color:var(--zone);font-size:13px;line-height:1.6}
+.map-side-col #spot-action-card button {min-height:44px;white-space:normal;max-width:100%}
+.map-side-col .subcard.roster-card {padding:0;overflow:hidden;border:1px solid #cbd9dc}
+.map-side-col .roster-head {border-radius:0;justify-content:space-between}
+#claimed-counter{color:white;background:#ffffff21;border:none;font-size:13px;white-space:nowrap}
+.map-side-col .roster-list {display:block;margin:0;padding:2px 10px}
+.creek-row {margin:0}
+.creek-row+.creek-row {border-top:1px solid #dae3e5}
+.creek-row-pick {
+  width:100%;display:grid;grid-template-columns:25px minmax(0,1fr) max-content;gap:9px;
+  padding:11px 4px;align-items:center;text-align:left;font:600 14px/1.32 system-ui,sans-serif;
+  color:var(--creek-ink);background:white;border:0;border-radius:6px;min-height:48px
+}
+.creek-row-pick[aria-pressed="true"],.creek-row-pick:hover {background:#edf4f5}
+.creek-num{display:grid;place-items:center;width:25px;height:25px;background:var(--zone);color:white;font-size:14px;border-radius:50%}
+.creek-owner{font-weight:550;font-size:13px;color:#435863;white-space:nowrap}
+.creek-row-pick[data-state="free"] .creek-owner{color:var(--creek-green)}
+.creek-row-pick[data-state="mine"] .creek-owner{color:var(--creek-blue);font-weight:750}
+.map-side-col .teacher-unlock-drawer {margin:0;padding:10px 14px;font-size:14px}
+.map-side-col .teacher-unlock-drawer :is(input,select){max-width:100%;min-width:0}
+@media(max-width:1140px){
+  [data-panel="4"] .zone-pill {font-size:13px;padding-inline:5px}
+}
+@media(max-width:959px){
+  [data-panel="4"] .map-workspace-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  [data-panel="4"] .sync-indicator-box{justify-items:start;text-align:left}
+  .map-side-col {grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px;grid-template-rows:auto 1fr;align-items:start}
+  .map-side-col .roster-card {grid-column:2;grid-row:1/3}
+  .map-side-col .creek-heading,.map-side-col #spot-action-card {grid-column:1}
+}
+@media(max-width:720px){
+  .map-side-col {display:block}
+  [data-panel="4"] .zone-filter-bar {grid-template-columns:repeat(2,minmax(0,1fr))}
+  [data-panel="4"] .zone-pill {padding-inline:4px;gap:5px;font-size:14px}
+}
+@media(max-width:380px){
+  [data-panel="4"] .zone-pill {font-size:13px}
+  .creek-row-pick {grid-template-columns:22px minmax(0,1fr) max-content;font-size:13px;gap:6px}
+  .creek-num {width:22px;height:22px;font-size:13px}
+  .creek-owner {font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.creek-pin{transition:none}}
+.creek-overlay {-webkit-text-size-adjust:none;text-size-adjust:none}
+.map-side-col #spot-action-card .creek-tip {border-left:3px solid #92b9af;padding-left:10px;font-size:15px}
+@supports not (aspect-ratio:1/1) {
+  .creek-frame::before {content:"";display:block;padding-top:100.55556%}
+}

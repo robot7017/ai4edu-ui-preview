@@ -13,7 +13,7 @@ export const DIMENSION_LABELS = {
 export const STARTER_DRILLS = [
   {
     id: 'core-phys',
-    stem: "Use a Secchi disk to measure how deep the bottom of Swan River can be seen, and record water temperature 21°C and slightly yellow water color. Which detection aspect does this belong to?",
+    stem: "Use a Secchi disk to measure how deep the bottom of Swan Creek can be seen, and record water temperature 21°C and slightly yellow water color. Which detection aspect does this belong to?",
     answer: 'physical',
     correctExplain: "Correct! Transparency, water temperature, and water color all reflect the optical and thermal physical state of the water body itself.",
     wrongExplain: {
@@ -59,7 +59,7 @@ export const REMEDIATION_DRILLS = {
     {
       id: 'rem-phys-2',
       badge: "Physical reinforcement example",
-      stem: "Stand on the Lian Bridge and use a float to measure the surface water velocity of Swan River at 0.2 m/s, and use a turbidity meter to measure the scattering intensity of light by suspended matter in water.",
+      stem: "Stand on the footbridge and use a float to measure the surface water velocity of Swan Creek at 0.2 m/s, and use a turbidity meter to measure the scattering intensity of light by suspended matter in water.",
       answer: 'physical',
       correctExplain: "Solid grasp! Flow velocity (mechanical motion) and turbidity (light scattering) are both typical Physical aspect indicators.",
       wrongExplain: {

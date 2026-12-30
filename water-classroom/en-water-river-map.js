@@ -1,25 +1,18 @@
-// Animated Interactive Map for HKUST(GZ) Red Bird Plaza – Swan River
-// ("港科广红鸟广场—天鹅小河生态观察总览图")
-// Layer 1: High-res campus aerial illustration (/media/hkustgz-swan-river-map.webp, 1448x1086)
-// Layer 2: 60fps Canvas 2D living-water overlay (North->South stream droplets passing under
-//          the two pedestrian bridges, Red Bird Plaza circular fountain ripples & circulation,
-//          3 eco-zone breathing halos, and spot-claim splash ripples).
-// Layer 3: CSP-safe CSS-anchored interactive pins & live multi-machine lock badges (spot-1..spot-6).
-
-const CANVAS_W = 1448;
+// HKUST(GZ) · Red Bird Plaza & Swan Creek
+const CANVAS_W = 1449;
 const CANVAS_H = 1086;
 
-// Calibrated from the 1448x1086 base illustration (% of width, % of height)
+// Calibrated from the 1449x1086 base illustration (% of width, % of height)
 export const MAP_SPOT_COORDS = {
-  'spot-1': {x: 55.1, y: 25.2, zone: 'sediment', badgeSide: 'left'},
-  'spot-2': {x: 40.9, y: 34.0, zone: 'algae', badgeSide: 'right'},
-  'spot-3': {x: 29.7, y: 51.2, zone: 'sediment', badgeSide: 'right'},
-  'spot-4': {x: 35.2, y: 58.4, zone: 'clear', badgeSide: 'left'},
-  'spot-5': {x: 26.0, y: 84.3, zone: 'clear', badgeSide: 'right'},
-  'spot-6': {x: 40.3, y: 87.9, zone: 'algae', badgeSide: 'left'}
+  'spot-1': {x: 55.1, y: 25.2, zone: 'sediment'},
+  'spot-2': {x: 40.9, y: 34.0, zone: 'algae'},
+  'spot-3': {x: 29.7, y: 51.2, zone: 'sediment'},
+  'spot-4': {x: 35.2, y: 58.4, zone: 'clear'},
+  'spot-5': {x: 26.0, y: 84.3, zone: 'clear'},
+  'spot-6': {x: 40.3, y: 87.9, zone: 'algae'}
 };
 
-// North (Library) -> South (Administration Building) Swan River centerline waypoints (% coords)
+// North (Library) -> South (Administration Building) Swan Creek centerline waypoints (% coords)
 const RIVER_WAYPOINTS = [
   [53.0, 16.4],
   [51.7, 18.9],
@@ -46,7 +39,7 @@ const BRIDGE_BANDS = [
 // Red Bird Plaza circular fountain perspective ellipse (% of width/height)
 const FOUNTAIN = {
   cx: 31.8,
-  cy: 82.8,
+  cy: 84.5,
   innerRx: 7.4,
   innerRy: 5.3,
   outerRx: 10.4,
@@ -100,76 +93,189 @@ const el = (tag, cls, text) => {
   return node;
 };
 
-export function createSwanRiverMap(container, {onSelectSpot = () => {}} = {}) {
+// English names follow the printed field guide. Keep the original reservation IDs.
+export const SWAN_RIVER_SPOTS = [
+  ['Upstream','sediment','The bank just south of the Library',
+    'Mud and sand may settle along the bank where the current slows.',
+    'Look for fine sediment near the bank. Avoid disturbing the bottom.'],
+  ['Under the Footbridge','algae','The shaded bank under the first footbridge',
+    'The current slows beneath the bridge. Algae and moss may grow on stones along the bank.',
+    'Look for green strands or mats on the damp stones.'],
+  ['Midstream Bend','sediment','The inner bank beyond the second footbridge',
+    'Mud and sand may collect on the inner bank or streambed as the current slows.',
+    'Look for fine silt, fallen leaves and darker patches along the bend.'],
+  ['Downstream Reach','clear','The open channel by the Administration Building',
+    'The channel widens here. Better circulation may keep the water clearer.',
+    'Can you see the streambed? Compare the current near the bank with the open channel.'],
+  ['Circular Pool at the Plaza','clear','The pool around the Red Bird sculpture',
+    'Water circulates around the sculpture. Check how far you can see into the pool and look for aquatic life.',
+    'Compare the pool with the upstream sites along Swan Creek.'],
+  ['Shallows at the Plaza','algae','The sunlit outer rim of the pool at Red Bird Plaza',
+    'Look for algae and moss on stones and step edges in the shallow water.',
+    'Check the edges of the steps for green strands or mats.']
+].map(([title,zone,landmark,map_prediction,sampling_tip],i)=>({
+  id:'spot-'+(i+1),code:'Site '+(i+1),title,zone,landmark,map_prediction,sampling_tip,
+  zone_label:{sediment:'Mud and sediment',algae:'Algae and moss',clear:'Clearer water'}[zone]
+}));
+
+export function showSiteDetails(){
+  const detail=document.getElementById('spot-action-card');
+  if(!detail || !window.matchMedia?.('(max-width: 959px)').matches)return;
+  const box=detail.getBoundingClientRect();
+  if(box.top<0 || box.bottom>window.innerHeight)
+    detail.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+}
+
+function siteState(spot){
+  if(!spot || (spot.pending && !spot.claimed))return 'unknown';
+  return !spot.claimed?'free':spot.is_mine?'mine':'taken';
+}
+
+export function siteRow(spot,selected,onSelect){
+  const row=el('li','creek-row');
+  const state=siteState(spot);
+  const button=el('button','creek-row-pick');
+  button.type='button';
+  button.dataset.state=state;
+  button.dataset.zone=spot.zone;
+  button.dataset.spot=spot.id;
+  button.setAttribute('aria-pressed',String(spot.id===selected));
+  button.setAttribute('aria-controls','spot-action-card');
+  const who=state==='unknown'?'Not verified':state==='free'?'Available':state==='mine'?'Your group':spot.holder_display;
+  button.append(el('span','creek-num',spot.id.slice(-1)),el('span','creek-name',spot.title),el('span','creek-owner',who));
+  button.addEventListener('click',()=>{
+    onSelect(spot.id);
+    showSiteDetails();
+  });
+  row.append(button);
+  return row;
+}
+
+// The PDF artwork is 1449 × 1086. Its right margin housed a printed key.
+// Use the left 1080 units for the live map, with a separate responsive key.
+const WIDTH=1080;
+const tones={sediment:'#88451e',algae:'#1f6b37',clear:'#05659c'};
+// Pin centre, full label box and short label box in illustration coordinates.
+const labels=[
+  [799,266,[844,190,224],[409,161,324],'Upstream'],
+  [593,368,[105,254,366],[31,271,344],'Footbridge'],
+  [428,550,[44,445,294],[30,464,256],'Bend'],
+  [511,636,[673,548,353],[626,592,435],'Downstream'],
+  [378,913,[20,797,340],[22,785,264],'Pool'],
+  [584,951,[687,860,358],[710,889,346],'Shallows']
+];
+
+const navy='#0c3346';
+function shape(parent,tag,attrs={},text){
+  const child=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [key,value] of Object.entries(attrs))child.setAttribute(key,value);
+  if(text!==undefined)child.textContent=text;
+  parent.append(child);
+  return child;
+}
+function lettering(parent,x,y,size,text,fill='white',anchor='middle',weight=700){
+  return shape(parent,'text',{x,y,fill,'font-size':size,'font-weight':weight,'text-anchor':anchor},text);
+}
+function decorate(svg,small){
+  const layer=shape(svg,'g',{'aria-hidden':true,'pointer-events':'none'});
+  const gradient=shape(shape(layer,'defs'),'linearGradient',{id:'creek-shade',x1:0,x2:0,y1:0,y2:1});
+  shape(gradient,'stop',{offset:'0%','stop-color':'#052a38','stop-opacity':'.94'});
+  shape(gradient,'stop',{offset:'65%','stop-color':'#052a38','stop-opacity':'.66'});
+  shape(gradient,'stop',{offset:'100%','stop-color':'#052a38','stop-opacity':'0'});
+  shape(layer,'rect',{width:WIDTH,height:small?177:149,fill:'url(#creek-shade)'});
+  lettering(layer,32,small?53:43,small?33:24,'HKUST(GZ)   /   ECOLOGICAL OBSERVATION MAP','#e4f4ef','start').setAttribute('letter-spacing',small?1:3);
+  lettering(layer,30,small?122:104,small?55:53,'Red Bird Plaza & Swan Creek','white','start',800);
+  lettering(layer,1013,53,36,'N');
+  shape(layer,'path',{d:'M1013 61 L1037 124 L1013 110 L989 124 Z',fill:'white',stroke:navy,'stroke-width':3});
+  const place=(x,y,w,name,dark=false)=>{
+    const size=small?35:23, h=small?57:41;
+    shape(layer,'rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:h/2,
+      fill:dark?navy:'white',stroke:dark?'white':navy,'stroke-width':2.8});
+    lettering(layer,x,y+size*.34,size,name,dark?'white':navy);
+  };
+  if(!small){
+    place(792,149,146,'Library');
+    place(695,318,185,'Swan Creek',true);
+    place(484,737,352,'Administration Building');
+    place(462,1000,222,'Red Bird Plaza');
+  }else{
+    place(841,174,183,'Library');
+    place(449,1040,304,'Red Bird Plaza');
+  }
+}
+
+function drawSite(layer,index,small){
+  const [cx,cy,large,compact,shortName]=labels[index];
+  const [x,y,w]=small?compact:large;
+  const h=small?148:99;
+  const left=x<cx, edge=left?x+w:x;
+  const zone=MAP_SPOT_COORDS['spot-'+(index+1)].zone;
+  const color=tones[zone];
+  const line={x1:cx,y1:cy,x2:edge,y2:y+h*.52,'stroke-linecap':'round'};
+  shape(layer,'line',{...line,stroke:'white','stroke-width':small?15:10});
+  shape(layer,'line',{...line,stroke:color,'stroke-width':small?8:5});
+  const radius=small?43:29;
+  const ring=shape(layer,'circle',{cx,cy,r:radius+9,fill:navy,stroke:'white','stroke-width':4,opacity:0});
+  shape(layer,'circle',{cx,cy,r:radius,fill:color,stroke:'white','stroke-width':small?7:5});
+  lettering(layer,cx,cy+(small?18:12),small?52:34,index+1);
+  const edgeBox=shape(layer,'rect',{x:x-2,y:y-2,width:w+4,height:h+4,rx:19,fill:'white',stroke:'white','stroke-width':3});
+  shape(layer,'rect',{x,y,width:w,height:h,rx:16,fill:'white',stroke:color,'stroke-width':4});
+  const divider=small?80:52;
+  shape(layer,'path',{d:'M'+x+' '+(y+divider)+'v-'+(divider-16)+'q0 -16 16 -16h'+(w-32)+'q16 0 16 16v'+(divider-16)+'Z',fill:color});
+  const title=lettering(layer,x+w/2,y+(small?55:35),small?45:index===4?23:25,shortName);
+  const owner=lettering(layer,x+w/2,y+(small?129:84),small?39:23,'Checking…',navy);
+  // Keep the whole callout clickable, including its text and white space.
+  shape(layer,'rect',{x,y,width:w,height:h,fill:'white','fill-opacity':0});
+  return {ring,edgeBox,title,owner,shortName};
+}
+
+export function createSwanRiverMap(container,{onSelectSpot=()=>{}}={}){
   container.replaceChildren();
-  const stage = el('div', 'swan-map-stage');
-
-  const baseImg = el('img', 'swan-map-img');
-  baseImg.src = './media/hkustgz-swan-river-map.webp';
-  baseImg.width = CANVAS_W;
-  baseImg.height = CANVAS_H;
-  baseImg.alt = "Overview map of the ecological observation from Red Bird Plaza to Swan River at HKUST-GZ, including the library, two connecting bridges, the administration building, Red Bird Plaza and sites 1 to 6";
-  baseImg.decoding = 'async';
-
-  const canvas = el('canvas', 'swan-map-canvas');
-  canvas.width = CANVAS_W;
-  canvas.height = CANVAS_H;
-  canvas.setAttribute('aria-hidden', 'true');
-
-  const pinsLayer = el('div', 'swan-map-pins');
-  const liveBadge = el('div', 'swan-map-live-pill');
-  const liveDot = el('span', 'swan-live-dot');
-  const liveText = el('span', '', "Swan River dynamic water system sandbox · multi-device live sync");
-  liveBadge.append(liveDot, liveText);
-
-  stage.append(baseImg, canvas, pinsLayer, liveBadge);
+  const stage=el('div','creek-frame');
+  const baseImg=el('img','creek-art');
+  baseImg.src='./media/swan-creek.webp';
+  baseImg.width=CANVAS_W;
+  baseImg.height=CANVAS_H;
+  baseImg.alt='Swan Creek flows south from the Library past two footbridges to the pool at Red Bird Plaza.';
+  baseImg.decoding='async';
+  const canvas=el('canvas','creek-flow');
+  canvas.width=CANVAS_W;
+  canvas.height=CANVAS_H;
+  canvas.setAttribute('aria-hidden','true');
+  stage.append(baseImg,canvas);
   container.append(stage);
-
-  const pinNodes = new Map();
-  let currentSpots = [];
-  let activeSpotId = '';
-  let highlightZone = '';
-  let splashes = [];
-  let previousClaims = new Map();
-
-  // Create the 6 interactive spot buttons + callout hotzones (zero inline styles!)
-  for (const spotId of Object.keys(MAP_SPOT_COORDS)) {
-    const meta = MAP_SPOT_COORDS[spotId];
-    const wrapper = el('div', `swan-pin-wrap swan-pin--${meta.badgeSide}`);
-    wrapper.dataset.spot = spotId;
-    wrapper.dataset.zone = meta.zone;
-    wrapper.dataset.status = 'free';
-
-    const btn = el('button', 'swan-pin-btn');
-    btn.type = 'button';
-    btn.dataset.spot = spotId;
-    const pulse = el('span', 'swan-pin-pulse');
-    pulse.setAttribute('aria-hidden', 'true');
-    const core = el('span', 'swan-pin-core');
-    const icon = el('span', 'swan-pin-icon', spotId.replace('spot-', ''));
-    core.append(icon);
-    btn.append(pulse, core);
-
-    const tag = el('button', 'swan-pin-tag');
-    tag.type = 'button';
-    const tagCode = el('strong', 'swan-pin-tag-code', `Site ${spotId.replace('spot-', '')}`);
-    const tagOwner = el('span', 'swan-pin-tag-owner', "Available");
-    tag.append(tagCode, tagOwner);
-
-    const handlePick = () => onSelectSpot(spotId);
-    btn.addEventListener('click', handlePick);
-    tag.addEventListener('click', handlePick);
-
-    // Also add transparent click-target over the printed callout box on the illustration!
-    const cardHotzone = el('button', 'swan-callout-hotzone');
-    cardHotzone.type = 'button';
-    cardHotzone.dataset.spot = spotId;
-    cardHotzone.setAttribute('aria-label', `View or claim site ${spotId.replace('spot-', '')}`);
-    cardHotzone.addEventListener('click', handlePick);
-
-    wrapper.append(btn, tag);
-    pinsLayer.append(cardHotzone, wrapper);
-    pinNodes.set(spotId, {wrapper, btn, icon, tagCode, tagOwner, cardHotzone});
+  const map=shape(stage,'svg',{viewBox:'0 0 '+WIDTH+' '+CANVAS_H,class:'creek-overlay',role:'group',
+    'aria-label':'Red Bird Plaza and Swan Creek. Choose a numbered field site.',
+    'font-family':'Arial, Helvetica, sans-serif'});
+  const pinNodes=new Map();
+  let activeSpotId='',highlightZone='',small;
+  let splashes=[];
+  const previousClaims=new Map();
+  let currentSpots=[];
+  function layout(width){
+    if(!width || (width<540)===small)return;
+    small=width<540;
+    map.replaceChildren();
+    pinNodes.clear();
+    decorate(map,small);
+    Object.keys(MAP_SPOT_COORDS).forEach((id,i)=>{
+      const button=shape(map,'g',{class:'creek-pin',role:'button',tabindex:0,'data-spot':id,
+        'aria-label':'Site '+(i+1),'aria-controls':'spot-action-card'});
+      const parts=drawSite(button,i,small);
+      const choose=()=>{ onSelectSpot(id); showSiteDetails(); };
+      button.addEventListener('click',choose);
+      button.addEventListener('keydown',event=>{
+        if(event.key==='Enter'||event.key===' '){event.preventDefault();choose();}
+      });
+      pinNodes.set(id,{button,...parts});
+    });
+    paint();
+  }
+  layout(stage.clientWidth || window.innerWidth || WIDTH);
+  if(window.ResizeObserver){
+    new window.ResizeObserver(([entry])=>layout(entry.contentRect.width)).observe(stage);
+  }else{
+    window.addEventListener('resize',()=>layout(stage.clientWidth));
   }
 
   // Canvas 2D Living-Water Animation Engine
@@ -245,7 +351,7 @@ export function createSwanRiverMap(container, {onSelectSpot = () => {}} = {}) {
       ctx.restore();
     }
 
-    // 2. Swan River North -> South flowing stream droplets & directional chevrons
+    // 2. Swan Creek North -> South flowing stream droplets & directional chevrons
     for (let i = 0; i < streamParticles.length; i++) {
       const p = streamParticles[i];
       const prog = (p.offset + t * p.speed) % 1;
@@ -370,77 +476,49 @@ export function createSwanRiverMap(container, {onSelectSpot = () => {}} = {}) {
     if (reducedMotion()) drawFrame(performance.now());
   }
 
-  function updateSpots(spots = [], {selectedSpotId = '', connectionLabel = ''} = {}) {
-    currentSpots = Array.isArray(spots) ? spots : [];
-    if (selectedSpotId) activeSpotId = selectedSpotId;
-    liveText.textContent = spots.some(s=>s.pending) ? 'Class map · Not live' : connectionLabel || 'Class map synced';
-
-    for (const spot of currentSpots) {
-      const ui = pinNodes.get(spot.id);
-      if (!ui) continue;
-
-      const prevOwner = previousClaims.get(spot.id) || '';
-      const nextOwner = spot.claimed ? spot.holder_display : '';
-      if (prevOwner !== nextOwner && nextOwner) {
-        triggerSplash(spot.id, spot.is_mine);
-      }
-      previousClaims.set(spot.id, nextOwner);
-
-      let status = spot.pending ? 'unknown' : 'free';
-      if (spot.claimed) {
-        if (spot.is_mine) status = spot.status === 'verified' ? 'mine-verified' : 'mine';
-        else status = 'taken';
-      }
-      ui.wrapper.dataset.status = status;
-      ui.wrapper.dataset.active = activeSpotId === spot.id ? 'true' : 'false';
-      ui.cardHotzone.dataset.status = status;
-
-      ui.tagCode.textContent = spot.code;
-      if (status === 'unknown') {
-        ui.icon.textContent = spot.id.replace('spot-', '');
-        ui.tagOwner.textContent = 'Not verified';
-        ui.btn.setAttribute('aria-label', spot.code+' '+spot.title+' · Not verified');
-      } else if (status === 'free') {
-        ui.icon.textContent = spot.id.replace('spot-', '');
-        ui.tagOwner.textContent = "Free · tap to claim";
-        ui.btn.setAttribute('aria-label', `${spot.code} ${spot.title}, currently free and available`);
-      } else if (status === 'mine' || status === 'mine-verified') {
-        ui.icon.textContent = '🚩';
-        ui.tagOwner.textContent = status === 'mine-verified'
-          ? `Locked · ${spot.holder_display}`
-          : `Selected by this group · ${spot.holder_display}`;
-        ui.btn.setAttribute('aria-label', `${spot.code} ${spot.title}, claimed by this group (${spot.holder_display})`);
-      } else {
-        ui.icon.textContent = '🔒';
-        ui.tagOwner.textContent = `Taken · ${spot.holder_display}`;
-        ui.btn.setAttribute('aria-label', `${spot.code} ${spot.title}, already claimed by ${spot.holder_display}, cannot be chosen again`);
-      }
+  function paint(){
+    for(const [id,ui] of pinNodes){
+      const spot=currentSpots.find(s=>s.id===id);
+      const active=id===activeSpotId;
+      const dim=highlightZone && MAP_SPOT_COORDS[id].zone!==highlightZone;
+      const state=siteState(spot);
+      const caption=state==='unknown'?'Unverified':state==='free'?'Available':
+        state==='mine'?(small?'Yours':spot.holder_display+' (you)'):spot.holder_display;
+      ui.owner.textContent=caption;
+      ui.owner.setAttribute('fill',state==='free'?'#1c6136':state==='taken'?'#854122':navy);
+      ui.title.textContent=small ? ui.shortName : (spot?.title || ui.shortName);
+      ui.button.setAttribute('data-state',state);
+      ui.button.setAttribute('aria-pressed',String(active));
+      ui.button.setAttribute('aria-label',spot
+        ? [spot.code,spot.title,spot.zone_label,state==='mine'?spot.holder_display+', your group':caption].join(', ') : 'Site '+id.slice(-1)+', checking availability');
+      ui.button.setAttribute('opacity',dim?'.43':'1');
+      ui.ring.setAttribute('opacity',active?'1':'0');
+      ui.edgeBox.setAttribute('stroke',active?navy:'white');
+      ui.edgeBox.setAttribute('stroke-width',active?'10':'3');
     }
   }
-
-  function setZoneFilter(zone = '') {
-    highlightZone = zone;
-    for (const [spotId, ui] of pinNodes) {
-      const meta = MAP_SPOT_COORDS[spotId];
-      ui.wrapper.dataset.dimmed = zone && meta.zone !== zone ? 'true' : 'false';
+  function updateSpots(spots=[],{selectedSpotId=''}={}){
+    currentSpots=Array.isArray(spots)?spots:[];
+    if(selectedSpotId)activeSpotId=selectedSpotId;
+    for(const spot of currentSpots){
+      if(!pinNodes.has(spot.id))continue;
+      const owner=spot.claimed?spot.holder_display:'';
+      if(previousClaims.get(spot.id)!==owner && owner)triggerSplash(spot.id,spot.is_mine);
+      previousClaims.set(spot.id,owner);
     }
-    if (reducedMotion()) drawFrame(performance.now());
+    paint();
   }
-
-  function setSelectedSpot(spotId = '') {
-    activeSpotId = spotId;
-    for (const [id, ui] of pinNodes) {
-      ui.wrapper.dataset.active = id === spotId ? 'true' : 'false';
-    }
-    if (reducedMotion()) drawFrame(performance.now());
+  function setZoneFilter(zone=''){
+    highlightZone=zone;
+    paint();
+    if(reducedMotion())drawFrame(performance.now());
   }
-
-  return {
-    updateSpots,
-    setZoneFilter,
-    setSelectedSpot,
-    startAnimation,
-    stopAnimation,
-    triggerSplash
-  };
+  function setSelectedSpot(id=''){
+    activeSpotId=id;
+    for(const row of document.querySelectorAll('.creek-row-pick'))
+      row.setAttribute('aria-pressed',String(row.dataset.spot===id));
+    paint();
+    if(reducedMotion())drawFrame(performance.now());
+  }
+  return {updateSpots,setZoneFilter,setSelectedSpot,startAnimation,stopAnimation,triggerSplash};
 }
