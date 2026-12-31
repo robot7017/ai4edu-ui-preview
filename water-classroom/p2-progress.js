@@ -285,7 +285,13 @@ async function scenarioTurn(body, en, ask) {
   const pick=(zh,english)=>en?english:zh;
   const topic=second ? pick('池塘①的生物少，能断定干净吗？','Do low counts in pond ① imply clean water?')
     : pick('池塘③的生物多，能断定水质好吗？','Do high counts in pond ③ imply good water quality?');
-  const goal=topic+pick('只谈池塘的观察记录，不讨论品尝或饮用。',' Discuss pond observations only. No tasting or drinking scenarios.')+(help || question
+  const affirmative=!question && !help && /^(?:(?:我觉得|我认为|应该|当然|肯定|一定|i think )*(?:能|可以|是|是的|对|没错|能确定|会|能说明|yes|sure|definitely|yeah|it does|it can))(?:[的吧啊呀]?)(?:$|[,，。 ]|因为|说明|断定|证明)/.test(normalize(message));
+  const correction=second
+    ? pick('池塘①只看一滴可能漏掉生物，污染也可能让它们减少。','In pond ① one drop may miss organisms. Pollution could also reduce their numbers.')
+    : pick('池塘③的总数可能几乎全来自一种藻，其他种类却很少。','In pond ③ one alga can account for almost the entire count, even if other kinds are scarce.');
+  const goal=topic+pick('只谈池塘的观察记录，不讨论品尝或饮用。',' Discuss pond observations only. No tasting or drinking scenarios.')+(affirmative
+    ? pick('单凭数量不能确定。用反例说明这点，不要附和或复述原答案。不追加问题。','The count alone is inconclusive. Explain the counterexample without agreeing with or echoing the answer. No questions.')+correction
+    : help || question
     ? pick('只谈当前这一问。',' Stay with this question.')
     : intent?.ready
     ? pick('回应学生，简短收束，不另加任务。',' Respond briefly and wrap up without further tasks.')
@@ -293,12 +299,23 @@ async function scenarioTurn(body, en, ask) {
     : pick('回应学生的想法，最多问一个小问题。',' Respond to the idea with at most one question.'));
   const focus=second?'sparse':'crowded';
   const action=help ? (en?' Use this comparison. End with the same yes/no judgement. ':' 请只用这个例子，问题必须能用“能”或“不一定”回答。')+cueFor(focus,en):'';
-  const remote=await ask(guidedRequest(body,en,goal+action,true));
+  // Keep the earlier pond out of the response to a short judgement.
+  // The displayed conversation and substantive follow-ups retain all turns.
+  const boundary=second ? history.findLastIndex(t=>t.guide?.key==='sparse' && !t.guide.count) : -1;
+  const request=boundary>=0 && !question ? {...body,history:history.slice(boundary+1)} : body;
+  const remote=await ask(guidedRequest(request,en,goal+action,true));
   const modelAdvance=!help && !question && textHasEvidence(message) && (remote.ready || (!second && remote.step_index===2));
   const decision=intent || part2Reply(body,en,modelAdvance?'advance':'hint');
   const move=!second && decision.step_index===2;
   const nextPond=/池塘[①1一]|(?:生物|数量|看到).{0,5}(?:很少|极少|没看到)|(?:没|未|没有)看到|什么都没|pond [①1]|very few|low count|nothing (?:is )?(?:alive|visible|moving)|(?:see|saw) nothing|no organisms/i;
+  const counter=second ? /漏|没碰|恰好|取样|采样|消毒|毒|污染|缺氧|不适合|miss|happen|sampl|pollut|oxygen|toxi|disinfect/i
+    : /藻|单一|一种|几种|少数|种类|耐污|alga|species|one kind|few kinds/i;
   const text=usableText(remote.reply,history,line=>{
+    if(!question && second && /池塘[③3三]|总数多|数量多|同一种藻|藻华|(?:99|100) 个|pond [③3]|one alga|high count/i.test(line) && !counter.test(line))return true;
+    if(affirmative && (/[?？]/.test(line) ||
+      /^\s*[“"「*]*(?:能|可以|确实能|是的|正确|答对|完全正确|没错|说得对|对[，,。！!]|你的判断是对的|yes\b|sure\b|correct\b|exactly\b|right\b|it (?:can|does)\b)/i.test(line) ||
+      /(?:[多少]|就|当然|一定|肯定)(?:能|可以|足以)(?:证明|判断|确定|断定|说明)|足以说明|(?:this|that|it) proves/i.test(line)))return true;
+    if(/单凭数量不能确定。用反例|用反例说明这点|不追加问题|不要附和|explain the counterexample|echoing the answer/i.test(line))return true;
     if (/would you (?:rather )?(?:drink|taste)|try (?:drinking|tasting)|更愿意喝|你(?:会|敢|想)喝|尝一尝/i.test(line)) return true;
     if (!decision.ready && /(?:点击|进入|前往|接着看|去看|解锁).{0,9}(?:下一|第.?3|图鉴|课堂样本)|field guide|move on to|open the samples/i.test(line)) return true;
     if (move && !decision.ready && /[?？]/.test(line) && !nextPond.test(line)) return true;
@@ -315,6 +332,17 @@ async function scenarioTurn(body, en, ask) {
     ? (second ? pick('看见的少，可能是环境不适合它们，也可能是取样时漏掉了。单看数量够吗？','You might miss some organisms, or the water might not support them. Is the count enough?')
               : pick('同样是 100 个，有可能全是一种，也可能有很多种。只看总数能分辨这两种情况吗？','The same 100 individuals might belong to one species or to many. Can the total tell you which?'))
     : helpCount(history)>0 ? followup : example;
+  if(affirmative && (move || decision.ready)){
+    const next=second || decision.ready
+      ? pick('把数量和种类一起看。接着去看看课堂样本。','Compare both counts and kinds, then explore the specimens.')
+      : pick('再看池塘①。一滴里只找到一只小虫，能确定整池水都干净吗？','Now consider pond ①. Does one insect in a drop prove that the pond is clean?');
+    const reason=second
+      ? pick('还不能确定。一滴水可能刚好漏掉小虫，污染也可能让生物减少。','Not necessarily. One drop can miss the insects, and pollution can also reduce their numbers.')
+      : pick('还不能确定。100 个生物中可能有 99 个都是同一种藻，总数看不出其他种类是否减少。','Not necessarily. If 99 out of 100 are the same alga, the total hides declines in other kinds.');
+    const useful=text && counter.test(text) && /不能|不一定|未必|不够|不足|不代表|不等于|可能|也许|不说明|不表示|并非|不证明|无法|not|can.t|cannot|may|might|could|inconclusive/i.test(text);
+    const feedback=tutorAnswer(remote,useful?text:'',reason,en);
+    return {...decision,...feedback,needsHint:false,explanation:next,after:true};
+  }
   const fallback=(!move && !decision.ready && (question || help)) ? clue : decision.reply;
   const out={...decision,...tutorAnswer(remote,text,fallback,en),needsHint:!decision.ready && !move};
   if (move && !decision.ready && text && !nextPond.test(text)) {
@@ -401,15 +429,6 @@ export async function scenarioReply(body,en,ask){
     (key==='sparse' && /池塘[③3三]|pond [③3]|总数多|高密度|high count/i.test(line)) ||
     !/水质|干净|清洁|水好|水.*健康|清澈|好水|clean|quality|health|safe|good water/i.test(line) ||
     /还是|哪种|哪一|几种|what (?:kind|type)|which |how many/i.test(line)});
-  const yes=/^(?:(?:我觉得|我认为|应该|当然|肯定|一定|i think )*(?:能|可以|是|是的|对|没错|能确定|yes|sure|definitely))$/.test(normalize(body.message));
-  const counter=move?/藻|单一|一种|几种|少数|种类|alga|species|one kind/i:/漏|没碰|取样|样本|一滴|消毒|毒|污染|缺氧|miss|sample|drop|pollut|oxygen|toxi/i;
-  if(yes && (move || out.ready) && !counter.test(out.reply.replace(/[^。！？!?]*[?？]/g,''))){
-    out.explanation=move
-      ? t('还不能确定。100 个生物可能有 99 个都是同一种藻，总数看不出其他种类是否减少。','Not necessarily. Even 99 of 100 organisms could be one alga. The total hides which other kinds disappeared.')
-      : t('还不能确定。取到的一滴可能刚好漏掉了小虫，生物少也可能和污染有关。','Not necessarily. One drop could miss the insects, and pollution can also reduce their numbers.');
-    if(!out.ready && !/[?？]/.test(out.reply))out.explanation+=hint;
-    out.after=!/[?？]/.test(out.reply);
-  }
   if(!out.ready && !out.note && !/[?？]/.test(out.reply+(out.explanation||'')) && !out.needsHint){
     out.explanation=hint;out.after=true;
   }
