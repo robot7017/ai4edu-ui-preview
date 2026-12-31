@@ -1,9 +1,9 @@
-import {needsHelp, asking, helpCount, guidedRequest, usableText, tutorAnswer} from './dialogue-tools.js?build=talk8';
+import {finishTurn, studentIdea, needsHelp, asking, helpCount, guidedRequest, usableText, tutorAnswer} from './dialogue-tools.js?build=mentor1';
 // Extract from the current site's student turns only. The map defaults, tutor's
 // suggestions and example organisms are never evidence for a student's plan.
-const organisms = /盘星藻|栅藻|草履虫|眼虫|硅藻|绿藻|水绵|钟虫|轮虫|蓝藻|变形虫|小虫子?|虫子|小鱼|小虾|浮萍|水蚤|微生物|藻类?|细菌|浮游生物|原生生物|\b(?:parameci(?:um|a)|euglena|scenedesmus|pediastrum|diatoms?|green algae|spirogyra|vorticella|rotifers?|cyanobacteria|amoebas?|algae|bacteria|plankton|microbes?|microorganisms?|worms?|bugs?)\b/gi;
-const habitat = /^(?:浅|深|暗|亮|阴凉|慢|快|阴|晒)$|水很慢|浅水|深水|水浅|水深|水很浅|水很深|浅滩|水不深|有藻|长着藻|石块|石缝|落叶|阴湿|附着物|岸边|岸旁|缓流|流得慢|流得快|水急|光照|阳光|太阳|阴凉|水流|流速|静水|流动慢|水草|石头|桥下|泥沙|淤泥|食物|营养|氧气|温度|阴暗|向阳|背阴|遮阴|阴影|潮湿|日照|浑水|光线|适[合宜]|喜欢|浑浊|清澈|\b(?:shallow|deep|depth|algae present|with algae|has algae|shaded|sunlight|light|shade|sunny|current|flow|still water|plants?|rocks?|food|nutrients?|mud|oxygen|warm|prefer|thrive)\b/i;
-const forecast = /零星|几只|一两只|不多|不太多|偏多|偏少|大概\d+|会(?:有|看|比|更|多|少|出|动|游)|[更较很挺也好][多少]|[多少]$|看不到|找不到|没有|变多|变少|增加|减少|多一点|少一点|游动|聚集|密集|稀疏|^[多少]|^(?:有|无|差不多|一样)$|\b(?:see (?:\d+|some)|more|fewer|less|many|few|lots|none|swim|moving|abundant)\b/i;
+const organisms = /羽纹硅藻|会游动的(?:小东西|小生物)?|附着在石头上的(?:小生物)?|会动的(?:小生物|小东西)?|\b(?:pennate diatoms?|swimming organisms|attached organisms)\b|盘星藻|栅藻|草履虫|眼虫|硅藻|绿藻|水绵|钟虫|轮虫|蓝藻|变形虫|小虫子?|虫子|小鱼|小虾|浮萍|水蚤|微生物|藻类?|细菌|浮游生物|原生生物|\b(?:parameci(?:um|a)|euglena|scenedesmus|pediastrum|diatoms?|green algae|spirogyra|vorticella|rotifers?|cyanobacteria|amoebas?|algae|bacteria|plankton|microbes?|microorganisms?|worms?|bugs?)\b/gi;
+const habitat = /水在循环流动|循环流动|水面开阔|开阔水面|circulating water|sediment|fallen leaves|faster flow|slow flow|比较暗|很暗|有点暗|水不怎么动|光弱|光不强|水很清|流得缓|水缓|水面平静|石面|长满绿藻|有绿色附着物|阴凉|\b(?:shady|brighter|dim|dark|slow|fast|shelter|sunlit|algal growth)\b|^(?:浅|深|暗|亮|阴凉|慢|快|阴|晒)$|水很慢|浅水|深水|水浅|水深|水很浅|水很深|浅滩|水不深|有藻|长着藻|石块|石缝|落叶|阴湿|附着物|岸边|岸旁|缓流|流得慢|流得快|水急|光照|阳光|太阳|阴凉|水流|流速|静水|流动慢|水草|石头|桥下|泥沙|淤泥|食物|营养|氧气|温度|阴暗|向阳|背阴|遮阴|阴影|潮湿|日照|浑水|光线|适[合宜]|喜欢|浑浊|清澈|\b(?:shallow|deep|depth|algae present|with algae|has algae|shaded|sunlight|light|shade|sunny|current|flow|still water|plants?|rocks?|food|nutrients?|mud|oxygen|warm|prefer|thrive)\b/i;
+const forecast = /没(?:有)?看[见到]|看不(?:太)?[见到]|一群|一大片|一只(?:也|都)?没|几乎没有|成群|只有几个|^(?:不会动|不动|会动|很活跃|活跃|静止|少量|许多|大量|几个|也许有|成片|分散|稀少|密集|看不清楚?轮廓)$|\b(?:a handful|a group|not many|scattered|still|no movement|no visible organisms|can.t see any|nothing visible)\b|零星|几只|一两只|不多|不太多|偏多|偏少|大概\d+|会(?:有|看|比|更|多|少|出|动|游)|[更较很挺也好][多少]|[多少]$|看不到|找不到|没有|变多|变少|增加|减少|多一点|少一点|游动|聚集|密集|稀疏|^[多少]|^(?:有|无|差不多|一样)$|\b(?:see (?:\d+|some)|more|fewer|less|many|few|lots|none|swim|moving|abundant)\b/i;
 const cause = /因为|由于|原因是|\b(?:because(?: of)?|since|due to)\b/i;
 const filler = /^(?:嗯+|哦+|是的?|好[的吧]?|对的?|我?(?:不知道|不确定|不清楚|不会|没[有]?想好|不懂)|随便|再说|谢谢|yes|no|ok(?:ay)?|i (?:don't|do not) know|not sure|idk)[。！.! ]*$/i;
 const keys = ['target_organisms', 'prediction', 'reasoning'];
@@ -36,6 +36,10 @@ export function designReply(body, result, en = false) {
       return;
     }
     if (slots.target_organisms && !slots.prediction && /^(?:\d+|[一二两三四五六七八九十几]+)(?:[个只条种]|个左右)?$/.test(line)) put('prediction',line);
+    if (!slots.target_organisms && /^(?:会游动的|会动的|附着在石头上的|swimming organisms|attached organisms)$/i.test(line)) {
+      put('target_organisms',line);
+      return;
+    }
     for (const chunk of line.split(/[,，。.；;!\n！]|所以|因此|\b(?:so|therefore)\b/i)) {
       const [claim, why] = chunk.split(cause, 2).map(x => x.trim());
       if (why && !filler.test(why) && !needsHelp(why)) put('reasoning', why);
@@ -53,13 +57,16 @@ export function designReply(body, result, en = false) {
     // quotation, without making one short answer count for two fields.
     for (const key of keys) {
       const quote = result?.slots?.[key]?.trim?.();
+      if (key==='reasoning' && !cause.test(line) && !habitat.test(line) && (forecast.test(line) || line.match(organisms))) continue;
+      if (key==='prediction' && habitat.test(line) && !forecast.test(line)) continue;
+      if (key==='target_organisms' && !line.match(organisms) && (habitat.test(line)||forecast.test(line))) continue;
       if (key==='reasoning' && !cause.test(line) && !habitat.test(line) && !slots.prediction) continue;
       if (key==='prediction' && /^(?:我猜|应该|可能|maybe|perhaps|有点)$/i.test(line)) continue;
       if (quote && !needsHelp(quote) && line.toLowerCase().includes(quote.toLowerCase()) && !filler.test(quote) &&
           !Object.values(slots).some(s => s?.toLowerCase().includes(quote.toLowerCase()))) put(key, quote);
     }
   }
-  record(body.message);
+  record(studentIdea(body.message));
   const prompts = en ? [
     'What would you like to look for? A name or a short description is enough.',
     'What do you expect to see? A few words about numbers or movement are enough.',
@@ -92,6 +99,7 @@ export function designReply(body, result, en = false) {
   const help=needsHelp(body.message);
   const repeat=help && helpCount(body.history)>0;
   const text=usableText(result.reply,body.history,line=>{
+    if(/沉(?:底|降|下来).{0,16}(?:更浑|浑浊度增加)|settle.{0,25}(?:cloudier|more turbid)/i.test(line))return true;
     if (!ready && /三项.*齐|已齐备|都齐了|生成方案|确认猜想|plan is ready|confirm (?:your|the) (?:plan|hypothesis)/i.test(line)) return true;
     if (!/[?？]/.test(line) || asking(body.message)) return false;
     // Omit only a redundant question for a field the student actually filled.
@@ -119,7 +127,17 @@ export function designReply(body, result, en = false) {
   ];
   if (help && missing>=0) reply=repeat ? secondHint[missing] : options[missing];
   const out={slots,ready,...tutorAnswer(result,text,reply,en)};
-  if (repeat && missing>=0 && text && !/还是|或是|或者|多.{0,4}少| or /i.test(text)) out.explanation=secondHint[missing];
+  const advanced=keys.some(k=>!!slots[k] && slots[k]!==body.slots?.[k]);
+  const hint=missing<0?prompts[3]:repeat?secondHint[missing]:prompts[missing];
+  const closing=en?'Check your target, prediction and reason below. Confirm the plan when you are ready.':'观察对象、预测和依据都填好了。核对任务卡后，点「确认猜想，生成采样清单」。';
+  finishTurn(out,body,en,{key:keys[missing],advanced,hint,closing,wrongFocus:line=>{
+    if (missing===2) return /它们.{0,5}多少|轮虫.{0,6}多还是少|偏多|比.{1,9}[多少].{0,5}还是|(?:会|是|预计|它们)[多少].{0,4}还是|预计.*现象|猜数量|how many|more or fewer|more,? fewer|fewer or more/i.test(line) && !/为啥|为什么|原因|why/i.test(line);
+    if(missing===1) return /哪种生物|想找什么|which organism|which species/i.test(line);
+    return false;
+  }});
+  if(advanced && !ready && !/[?？]/.test(out.reply) && !out.explanation && !out.note){
+    out.explanation=prompts[missing];out.after=true;
+  }
   return out;
 }
 
@@ -128,5 +146,17 @@ export function designRequest(body,en) {
   const goal=(en?'Respond to this site and the student’s latest idea. Do not fill blanks for them. ':'请回应这个点位和学生刚说的想法。不要替学生编答案。')+
     (pending.ready ? (en?'Summarize their proposed test. Do not repeat a question.':'简短回应这份猜想，不再重复提问。')
       : (en?'Ask only about this gap. ':'只围绕这个还没说清的部分引导。')+pending.reply);
-  return guidedRequest(body,en,goal);
+  const evidence=keys.map((k,i)=>pending.slots[k] && (en?['Target','Prediction','Reason']:['对象','预测','依据'])[i]+' '+pending.slots[k]).filter(Boolean).join(' / ');
+  const context=(en?'These are tentative student ideas, not measurements. ':'以下是学生的猜想，不是已知事实。')+evidence;
+  if(asking(body.message) && !needsHelp(body.message)){
+    return guidedRequest(body,en,context+(en?' Answer their actual question first, using one detail from the site.':'直接解答刚才的疑问，用点位线索说明。'),true);
+  }
+  // Send the same state the learner can see, including a newly stated
+  // short reason. The request still carries the original student turn.
+  const updated={...body,slots:{...body.slots}};
+  for (const k of keys) {
+    const value=pending.slots[k];
+    if(value && body.message.includes(value)) updated.slots[k]=value;
+  }
+  return guidedRequest(updated,en,context+' '+goal,true);
 }

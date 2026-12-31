@@ -1,3 +1,4 @@
+import {showSampleHelp} from './mentor.js?build=mentor1';
 // Keep each specimen separate. Only the chosen frames and the last two AI turns
 // on those frames go to the identification API. No media in browser storage.
 const names = [
@@ -110,6 +111,8 @@ export function bindNotebook({host,request,onIdentify,en,samples,framesOf,mountR
    q('.lab-welcome').hidden=!!s?.turns.length;
    zone.classList.toggle('compact',!!s?.frames.length);
    status.textContent=s?.error || (s?.busy?t('生物识别小助手正在观察…','Examining this sample…'):'');
+   const sameView=s?.turns.filter(x=>!x.ref && x.mask===mask(s)) || [];
+   showSampleHelp(q('form'),note,working||cloud.disabled?[]:sameView,!!s?.video && selected(s).length>1,en);
    hint();
  }
  function drawGallery(id){

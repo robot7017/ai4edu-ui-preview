@@ -1,0 +1,12 @@
+.mentor-options{min-width:0;max-width:100%;margin:2px 0 6px;font:inherit;text-align:left;color:#224a3e}
+.mentor-options summary{cursor:pointer;width:fit-content;max-width:100%;min-height:42px;box-sizing:border-box;padding:10px 2px;color:#285c4d;font:650 14px/1.55 system-ui,sans-serif;overflow-wrap:anywhere;touch-action:manipulation}
+.mentor-options[open]{background:#f1f6f1;border-left:3px solid #658c76;padding:0 12px 10px;border-radius:0 9px 9px 0}
+.mentor-options[open] summary{padding-bottom:6px}
+.mentor-options p{margin:0 0 8px;color:#29473d;font:400 15px/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
+.mentor-options div{display:flex;flex-wrap:wrap;gap:7px}
+.mentor-options div button{margin:0;cursor:pointer;min-width:0;max-width:100%;border-radius:7px;border:1px solid #9db6a5;background:white;color:#245444;padding:8px 12px;min-height:44px;font:600 14px/1.35 system-ui,sans-serif;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation}
+.mentor-options div button:hover{background:#deebdf}
+.mentor-options :focus-visible{outline:2px solid #346754;outline-offset:2px}
+.mentor-options small:not(:empty){display:block;color:#40574d;font-size:13px;padding-top:6px}
+.guided-chat-form-stack{grid-template-columns:minmax(0,1fr)}
+@media(max-width:760px){.guided-chat-input-row input,.fl-note input{font-size:16px}}

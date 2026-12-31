@@ -1,4 +1,4 @@
-import {needsHelp, asking, helpCount, guidedRequest, usableText, tutorAnswer} from './dialogue-tools.js?build=talk8';
+import {finishTurn, studentIdea, needsHelp, asking, helpCount, guidedRequest, usableText, tutorAnswer} from './dialogue-tools.js?build=mentor1';
 // Handle clear, short classroom answers here. Let the tutor interpret other free text.
 function normalize(value) {
   return String(value ?? '').normalize('NFKC').toLowerCase().replace(/[’‘]/g, "'")
@@ -16,18 +16,19 @@ function inquiry(value) {
 }
 
 const dilution = /稀释|冲[走掉淡散]|流[走掉]|冲刷|水流很快|被带走|dilut|wash(?:ed|es|ing)? (?:[\w-]+ ){0,4}(?:away|out)|flush|flow(?:ed|s)? (?:away|out)|swept away/i;
-const outcome = /变[多少]|减少|增[多加]|降低|下降|死|消失|逃走|游走|离开|存活|缺氧|繁殖|受不了|活不|不变|没.{0,5}(?:影响|变化|差别)|(?:变化|影响|差别).{0,4}(?:小|不大|很少|不明显)|差不多|一样多|(?:更|变得|会|可能|越来越)[多少]|[少多](?:了|一些|一点|很多)|^[少多](?:吧|点)?$|\b(?:die[sd]?|dying|dead|disappear|fewer|less|more|decline|increase|decrease|survive|grow|multiply|leave|swim away|unchanged|no effect|little impact|little effect|(?:no|little) change|the same)\b/i;
-const measure = /数量|数目|个数|总数|只数|种类|种数|物种|多样性|密度|比例|多少(?:条|只|个)?|几[只条个种]|活力|活动情况|\b(?:counts?|numbers?|quantity|how many|abundance|density|species|kinds?|types?|diversity|activity)\b/i;
+const outcome = /(?:鱼|虫|数量|数目|生物)(?:明显|可能|变得?|会|很|更)?[少多](?!少)|鱼(?:变得?|会|很|更)?[少多]|(?:看不见|看不到|不见了|没了|不见|没有了)|^(?:很少|很少了|会少|会多|变少了|变化不大|没变|不一定有影响|不一定变少|差不多吧|没差|不变吧|一样|few|same|no difference|a few|about the same)$|变[多少]|减少|增[多加]|降低|下降|死|消失|逃走|游走|离开|存活|缺氧|繁殖|受不了|活不|不变|没.{0,5}(?:影响|变化|差别)|(?:变化|影响|差别).{0,4}(?:小|不大|很少|不明显)|差不多|一样多|(?:更|变得|会|可能|越来越)[多少]|[少多](?:了|一些|一点|很多)|^[少多](?:吧|点)?$|\b(?:die[sd]?|dying|dead|disappear|fewer|less|more|decline|increase|decrease|survive|grow|multiply|leave|swim away|unchanged|no effect|little impact|little effect|(?:no|little) change|the same)\b/i;
+const measure = /几种|几条|只数|活动|品种|数量|数目|个数|总数|只数|种类|种数|物种|多样性|密度|比例|多少(?:条|只|个)?|几[只条个种]|活力|活动情况|\b(?:counts?|numbers?|quantity|how many|abundance|density|species|kinds?|types?|diversity|activity)\b/i;
 const place = /上游|下游|排污前|排污后|之前的记录|昨天的|前后|没(?:有)?(?:受|被).{0,4}污染|未受影响|\b(?:upstream|downstream|before and after|before the (?:spill|discharge)|control site|unaffected)\b/i;
-const check = /对照|对比|比较|比一比|采样|数[一了]?数|计数|数一下|数一数|显微镜|观察|记录|检测|测.{0,5}(?:氧|浓度)|(?:数|看|查).{0,6}(?:鱼|虫|种类|数量|多少)|\b(?:compare|count|check|observe|monitor|sample|measure|track|microscope)\b/i;
+const check = /^(?:数|数一数|看有几只|看有几条|做记录|数一下|数条数|数个数)$|对照|对比|比较|比一比|采样|数[一了]?数|计数|数一下|数一数|显微镜|观察|记录|检测|测.{0,5}(?:氧|浓度)|(?:数|看|查).{0,6}(?:鱼|虫|种类|数量|多少)|\b(?:compare|count|check|observe|monitor|sample|measure|track|microscope)\b/i;
 const stuck = t => needsHelp(t) || unsure.test(t) || /不清楚|不知道|不懂|没听懂|不明白|没想好|不会答|没思路|no idea|don't know/.test(t);
 const asksMeasure = /两处|两地|记录什么|数什么|统计什么|比较什么|怎么检验|怎么验证|如何验证|哪个指标|what (?:would|could|will|to)|both sites|how (?:would|could|will) you (?:check|test|compare)/i;
 
 // Read student turns only. The question gives meaning to an elliptical answer
 // ("数量", "counts"), but is never counted as the student's observation.
 function ideas(value, previous = {}, prompt = '') {
-  const text = normalize(value);
-  if (stuck(text) || inquiry(value) || /(?:不|不用|不想|不要|无需|不会|不能|不必|没有|没)(?:去|再)?(?:测|数|比较|观察|采样|记录)|^(?:don't|do not|no need to) (?:count|compare|observe)/.test(text)) return {};
+  const idea=studentIdea(value);
+  const text = normalize(idea);
+  if (stuck(text) || inquiry(idea) || /(?:不|不用|不想|不要|无需|不会|不能|不必|没有|没)(?:去|再)?(?:测|数|比较|观察|采样|记录)|^(?:don't|do not|no need to) (?:count|compare|observe)/.test(text)) return {};
   const prediction = outcome.test(text.replace(/多少/g,''));
   const metric = measure.test(text);
   const brief = metric && !prediction && (previous.prediction || asksMeasure.test(prompt))
@@ -73,8 +74,8 @@ async function riverReply(body,en,ask) {
   const current=ideas(message,prior,prior.prompt);
   const prediction=current.prediction ? message : prior.prediction;
   const compared=current.test || !!prior.test;
-  const needsHint=stuck(normalize(message));
-  const question=inquiry(message);
+  const needsHint=stuck(normalize(studentIdea(message)));
+  const question=inquiry(studentIdea(message));
   const both=!!(prediction && compared && (current.prediction || current.test));
   const asksFlow=dilution.test(message) && (question || !current.prediction && !current.test);
   // Give the tutor the actual lesson context, including the student's earlier
@@ -104,7 +105,9 @@ async function riverReply(body,en,ask) {
     /^(?:counts?|numbers?|quantity|abundance|density|species|types?|diversity|activity)$/i.test(normalize(message));
   const remote=await ask({...body,
     message:shortMetric ? 'Observation to record: “'+message+'”' : message,
-    history:[...context,{role:'assistant',content:(en?'Teacher guidance for this turn. ':'本轮教学目标。')+focus}]
+    history:[...context.map(({role,content})=>({role,content})),{role:'assistant',content:(en?'Teacher guidance for this turn. ':'本轮教学目标。')+focus+
+      (prediction && !compared ? pick(' 已有预测，不追问品种或原因。只引导选择比较记录，例如数量或种类。',' Prediction recorded. Ask just what to compare, e.g. counts or species.'):'')+
+      (both?pick(' 不再提问。',' End with a statement, not a question.'):'')}]
   });
   const notice=remote.failure ? pick('AI 暂未回复。','The AI did not respond. ') : '';
   // The model can recognise valid explanations outside the simple vocabulary.
@@ -113,7 +116,7 @@ async function riverReply(body,en,ask) {
   const interpreted=remote.ready && !needsHint && !question && !asksFlow &&
     (different || (prior.prediction && !current.prediction &&
      /另.{0,3}(?:段|处|河)|昨天|以前|每隔|隔天|几天|一周|定[时点]|跟踪|录像|拍照|\b(?:other site|yesterday|earlier|repeat|photograph|film|daily)\b/i.test(message)));
-  const ready=!!(both || interpreted);
+  const ready=!!(both || (interpreted && prediction && (compared || !different)));
   const note=reply=>({reply:notice+reply,note:true,ready,needsHint});
   const answer=usableText(remote.reply,history,line=>
     /补几个字|我猜小鱼会|finish (?:the|this) sentence/i.test(line) ||
@@ -151,8 +154,9 @@ async function riverReply(body,en,ask) {
       /数量|数目|总数|个数|只数|几只|几条|多少|counts?|numbers?|quantity|how many|abundance/i.test(current.metric ? message : prior.test);
     if (usable) {
       const result={reply:answer,ready:true};
-      if (byCount && !/相同|同样|等长|等时|same|equal|identical/i.test(answer)) {
-        result.explanation=fairCount(prediction,en);
+      if (byCount && !/同样长|相同时间|等长|等时|(?:same|equal|identical) (?:amount of )?(?:time|duration|interval)/i.test(answer)) {
+        result.explanation=/上游|下游|两处|upstream|downstream|both sites/i.test(answer)
+          ? pick('两处观察时长也要相同。','Use the same observation time at both sites.') : fairCount(prediction,en);
         result.after=true;
       }
       if (!/生物指示|bioindicat|biological indicator/i.test(answer)) {
@@ -233,12 +237,12 @@ function explicitComparison(text, fewer) {
 
 export function part2Reply(body, en = false, decision = 'local') {
   if (body?.mode !== 'part2_reflection') return null;
-  const text = normalize(body.message);
+  const text = normalize(studentIdea(body.message));
   const history = Array.isArray(body.history) ? body.history : [];
   const last = role => normalize([...history].reverse().find(turn => turn?.role === role)?.content);
   const pick = (zh, english) => en ? english : zh;
   const second = Number(body.step_index) === 2;
-  if (!text || stuck(text) || asking(body.message) || decision === 'hint') {
+  if (!text || stuck(text) || asking(studentIdea(body.message)) || decision === 'hint') {
     const hint = second
         ? pick('想想池塘①。只看到很少的生物，能确定水干净吗？', 'Think of pond ①. Do very few organisms prove the water is clean?')
         : pick('看看池塘③。生物数量多，就能确定水质好吗？', 'Look at pond ③. Does a high count prove the water is healthy?');
@@ -258,12 +262,15 @@ export function part2Reply(body, en = false, decision = 'local') {
   };
 }
 
+function textHasEvidence(text) {
+  return /只|仅|还要|除非|太少|未见|不够|无法|可能|因为|污染|水质|环境|指标|不同|依据|不能|原因|代表|干净|判断|because|might|evidence|enough|quality|clean|pollut|depend|only|need|means?/i.test(text);
+}
 // The two questions decide navigation. They are not a substitute for feedback.
-export async function scenarioReply(body, en, ask) {
+async function scenarioTurn(body, en, ask) {
   if (body.mode === 'part2_intro') return riverReply(body,en,ask);
   const {message,history=[]}=body;
   const second=body.step_index===2;
-  const help=stuck(normalize(message));
+  const help=stuck(normalize(studentIdea(message)));
   const question=asking(message);
   const intent=part2Reply(body,en);
   const pick=(zh,english)=>en?english:zh;
@@ -276,13 +283,14 @@ export async function scenarioReply(body, en, ask) {
     : intent?.step_index===2 ? pick('接受简短判断。用反例点评后问池塘①。',' Accept a short judgement. Discuss a counterexample, then ask about pond ①.')
     : pick('回应学生的想法，最多问一个小问题。',' Respond to the idea with at most one question.'));
   const remote=await ask(guidedRequest(body,en,goal));
-  const modelAdvance=remote.ready || (!second && remote.step_index===2);
+  const modelAdvance=!help && !question && textHasEvidence(message) && (remote.ready || (!second && remote.step_index===2));
   const decision=intent || part2Reply(body,en,modelAdvance?'advance':'hint');
   const move=!second && decision.step_index===2;
   const nextPond=/池塘[①1一]|(?:生物|数量|看到).{0,5}(?:很少|极少|没看到)|(?:没|未|没有)看到|什么都没|pond [①1]|very few|low count|nothing (?:is )?(?:alive|visible|moving)|(?:see|saw) nothing|no organisms/i;
   const text=usableText(remote.reply,history,line=>{
     if (/would you (?:rather )?(?:drink|taste)|try (?:drinking|tasting)|更愿意喝|你(?:会|敢|想)喝|尝一尝/i.test(line)) return true;
     if (!decision.ready && /(?:点击|进入|前往|接着看|去看|解锁).{0,9}(?:下一|第.?3|图鉴|课堂样本)|field guide|move on to|open the samples/i.test(line)) return true;
+    if (move && !decision.ready && /[?？]/.test(line) && !nextPond.test(line)) return true;
     if (!second && !move && nextPond.test(line) && /[?？]/.test(line)) return true;
     return false;
   });
@@ -298,54 +306,11 @@ export async function scenarioReply(body, en, ask) {
     : helpCount(history)>0 ? followup : example;
   const fallback=(!move && !decision.ready && (question || help)) ? clue : decision.reply;
   const out={...decision,...tutorAnswer(remote,text,fallback,en),needsHint:!decision.ready && !move};
-  // A further question from the tutor is optional once the two judgements
-  // are complete. Keep it visible and make the next action clear.
-  if (decision.ready && text && /[?？]/.test(text)) {
-    out.explanation=pick('这道追问留给组内讨论。判断水质还可以比较生物的种类和数量。现在可以看课堂样本了。','Discuss that question with your group. Compare both kinds and counts of organisms. You can explore the classroom samples now.');
-  }
   if (move && !decision.ready && text && !nextPond.test(text)) {
     out.explanation=pick('再看池塘①。只看到很少的生物，能断定水干净吗？','Now consider pond ①. Do very few organisms prove that the water is clean?');
     out.after=true;
   }
   return out;
-}
-
-// Offer short editable answers only after a stalled turn. Do not submit for
-// the student, or replace a draft they have already started typing.
-export function showShortAnswers(form, visible, en) {
-  form.querySelector('[data-short-answers]')?.remove();
-  if (!visible || form.hidden) return;
-  const intro = form.id === 'p2-intro-form';
-  const choices = intro && form.dataset.focus==='test'
-    ? (en ? ['Count the animals', 'Compare species', 'Compare with upstream'] : ['记录数量', '比较种类', '和上游比'])
-    : intro
-    ? (en ? ['There may be fewer', 'There may be more', 'There may be little change'] : ['可能变少', '可能变多', '可能没什么变化'])
-    : (en ? ['Yes', 'Not necessarily'] : ['能', '不一定']);
-  const box = document.createElement('div');
-  box.className = 'action-bar';
-  box.dataset.shortAnswers = '';
-  if (!intro) {
-    const reminder=document.createElement('span');
-    reminder.textContent=en?'Can the count alone prove the water is clean?':'光凭数量，能断定水干净吗？';
-    box.append(reminder);
-  }
-  const field = form.querySelector('input');
-  for (const text of choices) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'btn-ghost';
-    button.textContent = text;
-    button.addEventListener('click', () => {
-      if (field.readOnly) return;
-      if (!field.value.trim()) {
-        field.value = text;
-        field.dispatchEvent(new Event('input', {bubbles:true}));
-      }
-      field.focus();
-    });
-    box.append(button);
-  }
-  form.prepend(box);
 }
 
 export function recoverScenario(state,en) {
@@ -379,4 +344,45 @@ export function recoverScenario(state,en) {
     state.p2ReflectDone = true;
     state.p2ReflectStep = 2;
   }
+}
+
+export async function scenarioReply(body,en,ask){
+  const out=await scenarioTurn(body,en,ask);
+  const t=(zh,eng)=>en?eng:zh;
+  if(body.mode==='part2_intro'){
+    const history=body.history||[];
+    const before=riverState(history);
+    const after=riverState([...history,{role:'user',content:body.message}]);
+    const key=after.prediction?'test':'prediction';
+    const advanced=!!((!before.prediction && after.prediction)||(!before.test && after.test));
+    const hint=key==='test'
+      ? t('预测有了。上游和下游各看一分钟，你会记录数量还是种类？','You have a prediction. Watch each site for a minute. Would you record counts or species?')
+      : t('昨天这里能看到 5 条鱼，今天你预计更多、更少，还是差不多？','Yesterday there were five fish. Would you expect more, fewer, or about the same today?');
+    const closing=after.metric && /数量|数目|几只|几条|count|number/i.test(after.test)
+      ? countNote(after.prediction,en)
+      : t('你已经给出了预测和检验办法。用生物的变化了解环境，叫生物指示。单次观察不能确定原因。','You have a prediction and a way to test it. Using organisms as environmental clues is called bioindication. A single observation cannot establish the cause.');
+    // If the entire response is another question, give the worked link
+    // between this student's prediction and their test, not a generic footer.
+    if(out.ready && !out.note && !usableText(out.reply,[],line=>/[?？]/.test(line))) {
+      delete out.explanation;
+    }
+    finishTurn(out,body,en,{key,advanced,hint,closing,wrongFocus:line=>key==='test'
+      ? /(?:fewer|more) what|少的是哪|多的是哪/i.test(line) || (/哪.{0,3}(类|种)|(?:少|多)的是什么|会(?:变|更)?[多少]|what (?:species|kind)|which (?:fish|insect|kind|species)|more or fewer/i.test(line) && !/记录|比较|统计|数一数|compare|record|count/i.test(line))
+      : !!after.test && /如何验证|怎么检验|怎么验证|如何检验|怎么比较|记录什么|how (?:would|could) you (?:test|check)/i.test(line)});
+    if(!out.ready && advanced && !/[?？]/.test(out.reply+(out.explanation||''))){
+      out.explanation=hint;out.after=true;
+    }
+    return out;
+  }
+  const move=body.step_index!==2 && out.step_index===2;
+  const key=out.step_index===2?'sparse':'crowded';
+  const hint=key==='sparse'
+    ? t('一滴里只找到一只小虫，能确定整池水都干净吗？','If a drop contains one insect, does that prove the whole pond is clean?')
+    : t('100 个生物里，99 个都是同一种藻。总数多就能确定水质好吗？','Imagine 99 of 100 organisms are one kind of alga. Does that total prove good water quality?');
+  const closing=t('生物少也可能是取样时漏掉了。把数量和种类放在一起看，再去认识课堂样本。','A low count can reflect what the sample missed. Compare both counts and kinds, then explore the specimens.');
+  finishTurn(out,body,en,{key,advanced:move,hint,closing,wrongFocus:line=>key==='sparse' && /池塘[③3三]|pond [③3]|总数多|高密度|high count/i.test(line)});
+  if(move && !out.ready && !/[?？]/.test(out.reply+(out.explanation||''))){
+    out.explanation=hint;out.after=true;
+  }
+  return out;
 }

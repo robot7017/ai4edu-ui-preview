@@ -1,12 +1,13 @@
+import {showPlanHelp,showRiverHelp} from './mentor.js?build=mentor1';
 import {fieldSteps,renderSteps,completed} from './field-steps.js?build=lab6';
 import {localSites} from './local-sites.js?build=paper1';
-import {dimensionReply, recoverClues} from './p1-progress.js?build=learn9';
-import {scenarioReply, recoverScenario, showShortAnswers, renderRiverGuide} from './p2-progress.js?build=talk8';
-import {designReply,designRequest} from './p4-progress.js?build=talk8';
+import {dimensionReply, recoverClues} from './p1-progress.js?build=mentor1';
+import {scenarioReply, recoverScenario, renderRiverGuide} from './p2-progress.js?build=mentor1';
+import {designReply,designRequest} from './p4-progress.js?build=mentor1';
 import {renderPractice} from './p1-practice.js?build=learn9';
 import {askClassroom} from './classroom-request.js?build=talk8';
 import {buildPondSandboxSvg,buildStorySvg} from './visuals.js?build=gzbi1';
-import {mountSamples, mountLab} from './field.js?build=talk8';
+import {mountSamples, mountLab} from './field.js?build=mentor1';
 import {$, node, download, readJSON, writeJSON, storedToken} from './experiment-ui.js?build=gzbi1';
 
 import {WATER_TERMS, SAMPLE_INSPECTIONS, POND_SANDBOX_REGIMES} from './water-microbes-data.js?build=gzbi1';
@@ -72,7 +73,7 @@ const defaultState = () => ({
   p2ReflectHistory: [
     {
       role: 'assistant',
-      content: '结合刚才拨动的沙盘情境③想一想：如果显微镜下一滴水里生物密密麻麻特别多，能说明水质一定更好吗？为什么？'
+      content: '池塘③的一滴水里，生物密密麻麻。只凭数量多，能断定水质好吗？'
     }
   ],
   openedSamples: false,
@@ -504,7 +505,7 @@ function renderPart1({newlyDerived = [], scrollTarget = ''} = {}) {
 
     $('p1-guide-bar').dataset.complete = 'false';
     $('p1-guide-kicker').textContent = '当前任务 · 2/3';
-    $('p1-guide-text').textContent = `你会用哪三种不同的证据比较两杯水？已经找到 ${litCount} 条，可以继续写想法，也可以做一道对比例题。`;
+    $('p1-guide-text').textContent = `已找到 ${litCount} 条线索。再换个角度比较两杯水，每次说一个发现就行。`;
     $('p1-step-pill-1').dataset.state = 'done';
     $('p1-step-pill-2').dataset.state = 'active';
     $('p1-step-pill-3').dataset.state = 'locked';
@@ -681,7 +682,7 @@ function renderPart2({scrollTarget = ''} = {}) {
 
   renderChatLog('p2-reflect-log', state.p2ReflectHistory);
   $('p2-reflect-form').hidden = !!state.p2ReflectDone;
-  showShortAnswers($('p2-reflect-form'), state.p2NeedsHint && state.p2SandboxExplored, english);
+  showRiverHelp($('p2-reflect-form'),state.p2ReflectHistory,english);
 
   if (!state.p2SandboxUnlocked) {
     setFocusState(introCard, 'focus');
@@ -693,7 +694,7 @@ function renderPart2({scrollTarget = ''} = {}) {
     $('p2-guide-bar').dataset.complete = 'false';
     $('p2-guide-kicker').textContent = '从这里开始 · 1/3';
     renderRiverGuide(state, english);
-    showShortAnswers($('p2-intro-form'), state.p2NeedsHint, english);
+    showRiverHelp($('p2-intro-form'),state.p2IntroHistory,english);
     $('p2-step-pill-1').dataset.state = 'active';
     $('p2-step-pill-2').dataset.state = 'locked';
     $('p2-step-pill-3').dataset.state = 'locked';
@@ -738,7 +739,7 @@ function renderPart2({scrollTarget = ''} = {}) {
       reflectBadge.dataset.done = 'false';
       $('p2-guide-bar').dataset.complete = 'false';
       $('p2-guide-kicker').textContent = '当前任务 · 3/3';
-      $('p2-guide-text').textContent = `完成下方两句简短思辨对话（当前第 ${state.p2ReflectStep}/2 问），完成后解锁 课堂样本。`;
+      $('p2-guide-text').textContent = `先判断能不能只看数量，再看看有没有别的解释。`;
       $('p2-step-pill-3').dataset.state = 'active';
       $('p2-footer-hint').textContent = `第 3 小步进行中：完成思辨问答（${state.p2ReflectStep}/2）即可进入第 3 步。`;
     } else {
@@ -815,6 +816,7 @@ function renderPart4DesignProgress() {
   }
 
   $('p4-design-section').hidden = !myClaim;
+  showPlanHelp($('p4-chat-form'),state,myClaim,english);
 
   if (!myClaim) {
     setFocusState($('spot-action-card'), 'focus');
@@ -1243,7 +1245,7 @@ async function init() {
       state.p1Practice = allThreeNow ? null : res.practice || null;
       const justFinishedDialogue = !state.p1DialogueReady && allThreeNow && !!res.ready;
       if (allThreeNow && res.ready) state.p1DialogueReady = true;
-      const turns = feedback ? [{role:'assistant', content:feedback, note:!!res.note, dialogue:true, provider:'Dr. Pipette'}] : [];
+      const turns = feedback ? [{role:'assistant', content:feedback, guide:res.guide,note:!!res.note, dialogue:true, provider:'Dr. Pipette'}] : [];
       if (res.explanation) turns.splice(res.after ? turns.length : 0, 0, {role:'assistant',content:res.explanation,note:true,dialogue:true});
       state.p1History.push(...turns);
       saveLocal();
@@ -1277,6 +1279,7 @@ async function init() {
   $('p2-intro-form').addEventListener('submit', async e => {
     e.preventDefault();
     const input = $('p2-intro-input');
+    if (state.p2SandboxUnlocked || $('p2-intro-send').disabled) return;
     const msg = input.value.trim();
     if (!msg) return;
     input.value = '';
@@ -1302,7 +1305,7 @@ async function init() {
       state.p2NeedsHint = !!res.needsHint;
       const justUnlocked = !state.p2SandboxUnlocked && !!res.ready;
       if (res.ready) state.p2SandboxUnlocked = true;
-      const turns = [{role:'assistant',content:res.reply,note:!!res.note,provider:'Dr. Pipette'}];
+      const turns = [{role:'assistant',content:res.reply,guide:res.guide,note:!!res.note,provider:'Dr. Pipette'}];
       if (res.explanation) turns.splice(res.after ? 1 : 0, 0, {role:'assistant',content:res.explanation,note:true});
       state.p2IntroHistory.push(...turns);
       saveLocal();
@@ -1343,6 +1346,7 @@ async function init() {
   $('p2-reflect-form').addEventListener('submit', async e => {
     e.preventDefault();
     const input = $('p2-reflect-input');
+    if (state.p2ReflectDone || $('p2-reflect-send').disabled) return;
     const msg = input.value.trim();
     if (!msg) return;
     input.value = '';
@@ -1373,7 +1377,7 @@ async function init() {
       state.p2NeedsHint = !!res.needsHint;
       if (res.step_index) state.p2ReflectStep = res.step_index;
       if (res.ready) state.p2ReflectDone = true;
-      state.p2ReflectHistory.push({role:'assistant', content:res.reply, note:!!res.note, provider:'Dr. Pipette'});
+      state.p2ReflectHistory.push({role:'assistant', content:res.reply, guide:res.guide,note:!!res.note, provider:'Dr. Pipette'});
       if (res.explanation) state.p2ReflectHistory.push({role:'assistant',note:true,content:res.explanation});
       saveLocal();
       renderPart2();
@@ -1469,6 +1473,7 @@ async function init() {
   $('p4-chat-form').addEventListener('submit', async e => {
     e.preventDefault();
     const input = $('p4-chat-input');
+    if ($('p4-chat-send').disabled) return;
     const msg = input.value.trim();
     if (!msg) return;
     input.value = '';
@@ -1496,7 +1501,7 @@ async function init() {
       const res = designReply({...body,slots:state.designSlots,edited},remote,english);
       state.designSlots = res.slots;
       syncMissionInputsFromSlots();
-      state.p4History.push({role:'assistant', content:res.reply, note:!!res.note, provider:'Dr. Pipette'});
+      state.p4History.push({role:'assistant', content:res.reply, guide:res.guide,note:!!res.note, provider:'Dr. Pipette'});
       if (res.explanation) state.p4History.push({role:'assistant',note:true,content:res.explanation});
       saveLocal();
       renderChatLog('p4-chat-log', state.p4History);

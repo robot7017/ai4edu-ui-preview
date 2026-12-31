@@ -1,12 +1,13 @@
+import {showPlanHelp,showRiverHelp} from './mentor.js?build=mentor1';
 import {fieldSteps,renderSteps,completed} from './field-steps.js?build=lab6';
 import {localSites} from './local-sites.js?build=paper1';
-import {dimensionReply, recoverClues} from './p1-progress.js?build=learn9';
-import {scenarioReply, recoverScenario, showShortAnswers, renderRiverGuide} from './p2-progress.js?build=talk8';
-import {designReply,designRequest} from './p4-progress.js?build=talk8';
+import {dimensionReply, recoverClues} from './p1-progress.js?build=mentor1';
+import {scenarioReply, recoverScenario, renderRiverGuide} from './p2-progress.js?build=mentor1';
+import {designReply,designRequest} from './p4-progress.js?build=mentor1';
 import {renderPractice} from './p1-practice.js?build=learn9';
 import {askClassroom} from './en-classroom-request.js?build=talk8';
 import {buildPondSandboxSvg,buildStorySvg} from './en-visuals.js?build=gzbi1';
-import {mountSamples, mountLab} from './en-field.js?build=talk8';
+import {mountSamples, mountLab} from './en-field.js?build=mentor1';
 import {$, node, download, readJSON, writeJSON, storedToken} from './en-experiment-ui.js?build=gzbi1';
 
 import {WATER_TERMS, SAMPLE_INSPECTIONS, POND_SANDBOX_REGIMES} from './en-water-microbes-data.js?build=gzbi1';
@@ -681,7 +682,7 @@ function renderPart2({scrollTarget = ''} = {}) {
 
   renderChatLog('p2-reflect-log', state.p2ReflectHistory);
   $('p2-reflect-form').hidden = !!state.p2ReflectDone;
-  showShortAnswers($('p2-reflect-form'), state.p2NeedsHint && state.p2SandboxExplored, english);
+  showRiverHelp($('p2-reflect-form'),state.p2ReflectHistory,english);
 
   if (!state.p2SandboxUnlocked) {
     setFocusState(introCard, 'focus');
@@ -693,7 +694,7 @@ function renderPart2({scrollTarget = ''} = {}) {
     $('p2-guide-bar').dataset.complete = 'false';
     $('p2-guide-kicker').textContent = "Start here · 1/3";
     renderRiverGuide(state, english);
-    showShortAnswers($('p2-intro-form'), state.p2NeedsHint, english);
+    showRiverHelp($('p2-intro-form'),state.p2IntroHistory,english);
     $('p2-step-pill-1').dataset.state = 'active';
     $('p2-step-pill-2').dataset.state = 'locked';
     $('p2-step-pill-3').dataset.state = 'locked';
@@ -815,6 +816,7 @@ function renderPart4DesignProgress() {
   }
 
   $('p4-design-section').hidden = !myClaim;
+  showPlanHelp($('p4-chat-form'),state,myClaim,english);
 
   if (!myClaim) {
     setFocusState($('spot-action-card'), 'focus');
@@ -1243,7 +1245,7 @@ async function init() {
       state.p1Practice = allThreeNow ? null : res.practice || null;
       const justFinishedDialogue = !state.p1DialogueReady && allThreeNow && !!res.ready;
       if (allThreeNow && res.ready) state.p1DialogueReady = true;
-      const turns = feedback ? [{role:'assistant', content:feedback, note:!!res.note, dialogue:true, provider:'Dr. Pipette'}] : [];
+      const turns = feedback ? [{role:'assistant', content:feedback, guide:res.guide,note:!!res.note, dialogue:true, provider:'Dr. Pipette'}] : [];
       if (res.explanation) turns.splice(res.after ? turns.length : 0, 0, {role:'assistant',content:res.explanation,note:true,dialogue:true});
       state.p1History.push(...turns);
       saveLocal();
@@ -1277,6 +1279,7 @@ async function init() {
   $('p2-intro-form').addEventListener('submit', async e => {
     e.preventDefault();
     const input = $('p2-intro-input');
+    if (state.p2SandboxUnlocked || $('p2-intro-send').disabled) return;
     const msg = input.value.trim();
     if (!msg) return;
     input.value = '';
@@ -1302,7 +1305,7 @@ async function init() {
       state.p2NeedsHint = !!res.needsHint;
       const justUnlocked = !state.p2SandboxUnlocked && !!res.ready;
       if (res.ready) state.p2SandboxUnlocked = true;
-      const turns = [{role:'assistant',content:res.reply,note:!!res.note,provider:'Dr. Pipette'}];
+      const turns = [{role:'assistant',content:res.reply,guide:res.guide,note:!!res.note,provider:'Dr. Pipette'}];
       if (res.explanation) turns.splice(res.after ? 1 : 0, 0, {role:'assistant',content:res.explanation,note:true});
       state.p2IntroHistory.push(...turns);
       saveLocal();
@@ -1343,6 +1346,7 @@ async function init() {
   $('p2-reflect-form').addEventListener('submit', async e => {
     e.preventDefault();
     const input = $('p2-reflect-input');
+    if (state.p2ReflectDone || $('p2-reflect-send').disabled) return;
     const msg = input.value.trim();
     if (!msg) return;
     input.value = '';
@@ -1373,7 +1377,7 @@ async function init() {
       state.p2NeedsHint = !!res.needsHint;
       if (res.step_index) state.p2ReflectStep = res.step_index;
       if (res.ready) state.p2ReflectDone = true;
-      state.p2ReflectHistory.push({role:'assistant', content:res.reply, note:!!res.note, provider:'Dr. Pipette'});
+      state.p2ReflectHistory.push({role:'assistant', content:res.reply, guide:res.guide,note:!!res.note, provider:'Dr. Pipette'});
       if (res.explanation) state.p2ReflectHistory.push({role:'assistant',note:true,content:res.explanation});
       saveLocal();
       renderPart2();
@@ -1469,6 +1473,7 @@ async function init() {
   $('p4-chat-form').addEventListener('submit', async e => {
     e.preventDefault();
     const input = $('p4-chat-input');
+    if ($('p4-chat-send').disabled) return;
     const msg = input.value.trim();
     if (!msg) return;
     input.value = '';
@@ -1496,7 +1501,7 @@ async function init() {
       const res = designReply({...body,slots:state.designSlots,edited},remote,english);
       state.designSlots = res.slots;
       syncMissionInputsFromSlots();
-      state.p4History.push({role:'assistant', content:res.reply, note:!!res.note, provider:'Dr. Pipette'});
+      state.p4History.push({role:'assistant', content:res.reply, guide:res.guide,note:!!res.note, provider:'Dr. Pipette'});
       if (res.explanation) state.p4History.push({role:'assistant',note:true,content:res.explanation});
       saveLocal();
       renderChatLog('p4-chat-log', state.p4History);

@@ -1,8 +1,8 @@
-import {needsHelp, asking, helpCount, guidedRequest, usableText, tutorAnswer} from './dialogue-tools.js?build=talk8';
+import {finishTurn, studentIdea, needsHelp, asking, helpCount, guidedRequest, usableText, tutorAnswer} from './dialogue-tools.js?build=mentor1';
 // Each clue is an observation idea. Equipment details and counting protocols
 // belong to later activities. Never award a clue for the tutor's words alone.
 const keys = ['physical', 'chemical', 'biological'];
-const physical = /泥土|碎屑|眼睛看|冷热|流速|水流|透亮|可见度|透不透|能见度|\b(?:debris|flow rate|visibility)\b|物理|外观|颜色|水色|清[澈亮晰浊]|[混浑]浊|浊度|透明|透光|看得清|泥沙|沙子|杂质|悬浮|漂浮物|沉淀|沉积|颗粒|气味|味道|臭|闻(?!名|新闻)|水温|温度|深浅|肉眼|清水|浑水|清不清|浊不浊|水很脏|[AB]杯?清|混不混|发[黄绿黑]|[很更较太比]清|^[清浑黄绿黑脏]$|\b(?:physical|appearance|clear(?:er|est)?|clarity|murky|mudd(?:y|ier)|dirt|sand|silt|sediment|turbid(?:ity)?|cloud(?:y|ier|iness)|colou?rs?|transparen\w*|smell\w*|odou?r|particles?|temperature|visible|suspended solids?)\b/i;
+const physical = /[AB甲乙]杯?(?:看起来|比较|较|更|更为|很)?(?:透|浑|清|混|黄)|泥土|碎屑|眼睛看|冷热|流速|水流|透亮|可见度|透不透|能见度|\b(?:debris|flow rate|visibility)\b|物理|外观|颜色|水色|清[澈亮晰浊]|[混浑]浊|浊度|透明|透光|看得清|泥沙|沙子|杂质|悬浮|漂浮物|沉淀|沉积|颗粒|气味|味道|臭|闻(?!名|新闻)|水温|温度|深浅|肉眼|清水|浑水|清不清|浊不浊|水很脏|[AB]杯?清|混不混|发[黄绿黑]|[很更较太比]清|^[清浑黄绿黑脏]$|\b(?:physical|appearance|clear(?:er|est)?|clarity|murky|mudd(?:y|ier)|dirt|sand|silt|sediment|turbid(?:ity)?|cloud(?:y|ier|iness)|colou?rs?|transparen\w*|smell\w*|odou?r|particles?|temperature|visible|suspended solids?)\b/i;
 const chemical = /杀菌剂|化肥|肥料|农药|杀虫剂|消毒|漂白|毒物|下毒|离子|硬度|\b(?:pesticides?|fertili[sz]ers?|insecticides?|hardness)\b|化学|成分|酸|碱|试纸|试剂|溶解|溶质|盐|氯|消毒剂|氨氮|氮|磷|含氧|溶氧|缺氧|氧气|重金属|有害物|污染物|有毒|毒素|电导|矿物质|\bp\s*h(?![a-z])|\b(?:chemical\w*|acidity|acidic|alkalin\w*|test strips?|litmus|dissolv\w*|solutes?|oxygen|chlorine|ammonia|nitrat\w*|nitrogen|phosph\w*|pollutants?|toxins?|minerals?|salt|salinity|conductivity|tds)\b/i;
 const life = /真菌|水绵|浮萍|植物|动物|群落|生态|虾|螺|鱼|\b(?:shrimp|snails?|aquatic plants?|fungi)\b|生物|生命|活[物的体]|细菌|病菌|微[小型]动[物虫]|虫|藻|水草|浮游|物种|菌群|水蚤|小[鱼虾]|鱼类|鱼虾|^鱼$|微小动物|蝌蚪|细胞|小(?:家伙|居民|生灵|动物|生命)|[能会在]动|游[动泳来]|蠕动|\b(?:biolog\w*|living|life|alive|organisms?|micro-?organisms?|microbes?|microbial|bacteria\w*|germs?|alga[el]?|plankton|species|fish|tadpoles?|rotifers?|parameci\w*|diatoms?|scenedesmus|pediastrum|worms?|bugs?|insects?|cells?|creatures?|swim\w*|moving|residents?)\b/i;
 const scope = /显微镜|镜下|显微观察|放大镜|\b(?:microscop\w*|magnifying glass)\b/i;
@@ -44,13 +44,15 @@ function everyday(s,context) {
 // under a microscope still concerns the physical evidence.
 export function cluesFor(message, prompt = '', previous = {}) {
   const found = {...previous};
-  const text = clean(message);
+  const text = clean(studentIdea(message));
   if (!text || needsHelp(text) || filler.test(text)) return found;
   // Keep an independent idea after “I don't know the tool, but ...”.
-  if (clarification(message)) {
+  if (clarification(studentIdea(message))) {
     const rest=text.split(/(?:但(?:是)?|不过|可是|[,，。]\s*(?=我想|我觉得|我会)|\bbut\b)/i).slice(1);
     return rest.length ? cluesFor(rest.join('，'),prompt,previous) : found;
   }
+  if (previous.physical && previous.chemical && !previous.biological &&
+      /^(?:(?:我|我们)?(?:想|会|要|可以)?(?:看|比较|比|数|对比|观察|检查|数一数)?(?:它们的)?(?:数量|种类|种数|种类数|多样性|几种|有哪些|各有多少|多少只|会不会动)|(?:compare |their |count )?(?:types?|counts?|numbers?|how many|species|kinds?|diversity))$/i.test(text)) found.biological=true;
   const context = String(prompt).split(/[。!！?？]/).filter(s=>s.trim()).slice(-2).join(' ');
   for (const raw of text.split(/[,，。;；!?]|但是|而是|\bbut\b/i)) {
     // A question about visibility or a failed attempt to read is an observation.
@@ -109,18 +111,18 @@ function nextPrompt(known, en) {
   const prompts = en ? {
     physical:'Look at the marks behind each cup. What difference can you see?',
     chemical:'Stir a little salt into a glass of water. The grains are out of sight. Where did the salt go?',
-    biological:'Two drops look equally clear. Under a microscope, what could you compare about the tiny residents of each drop?'
+    biological:'Two drops look equally clear. Would you compare the kinds of organisms in each drop or their numbers?'
   } : {
     physical:'隔着两杯水看杯壁上的刻度，你发现了什么差别？',
     chemical:'想象把一勺盐搅进清水里。盐粒看不见了，盐去哪儿了？',
-    biological:'两杯水看起来一样清。各取一滴放到显微镜下，你想比较水里“小居民”的哪些特点？'
+    biological:'两杯水看起来一样清。各看一滴，你会比较生物的种类，还是数量？'
   };
   return prompts[next(known)] || (en
     ? 'Appearance is physical evidence, dissolved substances give chemical evidence, and the kinds of organisms are biological evidence. Try sorting the next examples.'
     : '看清浊是物理角度，看水里溶了什么是化学角度，比较水里有哪些小生命是生物角度。接下来，试着给几个新例子归类。');
 }
 
-export async function dimensionReply(body, en, ask) {
+async function dimensionTurn(body, en, ask) {
   const {fromPracticeButton, ...request}=body;
   const {message, history, uncovered:previous} = request;
   const last = history.at(-1)?.content || '';
@@ -163,7 +165,6 @@ export async function dimensionReply(body, en, ask) {
   }[practice.id];
   const shortMetric=!previous.biological && known.biological &&
     /^(?:种类|数量|几种|多少|多样性|种数|types?|kinds?|counts?|numbers?|how many|species)$/i.test(clean(message));
-  const observation=shortMetric ? (en?'Observation to compare: “'+message+'”':'我想比较两杯水里小生命的'+message+'。') : message;
   const scopeCue=en?' Use only the displayed samples and direct observations. No growing or tasting samples.':'只比较现有的水样和显微图，不建议培养或品尝。';
   const id = next(known);
   const chemistryHelp=visibilityReply||unsureTerm(message)||!!(term && chemistryTerm.test(message))||misconception(message)||wrongSalt;
@@ -171,21 +172,23 @@ export async function dimensionReply(body, en, ask) {
   const showSalt=id==='chemical' && (stuck || chemistryHelp || saltCard);
   // The original server-side example assumes two pH readings. Keep the
   // updated practice in the page and provide its actual facts as context.
-  const teachingSalt=saltCard || (id==='chemical' && !choice);
+  const teachingSalt=id==='chemical' && (!choice || saltCard);
   const brief=en
     ? 'Students may not know test strips. When asked, explain that a pH strip changes color to show acidity, not salt content. Only ask if the salt is still there. No equipment or numbers.'
     : '学生刚入门。若问试纸就解释酸碱试纸变色看酸碱，不测盐。当前问题是搅拌后盐还在不在。只给生活化线索，别再问用什么工具或怎么测。';
   const guide=teachingSalt ? [showSalt||saltCard?saltFacts:'',id==='chemical'?brief:goal,
-    choice&&saltCard?(known.chemical?(en?'Agree, the salt is still in A.':'选对了，A 杯里的盐还在。'):(en?'B had no salt. Help them rethink.':'B 没加盐，帮学生再想想。')):''].join(' ') : example || goal;
+    choice&&saltCard?(known.chemical?(en?'Agree, the salt is still in A.':'选对了，A 杯里的盐还在。'):(en?'B had no salt. Help them rethink.':'B 没加盐，帮学生再想想。')):''].join(' ') : (example && id===practice?.id ? example : goal);
   // The gateway scores the entire transcript. Mark a request for help
   // explicitly in its copy, so a quoted tool name cannot end the activity.
   const forTutor=s=>chemistryTerm.test(s) && clarification(s)
     ? (en?'Help with a term: ':'求助，想听解释：')+s : s;
   const tutorHistory=history.map(turn=>turn.role==='user'
     ? {...turn,content:forTutor(turn.content)} : turn);
-  const payload={...request,history:tutorHistory,message:forTutor(observation),uncovered:choice && !saltCard ? previous : known,practice};
+  const payload={...request,history:tutorHistory,message:forTutor(message),uncovered:known,practice:practice?.id===id?practice:null};
   if (teachingSalt) Object.assign(payload,{practice:null,exampleCard:false});
-  const remote=await ask(guidedRequest(payload,en,guide+scopeCue,teachingSalt || (done(known) && !choice)));
+  const action=done(known)?'':(shortMetric?(en?'The student compared kinds or counts of organisms. ':'学生在比较生物的数量或种类。'):'')+nextPrompt(known,en);
+  const currentFocus=en?'Stay on this one idea. ':'只引导下一个观察。';
+  const remote=await ask(guidedRequest(payload,en,guide+scopeCue+' '+currentFocus+action,true));
   // The server also scans older text. Only accept extra clues grounded in this answer.
   if (!question && !filler.test(clean(message)) && !reject.test(message)) {
     const evidence = {physical: /透亮|发白|透不透|能见度|悬着|漂着|cloudiness|visibility/i,
@@ -197,6 +200,7 @@ export async function dimensionReply(body, en, ask) {
   const text=usableText(remote.reply,history,line=>{
     if (/养出来|培养(?:它们|微生物|细菌)|尝一下|喝一口|(?:grow|culture) (?:them|microbes|bacteria)|taste (?:it|the water)/i.test(line) &&
         !/不要|无需|不能|不必|别|never|avoid|without|do not|don.t/i.test(line)) return true;
+    if (teachingSalt && !term && /(?:试纸|试剂|test strip|litmus|equipment|instrument|哪种工具|什么工具|什么仪器)/i.test(line)) return true;
     if (teachingSalt && /(?:pH\s*(?:是|为|=|of)?\s*[68]|(?:用什么|哪种|什么样的|怎么用|如何用|选哪|哪张|哪一种).{0,6}(?:试纸|检测仪)|(?:what|which).{0,12}(?:strip|instrument|meter))/i.test(line)) return true;
     if (practice?.id==='biological' && /(?:[0-35-79]|[一二三五六七九十]|one|two|three|five|six|seven|nine|ten)\s*(?:只|rotifers?|paramecia|organisms?)/i.test(line)) return true;
     if (choice && !known[practice.id] && /答对|选对|没错|that.s correct|you.re right/i.test(line)) return true;
@@ -263,4 +267,31 @@ export function recoverClues(state,en) {
   state.p1DialogueReady=done(known);
   state.p1Practice=null;
   state.p1History.push({role:'assistant',note:true,content:nextPrompt(known,en)});
+}
+
+export async function dimensionReply(body,en,ask){
+  const out=await dimensionTurn(body,en,ask);
+  const key=next(out.uncovered);
+  const gained=keys.filter(k=>out.uncovered[k] && !body.uncovered[k]);
+  const advanced=gained.length>0;
+  const help=needsHelp(body.message);
+  const nextStep=nextPrompt(out.uncovered,en);
+  const wrongFocus=line=>{
+    if(key==='biological' && /证明.*(?:还在|没消失)|盐还在|还会咸|咸不咸|tell.*dissolved|prove.*still there/i.test(line)) return true;
+    if(key==='biological')return /盐|咸|搅拌|试纸|酸碱|用.+工具|成分|溶解|溶了|什么工具|salt|stir|pH strip|which tool|what (?:could|would|can) you (?:use|measure)|dissolv/i.test(line) && !/生物|镜下|轮虫|藻|organism|microscope|rotifer/i.test(line);
+    if(key==='chemical')return /哪个更清|哪杯更清|哪[个种]感官|哪种工具|能测出|怎么测|用什么测|what could you (?:measure|use)|which (?:sense|tool|cup is clearer)/i.test(line);
+    return false;
+  };
+  const fallback=out.ready?nextStep:(en?'Try the comparison below. Choose a cup or describe what you notice.':'看下面两杯的对比。可以直接选一杯，也可以写出你发现的差别。');
+  finishTurn(out,body,en,{key,advanced,hint:nextStep,closing:nextStep,wrongFocus});
+  if(!out.ready && advanced && !out.practice && !out.explanation && !/[?？]/.test(out.reply)){
+    out.explanation=nextStep;out.after=true;
+  }
+  if (!out.ready && !advanced && (help || out.guide.count>=2 || out.practice)) {
+    out.practice={id:key,level:Math.min(3,Math.max(out.practice?.level||1,out.guide.count))};
+    if(out.guide.count>=2 && out.note && (help || !asking(body.message)) && !/AI 暂未回复|AI did not respond/.test(out.reply)){
+      out.reply=out.guide.count===2?fallback:(en?'The card shows the reasoning. Tap the cup that matches it.':'例题里写了判断依据，点选符合它的那杯就行。');
+    }
+  }
+  return out;
 }
