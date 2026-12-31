@@ -1,4 +1,4 @@
-import {finishTurn, studentIdea, needsHelp, asking, helpCount, guidedRequest, usableText, tutorAnswer} from './dialogue-tools.js?build=mentor1';
+import {aside, cueFor, scaffold, finishTurn, studentIdea, needsHelp, asking, helpCount, guidedRequest, usableText, tutorAnswer} from './dialogue-tools.js?build=mentor2';
 // Each clue is an observation idea. Equipment details and counting protocols
 // belong to later activities. Never award a clue for the tutor's words alone.
 const keys = ['physical', 'chemical', 'biological'];
@@ -45,7 +45,7 @@ function everyday(s,context) {
 export function cluesFor(message, prompt = '', previous = {}) {
   const found = {...previous};
   const text = clean(studentIdea(message));
-  if (!text || needsHelp(text) || filler.test(text)) return found;
+  if (!text || aside(message) || needsHelp(text) || filler.test(text)) return found;
   // Keep an independent idea after “I don't know the tool, but ...”.
   if (clarification(studentIdea(message))) {
     const rest=text.split(/(?:但(?:是)?|不过|可是|[,，。]\s*(?=我想|我觉得|我会)|\bbut\b)/i).slice(1);
@@ -158,11 +158,11 @@ async function dimensionTurn(body, en, ask) {
     ? 'Follow the last observation. A looks clearer than B. Do not list the three labels or invent measurements. Ask one short question about one missing observation.'
     : '先回应学生刚说的观察。A 较清，B 较浑，没有实测酸碱值。不要列出三种角度，围绕还缺的一点只问一件事。';
   const goal=done(known) ? (en?'Link their evidence to the three ideas and invite the quiz.':'用一句陈述句说明比较这个特征能看出什么，再邀请做小测。无需再提问。') : focus;
-  const example = practice && {
+  const example = (practice || needsHelp(message)) && {
     physical:en?'Practice only. A has a sharp line and B a blurry one.':'练习数据为 A 的黑线清楚，B 模糊。',
     chemical:saltFacts,
     biological:en?'Practice only. A has 8 rotifers. B has 4 rotifers and 4 paramecia.':'练习数据为 A 有 8 只轮虫，B 有 4 只轮虫和 4 只草履虫。'
-  }[practice.id];
+  }[practice?.id||next(known)];
   const shortMetric=!previous.biological && known.biological &&
     /^(?:种类|数量|几种|多少|多样性|种数|types?|kinds?|counts?|numbers?|how many|species)$/i.test(clean(message));
   const scopeCue=en?' Use only the displayed samples and direct observations. No growing or tasting samples.':'只比较现有的水样和显微图，不建议培养或品尝。';
@@ -186,9 +186,18 @@ async function dimensionTurn(body, en, ask) {
     ? {...turn,content:forTutor(turn.content)} : turn);
   const payload={...request,history:tutorHistory,message:forTutor(message),uncovered:known,practice:practice?.id===id?practice:null};
   if (teachingSalt) Object.assign(payload,{practice:null,exampleCard:false});
-  const action=done(known)?'':(shortMetric?(en?'The student compared kinds or counts of organisms. ':'学生在比较生物的数量或种类。'):'')+nextPrompt(known,en);
-  const currentFocus=en?'Stay on this one idea. ':'只引导下一个观察。';
-  const remote=await ask(guidedRequest(payload,en,guide+scopeCue+' '+currentFocus+action,true));
+  const byNumber=/数量|多少|counts?|numbers?|how many/i.test(clean(message));
+  const metricHint=en
+    ? (byNumber?'Compare counts in equal-sized drops. Two drops can contain the same kinds of organisms in different numbers.':'Equal counts can hide a difference. Eight rotifers are one kind, while four rotifers and four paramecia are two.')
+    : (byNumber?'取同样大小的水滴来比较。两滴里都是轮虫，一滴有 2 只、另一滴有 8 只，数量就不同。':'比如两滴水里各有 8 只。一滴全是轮虫，另一滴有轮虫和草履虫。总数一样，种类却不同。');
+  const action=shortMetric
+    ? (en?'The last answer refers to organisms in two drops. Explain it with a single example. The salt question is finished. ':'最后的短答指两滴水里生物的比较。请举一个简短的例子说明它。不要再讲盐。')+metricHint
+    : done(known)?'':nextPrompt(known,en);
+  const firstHelp=needsHelp(message) && !!id;
+  const currentFocus=id==='biological' && !question
+    ? (en?'Finish the previous observation. Now ask just about kinds or counts of organisms, without asking how to detect salt. ':'上一项已经完成。下一问只比较水里生物的种类或数量，不再问怎么证明盐还在。')
+    : (en?'Stay on this one idea. ':'只引导下一个观察。');
+  const remote=await ask(guidedRequest(payload,en,guide+scopeCue+' '+currentFocus+(firstHelp?cueFor(id,en):action),true));
   // The server also scans older text. Only accept extra clues grounded in this answer.
   if (!question && !filler.test(clean(message)) && !reject.test(message)) {
     const evidence = {physical: /透亮|发白|透不透|能见度|悬着|漂着|cloudiness|visibility/i,
@@ -204,6 +213,7 @@ async function dimensionTurn(body, en, ask) {
     if (teachingSalt && /(?:pH\s*(?:是|为|=|of)?\s*[68]|(?:用什么|哪种|什么样的|怎么用|如何用|选哪|哪张|哪一种).{0,6}(?:试纸|检测仪)|(?:what|which).{0,12}(?:strip|instrument|meter))/i.test(line)) return true;
     if (practice?.id==='biological' && /(?:[0-35-79]|[一二三五六七九十]|one|two|three|five|six|seven|nine|ten)\s*(?:只|rotifers?|paramecia|organisms?)/i.test(line)) return true;
     if (choice && !known[practice.id] && /答对|选对|没错|that.s correct|you.re right/i.test(line)) return true;
+    if (shortMetric && !life.test(line) && /导电|酸碱|盐|试纸|溶解|溶质|conductiv|pH\b|salt|dissolv/i.test(line)) return true;
     if (ready) return false;
     if (/小测|全部找|集齐|凑齐|(?:三[个条种]?)(?:角度|线索|方法).{0,8}(?:找到|齐了|完成)|quiz|all three/i.test(line)) return true;
     if (/物理.{0,25}化学.{0,25}生物|physical.{0,30}chemical.{0,30}biological/i.test(line)) return true;
@@ -225,10 +235,11 @@ async function dimensionTurn(body, en, ask) {
   const saltHint=card?.id==='chemical' && (en
     ? 'Imagine the water evaporating. What might be left in the cup that started with salt?'
     : '想想海边晒盐。水晒干了，原来加进去的盐会留在哪儿？');
-  const fallback=term?.reply || saltHint || (card
+  const fallback=shortMetric && ready ? metricHint+(en?' Try the quiz below.':'来试试下面的小测吧。') : term?.reply || saltHint || (card
     ? (en?'Try the example below. Choose A or B, or describe one difference.':'可以试试下面的例子。选 A 或 B，或者说出一个差别。')
     : nextPrompt(known,en));
   const feedback=tutorAnswer(remote,text,fallback,en);
+  if (shortMetric && ready && text && !life.test(text) && !/种类|数量|总数|个体|kinds|species|numbers|count/i.test(text)) feedback.explanation=metricHint;
   if (term && text && !term.explains.test(text)) feedback.explanation=term.reply.match(/^[^。.]+[。.]/)?.[0];
   if (showSalt && stripWord.test(message) && text && stripWord.test(text) && !/(?:酸|碱|acid|alkalin|not salt)/i.test(text)) {
     feedback.explanation=en?'A pH strip changes color to show acidity. It cannot tell us which cup has salt.':'酸碱试纸变色能提示水的酸碱性，不能用来判断哪杯有盐。';
@@ -270,6 +281,9 @@ export function recoverClues(state,en) {
 }
 
 export async function dimensionReply(body,en,ask){
+  const target=next(body.uncovered);
+  const local=scaffold(body,target,en);
+  if(local) return {...local,uncovered:{...body.uncovered},practice:{id:target,level:Math.max(local.guide.count,body.practice?.level||1)}};
   const out=await dimensionTurn(body,en,ask);
   const key=next(out.uncovered);
   const gained=keys.filter(k=>out.uncovered[k] && !body.uncovered[k]);
@@ -277,18 +291,30 @@ export async function dimensionReply(body,en,ask){
   const help=needsHelp(body.message);
   const nextStep=nextPrompt(out.uncovered,en);
   const wrongFocus=line=>{
+    if (help && key==='physical') return !/黑线|线条|边缘|line|edge/i.test(line);
+    if (help && key==='chemical') return !/盐|溶解|salt|dissolv/i.test(line);
+    if (help && key==='biological') return !/种类|几种|名字|哪杯|kinds|names|which cup|species/i.test(line);
+    if (key==='biological' && advanced && !life.test(line) && !/小居民|种类|数量|有东西在动|living|species|organisms/i.test(line)) return true;
     if(key==='biological' && /证明.*(?:还在|没消失)|盐还在|还会咸|咸不咸|tell.*dissolved|prove.*still there/i.test(line)) return true;
     if(key==='biological')return /盐|咸|搅拌|试纸|酸碱|用.+工具|成分|溶解|溶了|什么工具|salt|stir|pH strip|which tool|what (?:could|would|can) you (?:use|measure)|dissolv/i.test(line) && !/生物|镜下|轮虫|藻|organism|microscope|rotifer/i.test(line);
-    if(key==='chemical')return /哪个更清|哪杯更清|哪[个种]感官|哪种工具|能测出|怎么测|用什么测|what could you (?:measure|use)|which (?:sense|tool|cup is clearer)/i.test(line);
+    if(key==='chemical')return /哪个更清|哪杯更清|哪[个种]感官|哪种工具|能测出|怎么测|测出来|测一下|怎么证明|怎么验证|什么办法|什么方法|怎么判断|用什么测|how (?:would|can|could) you (?:prove|measure|test|check|detect)|what could you (?:measure|use)|which (?:sense|tool|cup is clearer)/i.test(line);
     return false;
   };
   const fallback=out.ready?nextStep:(en?'Try the comparison below. Choose a cup or describe what you notice.':'看下面两杯的对比。可以直接选一杯，也可以写出你发现的差别。');
-  finishTurn(out,body,en,{key,advanced,hint:nextStep,closing:nextStep,wrongFocus});
+  finishTurn(out,body,en,{key,advanced,hint:help ? cueFor(key,en) || nextStep : nextStep,closing:nextStep,wrongFocus});
+  // When the explanation has already given away the salt example, ask
+  // the student to interpret it instead of asking if salt remains.
+  if (key==='chemical' && advanced && !out.note && !/[?？]/.test(out.reply) &&
+      /盐.{0,24}(?:还在|没有消失|没消失|溶解了)|(?:salt|it).{0,15}(?:is still|still there|dissolved)/i.test(out.reply)) {
+    out.explanation=en?'Imagine A started with salt, B with plain water. Both look clear now. Which one contains dissolved salt?':'假如 A 杯加过盐，B 杯没加。搅拌后两杯都清澈，哪杯里有溶解的盐？';
+    out.after=true;
+    out.practice={id:key,level:1};
+  }
   if(!out.ready && advanced && !out.practice && !out.explanation && !/[?？]/.test(out.reply)){
     out.explanation=nextStep;out.after=true;
   }
   if (!out.ready && !advanced && (help || out.guide.count>=2 || out.practice)) {
-    out.practice={id:key,level:Math.min(3,Math.max(out.practice?.level||1,out.guide.count))};
+    out.practice={id:key,level:Math.min(3,Math.max(out.practice?.level||1,out.guide.count,body.practice?.id===key?body.practice.level||1:1))};
     if(out.guide.count>=2 && out.note && (help || !asking(body.message)) && !/AI 暂未回复|AI did not respond/.test(out.reply)){
       out.reply=out.guide.count===2?fallback:(en?'The card shows the reasoning. Tap the cup that matches it.':'例题里写了判断依据，点选符合它的那杯就行。');
     }

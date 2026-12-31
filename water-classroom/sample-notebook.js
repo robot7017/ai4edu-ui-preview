@@ -1,4 +1,5 @@
-import {showSampleHelp} from './mentor.js?build=mentor1';
+import {needsHelp,aside} from './dialogue-tools.js?build=mentor2';
+import {showSampleHelp} from './mentor.js?build=mentor2';
 // Keep each specimen separate. Only the chosen frames and the last two AI turns
 // on those frames go to the identification API. No media in browser storage.
 const names = [
@@ -16,6 +17,30 @@ function pictureRequest(text,current){
   const id=names.find(([,re])=>re.test(s))?.[0];
   if(!id && /虫|藻|菌|草履|parameci|euglena|bacter|alga/i.test(s))return;
   return id || current || 'menu';
+}
+
+// Guidance is scoped to one specimen and the student's selected frames.
+// A field note is never attributed to the model or sent as visual evidence.
+export function samplePrompt(question,view,video,en) {
+  const t=(zh,english)=>en?english:zh;
+  const help=q=>needsHelp(q)||/^(?:我(?:也|还|还是)?)?(?:看不清楚?|看不出来|分不清|没看出来|没看懂|i (?:still )?can.t (?:tell|see)(?: it)?)[。.!！?？]*$/i.test(q);
+  const recent=view.at(-1);
+  const unspecific=help(question)||aside(question);
+  const same=question && recent?.question?.trim().toLowerCase()===question.trim().toLowerCase();
+  const count=recent?.level || (recent?.question && (help(recent.question)||aside(recent.question))?1:0);
+  if (!unspecific) return {query:same ? question+t(' 请用另一个更容易看懂的细节来解释，不重复上一句。',' Please explain with a different, simpler detail from this view.') : question};
+  const level=count+1;
+  if (level>3) return {focus:true};
+  if (level===3) return {level,note:true,reply:t(
+    '细节看不清就先记作“待确认”。可以保留这次判断，或换一张更清楚的画面再比较。',
+    'It is fine to mark this as uncertain. Save the observation or compare a clearer view.')};
+  if (level===2 || aside(question)) return {level,note:true,reply:video
+    ? t('先不判断它会不会游。只看第一张和最后一张，身体轮廓是伸长了、缩短了，还是看不清？','Set movement aside for now. Compare the first and last frames. Does the outline look longer, shorter, or hard to tell?')
+    : t('挑一个轮廓最清楚的目标。用手指沿着它的边缘走一圈，看看两端更像圆头还是尖头。','Choose one clear outline. Trace its edge with your finger. Are the ends rounded or pointed?')};
+  const action=video
+    ? t('只用已选的画面。指出目标旁一个参照物的位置，告诉我怎么比较间距，不要让我重新拍摄或定时观察。','Use only the selected frames. Locate a nearby landmark and tell me how to compare the gap. No new footage or timed observations.')
+    : t('请只指出一个我能在这张图上找到的细节，告诉我它在哪里、怎么看。','Point out just one feature I can find in this picture. Tell me where to look.');
+  return {level,query:question+' '+action+t('一句话就好，不要估算数量、重报名称或追加问题。',' Use one sentence. No counts, repeated identification or follow-up questions.')};
 }
 
 export function bindNotebook({host,request,onIdentify,en,samples,framesOf,mountReferences}){
@@ -101,7 +126,7 @@ export function bindNotebook({host,request,onIdentify,en,samples,framesOf,mountR
  }
  function controls(){
    drawTabs();
-   const s=active, working=!!(s?.busy||s?.loading), answered=!!s?.turns.some(x=>!x.ref);
+   const s=active, working=!!(s?.busy||s?.loading), answered=!!s?.turns.some(x=>!x.ref&&!x.note&&x.mask===mask(s));
    note.readOnly=working;
    cloud.disabled=working||!selected(s).length;
    cloud.textContent=working?t('处理中…','Working…'):answered?t('继续追问','Follow up'):t('开始识别','Identify');
@@ -140,7 +165,7 @@ export function bindNotebook({host,request,onIdentify,en,samples,framesOf,mountR
        row.append(btn(t('查看','View ')+label,()=>showReference(entry.ref)));
      }else{
        const frames=s.video && entry.mask ? ' · '+t('帧 ','Frames ')+entry.mask.split('').join(', '):'';
-       say(t('生物识别小助手','Organism ID assistant')+frames,entry.reply);
+       say((entry.note?t('课堂提示','Field note'):t('生物识别小助手','Organism ID assistant'))+frames,entry.reply);
      }
    }
    log.scrollTop=log.scrollHeight;
@@ -243,7 +268,9 @@ export function bindNotebook({host,request,onIdentify,en,samples,framesOf,mountR
    const s=active;
    if(!s||cloud.disabled)return;
    const question=note.value.trim();
-   if(!question && s.turns.some(x=>!x.ref)){
+   const frameMask=mask(s);
+   const view=s.turns.filter(x=>!x.ref && x.mask===frameMask);
+   if(!question && view.some(x=>!x.note)){
      status.textContent=t('请输入你想追问的问题。','Enter a follow-up question.');note.focus();return;
    }
    const ref=pictureRequest(question,lookup(s.id)?.id);
@@ -253,15 +280,29 @@ export function bindNotebook({host,request,onIdentify,en,samples,framesOf,mountR
      s.turns.push({question,ref});s.draft='';note.value='';
      transcript(s);controls();showReference(ref);return;
    }
+   const move=samplePrompt(question,view,!!s.video && selected(s).length>1,en);
+   if(move.focus){
+     s.draft='';note.value='';controls();persist();
+     status.textContent=t('可以点下方的追问方向，或保存这次记录。','Choose a different question or save your notes.');
+     const target=q('.mentor-options button') || save;
+     target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});
+     return;
+   }
+   if(move.note){
+     s.turns.push({question,note:true,reply:move.reply,level:move.level,mask:frameMask});
+     s.draft='';note.value='';
+     transcript(s);controls();persist();
+     log.scrollIntoView({block:'nearest'});
+     return;
+   }
    s.busy=true;controls();persist();
-   const frameMask=mask(s);
    try{
      const frames=selected(s).map(f=>f.url.split(',')[1]);
-     const turns=s.turns.filter(x=>!x.ref&&x.mask===frameMask).slice(-2).map(({question,reply})=>({question,reply}));
-     const result=await request('/api/water/identify',{method:'POST',body:{frames,question,turns}});
+     const turns=view.filter(x=>!x.note).slice(-2).map(({question,reply})=>({question,reply}));
+     const result=await request('/api/water/identify',{method:'POST',body:{frames,question:move.query,turns}});
      if(!valid(s))return;
      if(!result.reply)throw Error(t('没有收到答复，请重试。','No reply. Please try again.'));
-     s.turns.push({question,reply:result.reply.replace(/\*\*/g,''),mask:frameMask});
+     s.turns.push({question,level:move.level,reply:result.reply.replace(/\*\*/g,''),mask:frameMask});
      if(mixed){s.turns.push({ref});s.ref=ref;}
      s.draft='';onIdentify();
    }catch(err){s.error=err.message}
@@ -283,7 +324,7 @@ export function bindNotebook({host,request,onIdentify,en,samples,framesOf,mountR
    for(const x of s.turns){
      if(x.question)lines.push(t('我 · ','Me · ')+x.question);
      if(x.ref)lines.push(t('课堂对照图 · ','Reference images · ')+(lookup(x.ref)?.name||t('课堂样本','Classroom samples')));
-     else lines.push(t('生物识别小助手','Organism ID assistant')+(s.video?' · '+t('帧 ','Frames ')+x.mask.split('').join(', '):'')+'\n'+x.reply);
+     else lines.push((x.note?t('课堂提示','Field note'):t('生物识别小助手','Organism ID assistant'))+(s.video?' · '+t('帧 ','Frames ')+x.mask.split('').join(', '):'')+'\n'+x.reply);
    }
    const a=el('a');
    a.href=URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\n\n')],{type:'text/plain;charset=utf-8'}));

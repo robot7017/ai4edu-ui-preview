@@ -1,4 +1,4 @@
-import {lastGuide,needsHelp} from './dialogue-tools.js?build=mentor1';
+import {lastGuide,needsHelp} from './dialogue-tools.js?build=mentor2';
 
 // The choices are editable drafts. They never submit work or grant credit.
 function choices(form,input,{title,hint,items,open,en,edit}) {
@@ -83,6 +83,10 @@ export function showRiverHelp(form,history,en) {
   const {count=0,key}=lastGuide(history);
   const intro=form.id==='p2-intro-form';
   const focus=intro?form.dataset.focus:key||'crowded';
+  const label=form.querySelector('label');
+  if(!intro && label) label.textContent=focus==='sparse'
+    ? t('只看到很少的生物，能断定水干净吗？','Do low counts prove the water is clean?')
+    : t('生物总数多，能断定水质好吗？','Does a high count prove good water quality?');
   const info={
     test:[t('怎样检验刚才的猜想？','How can I check my prediction?'),
       t('在上游和下游各看一分钟。想象你要做一张表，第一列记什么？','Watch each site for a minute. What would you put in your first column?'),
@@ -112,8 +116,9 @@ export function showSampleHelp(form,input,turns,video,en) {
     video?[t('对比画面','Compare frames'),t('比较选中的画面，目标和周围碎屑的相对位置有变化吗？','Does the object move relative to nearby debris across the selected frames?')]:
       [t('补拍建议','Another photo'),t('还有哪处细节看不清？下一张图重点拍哪里？','Which detail is unclear? What should I focus on in another photo?')]
   ].filter(([,q])=>!turns.some(x=>norm(x.question)===norm(q)));
-  const hint=repeat?t('这次没有新线索。可以换个角度问，或用另一张清晰画面对照。','Try a different angle or compare a clearer view.'):
+  const hint=recent.level>=3?t('准备收尾就点“保存问答记录”。还有疑问可从下面选一个。','Save your notes when ready, or choose a question below.'):
+    repeat?t('换个角度，选一个你想核对的问题。','Choose a different question to check.'):
     t('挑一个问题，可以改写后再发送。','Choose a question and edit it before sending.');
-  choices(form,input,{en,open:repeat||needsHelp(recent.question),title:t('下一步看什么？','What should I check next?'),
+  choices(form,input,{en,open:!!recent.level||repeat||needsHelp(recent.question),title:t('下一步看什么？','What should I check next?'),
     hint:items.length?hint:t('把一个能看清的特征和一处不确定的地方记下来，再对照课堂样本。','Record one visible feature and one uncertainty. Compare with the reference images.'),items});
 }

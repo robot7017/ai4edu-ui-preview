@@ -1,13 +1,14 @@
-import {showPlanHelp,showRiverHelp} from './mentor.js?build=mentor1';
+import {focusChoice} from './dialogue-tools.js?build=mentor2';
+import {showPlanHelp,showRiverHelp} from './mentor.js?build=mentor2';
 import {fieldSteps,renderSteps,completed} from './field-steps.js?build=lab6';
 import {localSites} from './local-sites.js?build=paper1';
-import {dimensionReply, recoverClues} from './p1-progress.js?build=mentor1';
-import {scenarioReply, recoverScenario, renderRiverGuide} from './p2-progress.js?build=mentor1';
-import {designReply,designRequest} from './p4-progress.js?build=mentor1';
+import {dimensionReply, recoverClues} from './p1-progress.js?build=mentor2';
+import {scenarioReply, recoverScenario, renderRiverGuide} from './p2-progress.js?build=mentor2';
+import {designReply,designRequest,planScaffold} from './p4-progress.js?build=mentor2';
 import {renderPractice} from './p1-practice.js?build=learn9';
 import {askClassroom} from './en-classroom-request.js?build=talk8';
 import {buildPondSandboxSvg,buildStorySvg} from './en-visuals.js?build=gzbi1';
-import {mountSamples, mountLab} from './en-field.js?build=mentor1';
+import {mountSamples, mountLab} from './en-field.js?build=mentor2';
 import {$, node, download, readJSON, writeJSON, storedToken} from './en-experiment-ui.js?build=gzbi1';
 
 import {WATER_TERMS, SAMPLE_INSPECTIONS, POND_SANDBOX_REGIMES} from './en-water-microbes-data.js?build=gzbi1';
@@ -1198,6 +1199,7 @@ async function init() {
     const input = $('p1-chat-input');
     const pick = e.currentTarget.dataset.practiceChoice;
     const msg = pick || input.value.trim();
+    if (!pick && focusChoice(input.form,state.p1History,msg,['physical','chemical','biological'].find(k=>!state.uncovered[k]))) return;
     if(!pick) input.value = '';
     if (!msg) return;
     const sendBtn = $('p1-chat-send');
@@ -1281,6 +1283,7 @@ async function init() {
     const input = $('p2-intro-input');
     if (state.p2SandboxUnlocked || $('p2-intro-send').disabled) return;
     const msg = input.value.trim();
+    if (focusChoice(input.form,state.p2IntroHistory,msg,input.form.dataset.focus)) return;
     if (!msg) return;
     input.value = '';
     const sendBtn = $('p2-intro-send');
@@ -1311,7 +1314,11 @@ async function init() {
       saveLocal();
       renderPart2();
       if (justUnlocked) $('p2-intro-log').lastElementChild?.scrollIntoView({behavior:'smooth',block:'center'});
-      if (!state.p2SandboxUnlocked) $('p2-intro-input')?.focus();
+      if (!state.p2SandboxUnlocked && !res.guide?.action) $('p2-intro-input')?.focus();
+      if (res.guide?.action) {
+        input.blur();
+        input.form.querySelector('.mentor-options')?.scrollIntoView({block:'nearest'});
+      }
     } catch (err) {
       if (conversation !== state.p2IntroHistory) return;
       if (err.status === 401) $('access-banner').hidden = false;
@@ -1348,6 +1355,7 @@ async function init() {
     const input = $('p2-reflect-input');
     if (state.p2ReflectDone || $('p2-reflect-send').disabled) return;
     const msg = input.value.trim();
+    if (focusChoice(input.form,state.p2ReflectHistory,msg,state.p2ReflectStep===2?'sparse':'crowded')) return;
     if (!msg) return;
     input.value = '';
     const sendBtn = $('p2-reflect-send');
@@ -1381,7 +1389,11 @@ async function init() {
       if (res.explanation) state.p2ReflectHistory.push({role:'assistant',note:true,content:res.explanation});
       saveLocal();
       renderPart2();
-      if (!state.p2ReflectDone) $('p2-reflect-input')?.focus();
+      if (!state.p2ReflectDone && !res.guide?.action) $('p2-reflect-input')?.focus();
+      if (res.guide?.action) {
+        input.blur();
+        input.form.querySelector('.mentor-options')?.scrollIntoView({block:'nearest'});
+      }
     } catch (err) {
       if (conversation !== state.p2ReflectHistory) return;
       if (err.status === 401) $('access-banner').hidden = false;
@@ -1475,6 +1487,7 @@ async function init() {
     const input = $('p4-chat-input');
     if ($('p4-chat-send').disabled) return;
     const msg = input.value.trim();
+    if (focusChoice(input.form,state.p4History,msg,['target_organisms','prediction','reasoning'].find(k=>!state.designSlots[k]?.trim()))) return;
     if (!msg) return;
     input.value = '';
     $('p4-submit-status').textContent = '';
@@ -1495,7 +1508,7 @@ async function init() {
       const spotId = latestSnapshot?.my_claim?.id || state.focusedSpotId;
       const sent = {...state.designSlots};
       const body = {mode:'part4_design', spot_id:spotId, env:state.env, slots:sent, history:prevHist, message:msg};
-      const remote = await apiRequest('/api/water/dialogue', {method:'POST', body:designRequest(body,english)});
+      const remote = planScaffold(body,english) ? null : await apiRequest('/api/water/dialogue', {method:'POST', body:designRequest(body,english)});
       if (conversation !== state.p4History) return;
       const edited = Object.keys(sent).filter(k => state.designSlots[k] !== sent[k]);
       const res = designReply({...body,slots:state.designSlots,edited},remote,english);
@@ -1506,6 +1519,10 @@ async function init() {
       saveLocal();
       renderChatLog('p4-chat-log', state.p4History);
       renderPart4DesignProgress();
+      if (res.guide?.action) {
+        input.blur();
+        input.form.querySelector('.mentor-options')?.scrollIntoView({block:'nearest'});
+      }
     } catch (err) {
       if (conversation !== state.p4History) return;
       if (err.status === 401) $('access-banner').hidden = false;

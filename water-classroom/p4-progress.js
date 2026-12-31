@@ -1,4 +1,4 @@
-import {finishTurn, studentIdea, needsHelp, asking, helpCount, guidedRequest, usableText, tutorAnswer} from './dialogue-tools.js?build=mentor1';
+import {cueFor, scaffold, finishTurn, studentIdea, needsHelp, asking, helpCount, guidedRequest, usableText, tutorAnswer} from './dialogue-tools.js?build=mentor2';
 // Extract from the current site's student turns only. The map defaults, tutor's
 // suggestions and example organisms are never evidence for a student's plan.
 const organisms = /羽纹硅藻|会游动的(?:小东西|小生物)?|附着在石头上的(?:小生物)?|会动的(?:小生物|小东西)?|\b(?:pennate diatoms?|swimming organisms|attached organisms)\b|盘星藻|栅藻|草履虫|眼虫|硅藻|绿藻|水绵|钟虫|轮虫|蓝藻|变形虫|小虫子?|虫子|小鱼|小虾|浮萍|水蚤|微生物|藻类?|细菌|浮游生物|原生生物|\b(?:parameci(?:um|a)|euglena|scenedesmus|pediastrum|diatoms?|green algae|spirogyra|vorticella|rotifers?|cyanobacteria|amoebas?|algae|bacteria|plankton|microbes?|microorganisms?|worms?|bugs?)\b/gi;
@@ -11,6 +11,8 @@ const keys = ['target_organisms', 'prediction', 'reasoning'];
 export function designReply(body, result, en = false) {
   const slots = {target_organisms: '', prediction: '', reasoning: '', ...body.slots};
   const locked = new Set(body.edited || []);
+  const local=planScaffold(body,en);
+  if(local) return {...local,slots};
   const put = (key, value) => {
     if (value && !locked.has(key) && !slots[key]?.trim()) slots[key] = value;
   };
@@ -18,11 +20,11 @@ export function designReply(body, result, en = false) {
   // student's edits, including a deliberate deletion or change of mind.
   function record(raw) {
     if (!raw || asking(raw) || needsHelp(raw) || /^(?:我还?不确定|我?不知道|不明白|not sure|i don.t know)/i.test(raw)) return;
-    const correction=raw.match(/(?:改成|改为|换成|换为|改看|改选|其实是?|应该是|不对[，, ]+|\binstead[ ,]+|\bactually[ ,]+|\bchange (?:it |that )?to )(.+)$/i);
+    const correction=raw.match(/(?:(?:刚才|之前|刚刚)?(?:我)?(?:说错了?|写错了?|改一下|更正一下)[，,。.!！\s]*|i (?:was wrong|meant)[.,!\s]+|改成|改为|换成|换为|改看|改选|其实是?|应该是|不对[，, ]+|\binstead[ ,]+|\bactually[ ,]+|\bchange (?:it |that )?to )(.+)$/i);
     const line = (correction ? correction[1] : raw).trim().replace(/[。.！!]+$/,'');
     if(correction) {
       if (line.match(organisms) && !locked.has('target_organisms') && !cause.test(line)) slots.target_organisms='';
-      if (forecast.test(line) && !locked.has('prediction') && !habitat.test(line)) slots.prediction='';
+      if (forecast.test(line) && !locked.has('prediction') && (!habitat.test(line) || /预测|我猜|预计|predict|expect/i.test(line))) slots.prediction='';
       if ((habitat.test(line)||cause.test(line)) && !locked.has('reasoning')) slots.reasoning='';
     }
     if (!line || filler.test(line) || /[?？]$|^(?:我不想|不看|不要看|不想看|I don't want)/i.test(line)) return;
@@ -97,6 +99,9 @@ export function designReply(body, result, en = false) {
   const ready=missing<0;
   if (!result) return {slots,ready,reply,note:true};
   const help=needsHelp(body.message);
+  if(result.failure && asking(body.message) && !help) {
+    return {slots,ready,note:true,reply:en?'The AI could not answer that question. Your plan is safe. Try the question again when ready.':'这次 AI 没能回答你的问题。已保留任务卡，稍后可以重问。'};
+  }
   const repeat=help && helpCount(body.history)>0;
   const text=usableText(result.reply,body.history,line=>{
     if(/沉(?:底|降|下来).{0,16}(?:更浑|浑浊度增加)|settle.{0,25}(?:cloudier|more turbid)/i.test(line))return true;
@@ -114,7 +119,7 @@ export function designReply(body, result, en = false) {
   ]:[
     '看看上方图卡，你想找会游动的，还是附着在石头上的？',
     '只想象一个视野。你猜里面会有一群、零星几只，还是一只都看不到？',
-    '先说一个你注意到的特点。这里水流快吗？或者岸边有遮阴吗？'
+    '先挑一个特点。这里的水流或者光照怎么样？'
   ];
   const secondHint=en ? [
     'Choose a card that looks familiar. You can change your mind later.',
@@ -128,9 +133,11 @@ export function designReply(body, result, en = false) {
   if (help && missing>=0) reply=repeat ? secondHint[missing] : options[missing];
   const out={slots,ready,...tutorAnswer(result,text,reply,en)};
   const advanced=keys.some(k=>!!slots[k] && slots[k]!==body.slots?.[k]);
-  const hint=missing<0?prompts[3]:repeat?secondHint[missing]:prompts[missing];
+  const hint=missing<0 ? prompts[3] : help ? cueFor(missing===1?'prediction_plan':keys[missing],en) : prompts[missing];
   const closing=en?'Check your target, prediction and reason below. Confirm the plan when you are ready.':'观察对象、预测和依据都填好了。核对任务卡后，点「确认猜想，生成采样清单」。';
   finishTurn(out,body,en,{key:keys[missing],advanced,hint,closing,wrongFocus:line=>{
+    if(missing===0) return !/想找|找哪|选哪|想看|观察哪|哪种生物|哪种小|哪一个|哪张|哪类|which (?:specimen|organism|one|card)|look for|choose|pick/i.test(line);
+    if(missing===2 && !/为什么|为啥|依据|原因|线索|特点|环境|什么让|哪里|光照|水流|why|reason|clue|feature|what makes|site/i.test(line)) return true;
     if (missing===2) return /它们.{0,5}多少|轮虫.{0,6}多还是少|偏多|比.{1,9}[多少].{0,5}还是|(?:会|是|预计|它们)[多少].{0,4}还是|预计.*现象|猜数量|how many|more or fewer|more,? fewer|fewer or more/i.test(line) && !/为啥|为什么|原因|why/i.test(line);
     if(missing===1) return /哪种生物|想找什么|which organism|which species/i.test(line);
     return false;
@@ -141,11 +148,17 @@ export function designReply(body, result, en = false) {
   return out;
 }
 
+export function planScaffold(body,en){
+  return scaffold(body,keys.find(k=>!body.slots?.[k]?.trim()),en);
+}
+
 export function designRequest(body,en) {
   const pending=designReply(body,null,en);
+  const gap=keys.find(k=>!pending.slots[k]?.trim());
+  const lead=cueFor(gap==='prediction'?'prediction_plan':gap,en);
   const goal=(en?'Respond to this site and the student’s latest idea. Do not fill blanks for them. ':'请回应这个点位和学生刚说的想法。不要替学生编答案。')+
     (pending.ready ? (en?'Summarize their proposed test. Do not repeat a question.':'简短回应这份猜想，不再重复提问。')
-      : (en?'Ask only about this gap. ':'只围绕这个还没说清的部分引导。')+pending.reply);
+      : (en?'Ask only about this gap. ':'只围绕这个还没说清的部分引导。')+(lead||pending.reply));
   const evidence=keys.map((k,i)=>pending.slots[k] && (en?['Target','Prediction','Reason']:['对象','预测','依据'])[i]+' '+pending.slots[k]).filter(Boolean).join(' / ');
   const context=(en?'These are tentative student ideas, not measurements. ':'以下是学生的猜想，不是已知事实。')+evidence;
   if(asking(body.message) && !needsHelp(body.message)){
@@ -157,6 +170,16 @@ export function designRequest(body,en) {
   for (const k of keys) {
     const value=pending.slots[k];
     if(value && body.message.includes(value)) updated.slots[k]=value;
+  }
+  // A complete card already contains the learner's evidence. Do not let
+  // a trailing run of help requests masquerade as the current answer.
+  if (pending.ready && !needsHelp(body.message) && helpCount(body.history)>0) {
+    const {target_organisms:target,prediction,reasoning}=pending.slots;
+    const recap=en
+      ? 'Tentative plan. Target “'+target+'”, prediction “'+prediction+'”, reason “'+reasoning+'”. Latest reply: '
+      : '任务卡里的猜想：观察对象「'+target+'」，预测「'+prediction+'」，依据「'+reasoning+'」。本次补充：';
+    updated.history=[];
+    if ((recap+body.message).length<=400) updated.message=recap+body.message;
   }
   return guidedRequest(updated,en,context+' '+goal,true);
 }
