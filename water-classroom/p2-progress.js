@@ -1,4 +1,4 @@
-import {guidance, tutorHistory, evidence, cueFor, scaffold, finishTurn, studentIdea, needsHelp, asking, helpCount, guidedRequest, usableText, tutorAnswer} from './dialogue-tools.js?build=mentor3';
+import {guidance, tutorHistory, evidence, cueFor, scaffold, finishTurn, studentIdea, needsHelp, asking, helpCount, guidedRequest, usableText, tutorAnswer} from './dialogue-tools.js?build=mentor4';
 // Handle clear, short classroom answers here. Let the tutor interpret other free text.
 function normalize(value) {
   return String(value ?? '').normalize('NFKC').toLowerCase().replace(/[’‘]/g, "'")

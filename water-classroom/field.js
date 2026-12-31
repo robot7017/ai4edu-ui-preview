@@ -1,4 +1,4 @@
-import {bindNotebook} from './sample-notebook.js?build=mentor3';
+import {bindNotebook} from './sample-notebook.js?build=mentor4';
 // Course field specimens. These are working identifications, not species determinations.
 export const FIELD = [
  {id:'disc',name:'盘星藻',latin:'Pediastrum-like',category:'群体绿藻',tagline:'先看外轮廓，再看边缘细胞。',motionBadge:'照片 · 截图裁切',

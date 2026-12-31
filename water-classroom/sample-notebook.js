@@ -1,5 +1,5 @@
-import {publicReply,needsHelp,aside} from './dialogue-tools.js?build=mentor3';
-import {showSampleHelp} from './mentor.js?build=mentor3';
+import {publicReply,needsHelp,aside} from './dialogue-tools.js?build=mentor4';
+import {showSampleHelp} from './mentor.js?build=mentor4';
 // Keep each specimen separate. Only the chosen frames and the last two AI turns
 // on those frames go to the identification API. No media in browser storage.
 const names = [

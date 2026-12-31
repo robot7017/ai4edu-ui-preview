@@ -1,4 +1,4 @@
-import {evidence, cueFor, scaffold, finishTurn, studentIdea, needsHelp, asking, helpCount, guidedRequest, usableText, tutorAnswer} from './dialogue-tools.js?build=mentor3';
+import {evidence, cueFor, scaffold, finishTurn, studentIdea, needsHelp, asking, helpCount, guidedRequest, usableText, tutorAnswer} from './dialogue-tools.js?build=mentor4';
 // Each clue is an observation idea. Equipment details and counting protocols
 // belong to later activities. Never award a clue for the tutor's words alone.
 const keys = ['physical', 'chemical', 'biological'];

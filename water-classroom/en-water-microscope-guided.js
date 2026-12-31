@@ -1,14 +1,14 @@
-import {publicReply,focusChoice} from './dialogue-tools.js?build=mentor3';
-import {showPlanHelp,showRiverHelp} from './mentor.js?build=mentor3';
+import {publicReply,focusChoice} from './dialogue-tools.js?build=mentor4';
+import {showPlanHelp,showRiverHelp} from './mentor.js?build=mentor4';
 import {fieldSteps,renderSteps,completed} from './field-steps.js?build=lab6';
 import {localSites} from './local-sites.js?build=paper1';
-import {dimensionReply, recoverClues} from './p1-progress.js?build=mentor3';
-import {scenarioReply, recoverScenario, renderRiverGuide} from './p2-progress.js?build=mentor3b';
-import {designReply,designRequest,planScaffold} from './p4-progress.js?build=mentor3';
+import {dimensionReply, recoverClues} from './p1-progress.js?build=mentor4';
+import {scenarioReply, recoverScenario, renderRiverGuide} from './p2-progress.js?build=mentor4';
+import {designReply,designRequest,planScaffold} from './p4-progress.js?build=mentor4';
 import {renderPractice} from './p1-practice.js?build=learn9';
 import {askClassroom} from './en-classroom-request.js?build=talk8';
 import {buildPondSandboxSvg,buildStorySvg} from './en-visuals.js?build=gzbi1';
-import {mountSamples, mountLab} from './en-field.js?build=mentor3';
+import {mountSamples, mountLab} from './en-field.js?build=mentor4';
 import {$, node, download, readJSON, writeJSON, storedToken} from './en-experiment-ui.js?build=gzbi1';
 
 import {WATER_TERMS, SAMPLE_INSPECTIONS, POND_SANDBOX_REGIMES} from './en-water-microbes-data.js?build=gzbi1';

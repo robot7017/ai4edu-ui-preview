@@ -184,11 +184,11 @@ const image=/画面|照片|视频|细节|特征|证据|相似物|这张图|图[�
 function shortAnswer(s){
   if(/^(?:(?:我觉得|我认为|我想|也|并|当然|应该|其实|肯定|可能|i think |probably )?(?:是的?|能|会|可以|对|肯定|一定|不|否|不对|不一定|未必|不见得|不是|不行|不能|不可能|不会|不可以|不能确定|不能说明|说不准|看情况)(?:啊|吧|的|呀)?|(?:也|并)?(?:未必|不一定|不能(?:说明|证明|确定|断定)|不代表)(?:是|水质|水|更|很|就|一定)*(?:好水|好|干净|清洁|健康)|yeah|yep|nope|always|never|not really|not always|it depends|depends|i don't think so|it (?:does|doesn't|does not|can|can't))$/.test(s))return true;
   s=s.replace(/^(?:刚才|之前)?(?:说错了?|改成|改为|换成|更正一下)/,'');
-  const zh=s.replace(/\s/g,'').replace(/^(?:我想|我们?|觉得|认为|估计|先|猜|预计|预测|可能|应该|也许|大概|这里|那里|因为|由于|所以|可以|可不可以|能不能|要不要|还要|还得|得|想|选择?|看起来|看一看|看看|看(?!不|得)|数一数|数一下|数(?!量|目|值|读|种)|用|测量|测|观察|对比|比较|检查|检验|记录|它们?|两边|的|会|有点|很|更|较|变得|变|都|[ab甲乙]杯?)+/,'').replace(/(?:的|了|吧|啊|一点|一些|吗|呢|呀|不同|不一样|怎么样|怎么测)+$/,'');
+  const zh=s.replace(/\s/g,'').replace(/^(?:我想|我们?|觉得|认为|估计|先|猜|预计|预测|可能|应该|也许|大概|这里|那里|因为|由于|所以|可以|可不可以|能不能|要不要|还要|还得|得|想|选择?|看起来|看一看|看看|能?(?:看到|看见|观察到|找到|见到|发现)|有(?!点|毒|害|没有|东西)|看(?!不|得)|数一数|数一下|数(?!量|目|值|读|种)|用|测量|测|观察|对比|比较|检查|检验|记录|只有|大约|大致|差不多有|到时|它们?|两边|的|会|有点|很|更|较|变得|变|都|[ab甲乙]杯?)+/,'').replace(/(?:的|了|吧|啊|一点|一些|吗|呢|呀|不同|不一样|怎么样|怎么测)+$/,'');
   if (/^(?:我选|答案是|选|i (?:choose|pick) |i think it['’]s )?(?:cup )?[ab甲乙]杯?$|^数$|^读数$|^还在$|^(?:能|不能|不一定|会|不会|行|不行|可以|不可以|对|不对|是|不是|否|未必|不够|不足以|不确定|不一定能|无法判断|不能确定|不好说|数一数|数一下|观察|对比|比较|做记录|没有|有|不一样|不同|一样|看不出来|我不知道怎么记录)$/i.test(s))return true;
   if (/^(?:清|浑|黄|绿|脏|透|亮|暗|深|浅|快|慢|晒|阴|清澈|清晰|浑浊|混浊|清浊|透明度?|清澈度|透光性?|透亮|能见度|可见度|气味|颜色|外观|味道|温度|深浅|大小|泥土|沙子|杂质|颗粒|漂浮物|沉淀|沉积|闻一闻|模糊|清楚|清不清|浊不浊|干净|刺鼻|能看清|看得清|看不清楚?|物理|化学|盐|食盐|糖|氧气|酸|碱|氯|有毒|硬度|浓度|成分|有害物质|重金属|读数|含量|数值|还在(?:里面)?|不在|在|没消失|消失|溶了|沉下去|融化|看不见|没有了|没了|菌|微小动物|动物|植物|虫子?|会动的?|动|游动|在游|会游动的|有东西在动|动来动去|附着在石头上的|数量|个数|数目|总数|只数|条数|多少[只条个]?|几种|哪些|有哪些|种类数?|物种|品种|种数|多样性|活动情况|活动|密度|比例|活力|会不会动|有|无|不动|静止|活跃|一群|成群出现|动的|成片|一大片|零星几只|少量|许多|大量|稀少|密集|很少|很多|[多少]|不太多|不多|偏[多少]|增多|增加|减少|下降|降低|逃走|游走|死掉?|存活|离开|繁殖|没有|没看到|没看见|看不到|找不到|一只[也都]?没(?:有)?|几乎没有|差不多|没差|一样多?|不变|没变|没(?:有|什么)?(?:变化|差别|影响)|变化不大|不一定变少|不一定有影响|光照[强弱多差少]?|阳光|光线|阴影|阴凉|阴暗|光弱|光不强|光照充足|流动慢|流得[快慢]|石头|食物|营养|[0-9几一二两三四五六七八九十]+[个条种只]?)$/.test(zh))return true;
-  const en=s.replace(/^(?:(?:i|we|i'd|i'll|would|will|can|could|should|think|predict|expect|maybe|probably|there|it|they|may|might|be|are|is|have|see|check|compare|look at|record|measure|their|the|because|of|much|very|a bit) )+/,'');
-  return /^(?:yes|no|not necessarily|not enough|maybe|count(?: them| the animals)?|check|compare|observe|types?|kinds?|numbers?|counts?|species|diversity|how many|activity|density|quantity|animals?|many|more|fewer|less|little change|more or less|(?:about the |the )?same|unchanged|no difference|no change|no effect|few|a few|a group|not many|none|nothing visible|\d+|moving|still|no movement|swim away|die|swimming organisms|attached organisms|dark|shady|light|slow|fast|food|sunny|dim|deep|warm|physical|chemical|biological|colou?rs?|smell|visibility|appearance|temperature|clear(?:er)?|clarity|cloudy|murky|transparency|particles|sand|smell|odou?r|salt|sugar|acid|acidity|still there|still in it|gone|no grains|concentration|readings|different kinds|different|living things|life|bugs?|worms?|plants?|shrimp|snails?|tiny animals?)$/.test(en);
+  const en=s.replace(/^(?:(?:i|we|i'd|i'll|would|will|can|could|should|think|predict|expect|to|find|spot|maybe|probably|there|it|they|may|might|be|are|is|have|see|check|compare|look at|record|measure|their|the|because|of|much|very|a bit) )+/,'');
+  return /^(?:yes|no|not necessarily|not enough|maybe|count(?: them| the animals)?|check|compare|observe|types?|kinds?|numbers?|counts?|species|diversity|how many|activity|density|quantity|animals?|many|more|fewer|less|little change|more or less|(?:about the |the )?same|unchanged|no difference|no change|no effect|few|a few|a couple|several|a group|not many|none|nothing visible|\d+|moving|still|no movement|swim away|die|swimming organisms|attached organisms|dark|shady|light|slow|fast|food|sunny|dim|deep|warm|physical|chemical|biological|colou?rs?|smell|visibility|appearance|temperature|clear(?:er)?|clarity|cloudy|murky|transparency|particles|sand|smell|odou?r|salt|sugar|acid|acidity|still there|still in it|gone|no grains|concentration|readings|different kinds|different|living things|life|bugs?|worms?|plants?|shrimp|snails?|tiny animals?)$/.test(en);
 }
 function relevant(raw,key){
   const s=flat(raw);
@@ -204,7 +204,12 @@ function relevant(raw,key){
 export function evidence(value,key){
   const idea=studentIdea(value);
   const clauses=idea.split(/[,，。；;！!\n]|\.\s+|但是|不过|\bbut\b/i).map(s=>s.trim()).filter(Boolean);
-  const kept=clauses.filter(x=>relevant(x,key));
+  // A prediction can depend on an earlier target, and a short reason
+  // can be attached to it ("a few because of shade").
+  const kept=clauses.filter(x=>relevant(x,key) ||
+    (['target_organisms','prediction_plan','reasoning','plan'].includes(key) &&
+      /因为|由于|\bbecause\b/i.test(x) &&
+      x.split(/因为|由于|\bbecause\b/i).every(part=>relevant(part,key))));
   // A detached fragment like “many” cannot qualify an unrelated subject
   // from the same message. Allow self-correction and mixed answers.
   if(kept.length<clauses.length && !clauses.some(x=>subject.test(x) || habitat.test(x) || image.test(x)) &&

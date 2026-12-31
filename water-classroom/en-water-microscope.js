@@ -1,7 +1,7 @@
 import {localSites} from './local-sites.js?build=paper1';
 import {askClassroom} from './en-classroom-request.js?build=talk8';
 import {buildPondSandboxSvg,buildStorySvg} from './en-visuals.js?build=gzbi1';
-import {sampleIds, mountSamples, mountLab} from './en-field.js?build=mentor3';
+import {sampleIds, mountSamples, mountLab} from './en-field.js?build=mentor4';
 import {$, node, download, readJSON, writeJSON, storedToken} from './en-experiment-ui.js?build=gzbi1';
 
 import {addPhotoFiles, renderPhotoGrid, openPhotoDialog} from './en-observation-photos.js?build=gzbi1';
