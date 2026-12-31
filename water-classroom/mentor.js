@@ -1,4 +1,4 @@
-import {lastGuide,needsHelp} from './dialogue-tools.js?build=mentor2';
+import {lastGuide,needsHelp} from './dialogue-tools.js?build=mentor3';
 
 // The choices are editable drafts. They never submit work or grant credit.
 function choices(form,input,{title,hint,items,open,en,edit}) {

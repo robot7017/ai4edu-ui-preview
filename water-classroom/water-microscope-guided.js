@@ -1,14 +1,14 @@
-import {focusChoice} from './dialogue-tools.js?build=mentor2';
-import {showPlanHelp,showRiverHelp} from './mentor.js?build=mentor2';
+import {publicReply,focusChoice} from './dialogue-tools.js?build=mentor3';
+import {showPlanHelp,showRiverHelp} from './mentor.js?build=mentor3';
 import {fieldSteps,renderSteps,completed} from './field-steps.js?build=lab6';
 import {localSites} from './local-sites.js?build=paper1';
-import {dimensionReply, recoverClues} from './p1-progress.js?build=mentor2';
-import {scenarioReply, recoverScenario, renderRiverGuide} from './p2-progress.js?build=mentor2';
-import {designReply,designRequest,planScaffold} from './p4-progress.js?build=mentor2';
+import {dimensionReply, recoverClues} from './p1-progress.js?build=mentor3';
+import {scenarioReply, recoverScenario, renderRiverGuide} from './p2-progress.js?build=mentor3';
+import {designReply,designRequest,planScaffold} from './p4-progress.js?build=mentor3';
 import {renderPractice} from './p1-practice.js?build=learn9';
 import {askClassroom} from './classroom-request.js?build=talk8';
 import {buildPondSandboxSvg,buildStorySvg} from './visuals.js?build=gzbi1';
-import {mountSamples, mountLab} from './field.js?build=mentor2';
+import {mountSamples, mountLab} from './field.js?build=mentor3';
 import {$, node, download, readJSON, writeJSON, storedToken} from './experiment-ui.js?build=gzbi1';
 
 import {WATER_TERMS, SAMPLE_INSPECTIONS, POND_SANDBOX_REGIMES} from './water-microbes-data.js?build=gzbi1';
@@ -220,10 +220,12 @@ function renderChatLog(containerId, messages = []) {
     if (containerId === 'p1-chat-log' && !state.p1DialogueReady && msg.role === 'assistant' && !msg.dialogue &&
         /物理.{0,16}化学|化学.{0,16}生物|physical.{0,24}chemical|chemical.{0,24}biological/i.test(msg.content)) continue;
     const isTutor = msg.role === 'assistant';
+    const content=isTutor?publicReply(msg.content):msg.content;
+    if(!content)continue;
     const row = node('div', `chat-turn ${isTutor ? 'chat-turn--tutor' : 'chat-turn--student'}`);
     row.append(
       node('span', 'chat-speaker', isTutor ? (msg.note ? (english ? 'Field note' : '课堂提示') : msg.provider === '连接提示' ? '连接提示' : 'Dr. Pipette') : (studentProfile?.name || '我')),
-      node('p', 'chat-text', msg.content)
+      node('p', 'chat-text', content)
     );
     host.append(row);
   }

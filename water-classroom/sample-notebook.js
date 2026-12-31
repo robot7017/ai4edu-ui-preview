@@ -1,5 +1,5 @@
-import {needsHelp,aside} from './dialogue-tools.js?build=mentor2';
-import {showSampleHelp} from './mentor.js?build=mentor2';
+import {publicReply,needsHelp,aside} from './dialogue-tools.js?build=mentor3';
+import {showSampleHelp} from './mentor.js?build=mentor3';
 // Keep each specimen separate. Only the chosen frames and the last two AI turns
 // on those frames go to the identification API. No media in browser storage.
 const names = [
@@ -25,16 +25,19 @@ export function samplePrompt(question,view,video,en) {
   const t=(zh,english)=>en?english:zh;
   const help=q=>needsHelp(q)||/^(?:我(?:也|还|还是)?)?(?:看不清楚?|看不出来|分不清|没看出来|没看懂|i (?:still )?can.t (?:tell|see)(?: it)?)[。.!！?？]*$/i.test(q);
   const recent=view.at(-1);
-  const unspecific=help(question)||aside(question);
+  const unspecific=help(question)||aside(question,'media');
   const same=question && recent?.question?.trim().toLowerCase()===question.trim().toLowerCase();
-  const count=recent?.level || (recent?.question && (help(recent.question)||aside(recent.question))?1:0);
+  const count=recent?.level || (recent?.question && (help(recent.question)||aside(recent.question,'media'))?1:0);
   if (!unspecific) return {query:same ? question+t(' 请用另一个更容易看懂的细节来解释，不重复上一句。',' Please explain with a different, simpler detail from this view.') : question};
   const level=count+1;
   if (level>3) return {focus:true};
   if (level===3) return {level,note:true,reply:t(
     '细节看不清就先记作“待确认”。可以保留这次判断，或换一张更清楚的画面再比较。',
     'It is fine to mark this as uncertain. Save the observation or compare a clearer view.')};
-  if (level===2 || aside(question)) return {level,note:true,reply:video
+  if(level===1 && aside(question,'media'))return {level,note:true,reply:video
+    ? t('回到视频。先在第一帧找一个清楚的目标，再到最后一帧找同一个目标。','Find one clear object in the first frame and locate it again in the last frame.')
+    : t('回到照片。先找一个边缘清楚、没有被其他东西挡住的目标。','Start with one unobstructed object with a clear outline in the photo.')};
+  if (level===2) return {level,note:true,reply:video
     ? t('先不判断它会不会游。只看第一张和最后一张，身体轮廓是伸长了、缩短了，还是看不清？','Set movement aside for now. Compare the first and last frames. Does the outline look longer, shorter, or hard to tell?')
     : t('挑一个轮廓最清楚的目标。用手指沿着它的边缘走一圈，看看两端更像圆头还是尖头。','Choose one clear outline. Trace its edge with your finger. Are the ends rounded or pointed?')};
   const action=video
@@ -109,7 +112,7 @@ export function bindNotebook({host,request,onIdentify,en,samples,framesOf,mountR
      for(const data of pack.items){
        if(!lookup(data.id) && !/^upload-[0-9a-f-]+$/.test(data.id))continue;
        const s=makeRecord(data.id,data.num,data.video);
-       s.turns=Array.isArray(data.turns)?data.turns:[];s.draft=data.draft||'';
+       s.turns=Array.isArray(data.turns)?data.turns.map(t=>t.ref?t:{...t,reply:publicReply(t.reply)}).filter(t=>t.ref||t.reply):[];s.draft=data.draft||'';
        s.ref=data.ref||'';s.frameMask=data.frameMask||'';
      }
      last=records.get(pack.id)||records.values().next().value;
@@ -301,8 +304,9 @@ export function bindNotebook({host,request,onIdentify,en,samples,framesOf,mountR
      const turns=view.filter(x=>!x.note).slice(-2).map(({question,reply})=>({question,reply}));
      const result=await request('/api/water/identify',{method:'POST',body:{frames,question:move.query,turns}});
      if(!valid(s))return;
-     if(!result.reply)throw Error(t('没有收到答复，请重试。','No reply. Please try again.'));
-     s.turns.push({question,level:move.level,reply:result.reply.replace(/\*\*/g,''),mask:frameMask});
+     const reply=publicReply(result.reply).replace(/\*\*/g,'');
+     if(!reply)throw Error(t('没有收到答复，请重试。','No reply. Please try again.'));
+     s.turns.push({question,level:move.level,reply,mask:frameMask});
      if(mixed){s.turns.push({ref});s.ref=ref;}
      s.draft='';onIdentify();
    }catch(err){s.error=err.message}

@@ -1,4 +1,4 @@
-import {cueFor, scaffold, finishTurn, studentIdea, needsHelp, asking, helpCount, guidedRequest, usableText, tutorAnswer} from './dialogue-tools.js?build=mentor2';
+import {evidence, cueFor, scaffold, finishTurn, studentIdea, needsHelp, asking, helpCount, guidedRequest, usableText, tutorAnswer} from './dialogue-tools.js?build=mentor3';
 // Extract from the current site's student turns only. The map defaults, tutor's
 // suggestions and example organisms are never evidence for a student's plan.
 const organisms = /羽纹硅藻|会游动的(?:小东西|小生物)?|附着在石头上的(?:小生物)?|会动的(?:小生物|小东西)?|\b(?:pennate diatoms?|swimming organisms|attached organisms)\b|盘星藻|栅藻|草履虫|眼虫|硅藻|绿藻|水绵|钟虫|轮虫|蓝藻|变形虫|小虫子?|虫子|小鱼|小虾|浮萍|水蚤|微生物|藻类?|细菌|浮游生物|原生生物|\b(?:parameci(?:um|a)|euglena|scenedesmus|pediastrum|diatoms?|green algae|spirogyra|vorticella|rotifers?|cyanobacteria|amoebas?|algae|bacteria|plankton|microbes?|microorganisms?|worms?|bugs?)\b/gi;
@@ -68,7 +68,7 @@ export function designReply(body, result, en = false) {
           !Object.values(slots).some(s => s?.toLowerCase().includes(quote.toLowerCase()))) put(key, quote);
     }
   }
-  record(studentIdea(body.message));
+  record(evidence(body.message,'plan'));
   const prompts = en ? [
     'What would you like to look for? A name or a short description is enough.',
     'What do you expect to see? A few words about numbers or movement are enough.',
@@ -131,6 +131,7 @@ export function designReply(body, result, en = false) {
     '看看岸边的光照或水流。如果符合现场情况，写“背阴”或“缓流”就可以。'
   ];
   if (help && missing>=0) reply=repeat ? secondHint[missing] : options[missing];
+  if(missing===1 && !text && !asking(body.message))reply=options[1];
   const out={slots,ready,...tutorAnswer(result,text,reply,en)};
   const advanced=keys.some(k=>!!slots[k] && slots[k]!==body.slots?.[k]);
   const hint=missing<0 ? prompts[3] : help ? cueFor(missing===1?'prediction_plan':keys[missing],en) : prompts[missing];
@@ -139,7 +140,7 @@ export function designReply(body, result, en = false) {
     if(missing===0) return !/想找|找哪|选哪|想看|观察哪|哪种生物|哪种小|哪一个|哪张|哪类|which (?:specimen|organism|one|card)|look for|choose|pick/i.test(line);
     if(missing===2 && !/为什么|为啥|依据|原因|线索|特点|环境|什么让|哪里|光照|水流|why|reason|clue|feature|what makes|site/i.test(line)) return true;
     if (missing===2) return /它们.{0,5}多少|轮虫.{0,6}多还是少|偏多|比.{1,9}[多少].{0,5}还是|(?:会|是|预计|它们)[多少].{0,4}还是|预计.*现象|猜数量|how many|more or fewer|more,? fewer|fewer or more/i.test(line) && !/为啥|为什么|原因|why/i.test(line);
-    if(missing===1) return /哪种生物|想找什么|which organism|which species/i.test(line);
+    if(missing===1) return !/多少|偏多|偏少|多还是|有几|几只|多不多|数量|成群|零星|看不到|看到什么|会不会|活动|游动|运动|动不动|预测|现象|many|few|number|more|less|none|expect to see|movement|swim|move/i.test(line);
     return false;
   }});
   if(advanced && !ready && !/[?？]/.test(out.reply) && !out.explanation && !out.note){

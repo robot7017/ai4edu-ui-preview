@@ -1,4 +1,4 @@
-import {aside, cueFor, scaffold, finishTurn, studentIdea, needsHelp, asking, helpCount, guidedRequest, usableText, tutorAnswer} from './dialogue-tools.js?build=mentor2';
+import {evidence, cueFor, scaffold, finishTurn, studentIdea, needsHelp, asking, helpCount, guidedRequest, usableText, tutorAnswer} from './dialogue-tools.js?build=mentor3';
 // Each clue is an observation idea. Equipment details and counting protocols
 // belong to later activities. Never award a clue for the tutor's words alone.
 const keys = ['physical', 'chemical', 'biological'];
@@ -44,8 +44,8 @@ function everyday(s,context) {
 // under a microscope still concerns the physical evidence.
 export function cluesFor(message, prompt = '', previous = {}) {
   const found = {...previous};
-  const text = clean(studentIdea(message));
-  if (!text || aside(message) || needsHelp(text) || filler.test(text)) return found;
+  const text = clean(evidence(message,next(previous)));
+  if (!text || needsHelp(text) || filler.test(text)) return found;
   // Keep an independent idea after “I don't know the tool, but ...”.
   if (clarification(studentIdea(message))) {
     const rest=text.split(/(?:但(?:是)?|不过|可是|[,，。]\s*(?=我想|我觉得|我会)|\bbut\b)/i).slice(1);
@@ -315,7 +315,7 @@ export async function dimensionReply(body,en,ask){
   }
   if (!out.ready && !advanced && (help || out.guide.count>=2 || out.practice)) {
     out.practice={id:key,level:Math.min(3,Math.max(out.practice?.level||1,out.guide.count,body.practice?.id===key?body.practice.level||1:1))};
-    if(out.guide.count>=2 && out.note && (help || !asking(body.message)) && !/AI 暂未回复|AI did not respond/.test(out.reply)){
+    if(!out.guide.action && out.guide.count>=2 && out.note && (help || !asking(body.message)) && !/AI 暂未回复|AI did not respond/.test(out.reply)){
       out.reply=out.guide.count===2?fallback:(en?'The card shows the reasoning. Tap the cup that matches it.':'例题里写了判断依据，点选符合它的那杯就行。');
     }
   }

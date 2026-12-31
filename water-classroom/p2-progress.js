@@ -1,4 +1,4 @@
-import {aside, cueFor, scaffold, finishTurn, studentIdea, needsHelp, asking, helpCount, guidedRequest, usableText, tutorAnswer} from './dialogue-tools.js?build=mentor2';
+import {guidance, tutorHistory, evidence, cueFor, scaffold, finishTurn, studentIdea, needsHelp, asking, helpCount, guidedRequest, usableText, tutorAnswer} from './dialogue-tools.js?build=mentor3';
 // Handle clear, short classroom answers here. Let the tutor interpret other free text.
 function normalize(value) {
   return String(value ?? '').normalize('NFKC').toLowerCase().replace(/[’‘]/g, "'")
@@ -26,8 +26,8 @@ const asksMeasure = /两处|两地|记录什么|数什么|统计什么|比较什
 // Read student turns only. The question gives meaning to an elliptical answer
 // ("数量", "counts"), but is never counted as the student's observation.
 function ideas(value, previous = {}, prompt = '') {
-  if (aside(value)) return {};
-  const idea=studentIdea(value);
+  const idea=evidence(value,previous.prediction?'test':'prediction');
+  if(!idea)return {};
   const text = normalize(idea);
   if (stuck(text) || inquiry(idea) || /(?:不|不用|不想|不要|无需|不会|不能|不必|没有|没)(?:去|再)?(?:测|数|比较|观察|采样|记录)|^(?:don't|do not|no need to) (?:count|compare|observe)/.test(text)) return {};
   const prediction = outcome.test(text.replace(/多少/g,''));
@@ -95,7 +95,7 @@ async function riverReply(body,en,ask) {
   const firstCue=needsHelp(message) ? cueFor(prediction?'test':'prediction',en)+
     (prediction?pick(' 沿用之前提过的动物，不另举例。',' Keep the animal from the previous example.'):
       pick(' 只用昨天的五条鱼作例子，不换生物。',' Use the five fish from yesterday. Do not switch animals.')) : '';
-  const recent=history.filter(t=>!['连接提示','Connection tip'].includes(t.provider));
+  const recent=tutorHistory(history);
   // The classroom gateway accepts eight turns, including the lesson focus.
   const context=recent.slice(-5);
   for (const statement of new Set([prior.test,prior.prediction])) {
@@ -109,9 +109,9 @@ async function riverReply(body,en,ask) {
     /^(?:counts?|numbers?|quantity|abundance|density|species|types?|diversity|activity)$/i.test(normalize(message));
   const remote=await ask({...body,
     message:shortMetric ? 'Observation to record: “'+message+'”' : message,
-    history:[...context.map(({role,content})=>({role,content})),{role:'assistant',content:(en?'Teacher guidance for this turn. ':'本轮教学目标。')+(firstCue||focus)+
+    history:[...context.map(({role,content})=>({role,content})),guidance((firstCue||focus)+
       (prediction && !compared ? pick(' 已有预测，不追问品种或原因。只引导选择比较记录，例如数量或种类。',' Prediction recorded. Ask just what to compare, e.g. counts or species.'):'')+
-      (both?pick(' 不再提问。',' End with a statement, not a question.'):'')}]
+      (both?pick(' 不再提问。',' End with a statement, not a question.'):''))]
   });
   const notice=remote.failure ? pick('AI 暂未回复。','The AI did not respond. ') : '';
   // The model can recognise valid explanations outside the simple vocabulary.
@@ -162,6 +162,10 @@ async function riverReply(body,en,ask) {
         result.explanation=/上游|下游|两处|upstream|downstream|both sites/i.test(answer)
           ? pick('两处观察时长也要相同。','Use the same observation time at both sites.')
           : pick('上游和下游各看一分钟，数同一种生物。','Count the same kind of animal for one minute at each site.');
+        result.after=true;
+      }
+      if(byCount && !/支持|证实|符合|一致|吻合|supports?|consistent/i.test(answer) && /少|减少|fewer|less/i.test(prediction)) {
+        result.explanation=(result.explanation||'')+pick('如果下游数量更少，就支持你的猜想，但还不能确定原因。',' A lower downstream count supports your prediction without proving the cause.');
         result.after=true;
       }
       if (!/生物指示|bioindicat|biological indicator/i.test(answer)) {
@@ -242,12 +246,12 @@ function explicitComparison(text, fewer) {
 
 export function part2Reply(body, en = false, decision = 'local') {
   if (body?.mode !== 'part2_reflection') return null;
-  const text = normalize(studentIdea(body.message));
+  const text = normalize(evidence(body.message,'reflection'));
   const history = Array.isArray(body.history) ? body.history : [];
   const last = role => normalize([...history].reverse().find(turn => turn?.role === role)?.content);
   const pick = (zh, english) => en ? english : zh;
   const second = Number(body.step_index) === 2;
-  if (!text || aside(body.message) || stuck(text) || asking(studentIdea(body.message)) || decision === 'hint') {
+  if (!text || stuck(text) || asking(studentIdea(body.message)) || decision === 'hint') {
     const hint = second
         ? pick('想想池塘①。只看到很少的生物，能确定水干净吗？', 'Think of pond ①. Do very few organisms prove the water is clean?')
         : pick('看看池塘③。生物数量多，就能确定水质好吗？', 'Look at pond ③. Does a high count prove the water is healthy?');
@@ -397,6 +401,15 @@ export async function scenarioReply(body,en,ask){
     (key==='sparse' && /池塘[③3三]|pond [③3]|总数多|高密度|high count/i.test(line)) ||
     !/水质|干净|清洁|水好|水.*健康|清澈|好水|clean|quality|health|safe|good water/i.test(line) ||
     /还是|哪种|哪一|几种|what (?:kind|type)|which |how many/i.test(line)});
+  const yes=/^(?:(?:我觉得|我认为|应该|当然|肯定|一定|i think )*(?:能|可以|是|是的|对|没错|能确定|yes|sure|definitely))$/.test(normalize(body.message));
+  const counter=move?/藻|单一|一种|几种|少数|种类|alga|species|one kind/i:/漏|没碰|取样|样本|一滴|消毒|毒|污染|缺氧|miss|sample|drop|pollut|oxygen|toxi/i;
+  if(yes && (move || out.ready) && !counter.test(out.reply.replace(/[^。！？!?]*[?？]/g,''))){
+    out.explanation=move
+      ? t('还不能确定。100 个生物可能有 99 个都是同一种藻，总数看不出其他种类是否减少。','Not necessarily. Even 99 of 100 organisms could be one alga. The total hides which other kinds disappeared.')
+      : t('还不能确定。取到的一滴可能刚好漏掉了小虫，生物少也可能和污染有关。','Not necessarily. One drop could miss the insects, and pollution can also reduce their numbers.');
+    if(!out.ready && !/[?？]/.test(out.reply))out.explanation+=hint;
+    out.after=!/[?？]/.test(out.reply);
+  }
   if(!out.ready && !out.note && !/[?？]/.test(out.reply+(out.explanation||'')) && !out.needsHint){
     out.explanation=hint;out.after=true;
   }
